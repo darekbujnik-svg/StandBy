@@ -266,6 +266,50 @@
         .bg-theme-accent { background-color: var(--accent-color); }
         .border-theme { border-color: var(--border-color); }
 
+
+        /* === INPUTS (body has user-select:none, inputs need text selection) === */
+        input[type=text], input[type=search] { user-select: text; -webkit-user-select: text; }
+        .border-theme-accent { border-color: var(--accent-color); }
+
+        /* === LCD / BINARY CLOCK === */
+        .lcd-text { color: var(--neon-color); text-shadow: 0 0 10px var(--neon-color); }
+        .bin-dot { border-radius: 9999px; width: clamp(0.9rem, 3.2vw, 2.3rem); aspect-ratio: 1/1; background: var(--border-color); transition: background .25s, box-shadow .25s; }
+        .bin-dot.on { background: var(--neon-color); box-shadow: 0 0 14px var(--neon-color); }
+        .bin-dot.never { visibility: hidden; }
+
+        /* === WEATHER WIDGET (container queries: more detail when there is room) === */
+        .wx-root { container-type: size; container-name: wx; position: relative; width: 100%; height: 100%; }
+        .wx-x1, .wx-x2, .wx-x3 { display: none; }
+        @container wx (min-height: 270px) { .wx-x1 { display: grid; } }
+        @container wx (min-height: 360px) { .wx-x2 { display: flex; } }
+        @container wx (min-height: 470px) { .wx-x3 { display: flex; } }
+
+        .wx-fx { position: absolute; inset: -1rem; pointer-events: none; overflow: hidden; opacity: .55; z-index: 0; border-radius: 1.5rem; }
+        body.night-mode .wx-fx { filter: grayscale(1) sepia(1) saturate(6) hue-rotate(-40deg); opacity: .3; }
+        .wx-fx-clear-day { background: radial-gradient(circle at 82% 14%, rgba(251,191,36,.55), transparent 42%); animation: wxPulse 6s ease-in-out infinite alternate; }
+        @keyframes wxPulse { from { opacity: .35; } to { opacity: .8; } }
+        .wx-fx-clear-night::before { content: ''; position: absolute; top: 8%; left: 10%; width: 2px; height: 2px; border-radius: 50%; background: #fff;
+            box-shadow: 40px 20px #fff, 120px 60px #e0f2fe, 210px 10px #fff, 300px 70px #e0f2fe, 80px 110px #fff, 260px 140px #fff, 360px 30px #e0f2fe, 150px 160px #fff, 20px 170px #e0f2fe, 330px 190px #fff, 200px 100px #fff, 90px 40px #e0f2fe;
+            animation: wxTwinkle 3.5s ease-in-out infinite alternate; }
+        .wx-fx-clear-night::after { content: ''; position: absolute; top: 10%; right: 12%; width: 46px; height: 46px; border-radius: 50%; box-shadow: inset -12px 4px 0 0 rgba(226,232,240,.8); }
+        @keyframes wxTwinkle { from { opacity: .25; } to { opacity: 1; } }
+        .wx-fx-cloud::before, .wx-fx-cloud::after { content: ''; position: absolute; width: 60%; height: 34%; border-radius: 50%; background: rgba(226,232,240,.22); filter: blur(22px); }
+        .wx-fx-cloud::before { top: 8%; left: -20%; animation: wxDrift 22s linear infinite alternate; }
+        .wx-fx-cloud::after { top: 40%; right: -25%; animation: wxDrift 30s linear infinite alternate-reverse; }
+        @keyframes wxDrift { from { transform: translateX(0); } to { transform: translateX(45%); } }
+        .wx-fx-rain, .wx-fx-thunder { background-image:
+            repeating-linear-gradient(105deg, transparent 0 14px, rgba(147,197,253,.45) 14px 15px),
+            repeating-linear-gradient(105deg, transparent 0 23px, rgba(147,197,253,.3) 23px 24px);
+            background-size: 60px 120px, 90px 160px; animation: wxRain .7s linear infinite; }
+        @keyframes wxRain { from { background-position: 0 0, 0 0; } to { background-position: -20px 120px, -30px 160px; } }
+        .wx-fx-thunder::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; animation: wxFlash 7s infinite; }
+        @keyframes wxFlash { 0%, 90%, 94%, 100% { opacity: 0; } 91% { opacity: .55; } 92.5% { opacity: .1; } 93% { opacity: .4; } }
+        .wx-fx-snow { background-image: radial-gradient(circle, #fff 1.6px, transparent 2.2px), radial-gradient(circle, #e0f2fe 1px, transparent 1.6px);
+            background-size: 64px 64px, 41px 41px; animation: wxSnow 9s linear infinite; }
+        @keyframes wxSnow { from { background-position: 0 0, 10px 0; } to { background-position: 24px 128px, -14px 82px; } }
+        .wx-fx-fog { background: repeating-linear-gradient(180deg, rgba(203,213,225,.0) 0 24px, rgba(203,213,225,.18) 24px 48px); background-size: 100% 96px; animation: wxFog 14s ease-in-out infinite alternate; }
+        @keyframes wxFog { from { background-position: 0 0; transform: translateX(-2%); } to { background-position: 0 48px; transform: translateX(2%); } }
+
         /* Hide scrollbars cleanly */
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -337,11 +381,18 @@
                 <!-- Clock Style Selector -->
                 <div>
                     <span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Styl zegara</span>
-                    <div class="grid grid-cols-4 gap-2" id="config-clock-styles">
+                    <div class="grid grid-cols-3 sm:grid-cols-4 gap-2" id="config-clock-styles">
                         <button onclick="setClockStyle('digital')" data-cstyle="digital" class="py-2 rounded-xl text-xs font-bold border transition">Cyfrowy</button>
+                        <button onclick="setClockStyle('sec')" data-cstyle="sec" class="py-2 rounded-xl text-xs font-bold border transition">Z sekundami</button>
+                        <button onclick="setClockStyle('thin')" data-cstyle="thin" class="py-2 rounded-xl text-xs font-bold border transition">Cienki</button>
                         <button onclick="setClockStyle('flip')" data-cstyle="flip" class="py-2 rounded-xl text-xs font-bold border transition">Flip</button>
-                        <button onclick="setClockStyle('analog')" data-cstyle="analog" class="py-2 rounded-xl text-xs font-bold border transition">Analog</button>
                         <button onclick="setClockStyle('neon')" data-cstyle="neon" class="py-2 rounded-xl text-xs font-bold border transition">Neon</button>
+                        <button onclick="setClockStyle('lcd')" data-cstyle="lcd" class="py-2 rounded-xl text-xs font-bold border transition">LCD</button>
+                        <button onclick="setClockStyle('words')" data-cstyle="words" class="py-2 rounded-xl text-xs font-bold border transition">Słowny</button>
+                        <button onclick="setClockStyle('binary')" data-cstyle="binary" class="py-2 rounded-xl text-xs font-bold border transition">Binarny</button>
+                        <button onclick="setClockStyle('rings')" data-cstyle="rings" class="py-2 rounded-xl text-xs font-bold border transition">Pierścienie</button>
+                        <button onclick="setClockStyle('analog')" data-cstyle="analog" class="py-2 rounded-xl text-xs font-bold border transition">Analog</button>
+                        <button onclick="setClockStyle('analognum')" data-cstyle="analognum" class="py-2 rounded-xl text-xs font-bold border transition">Analog 1–12</button>
                     </div>
                 </div>
 
@@ -365,6 +416,12 @@
                     </div>
                 </div>
 
+                <!-- Weather places -->
+                <div>
+                    <span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Pogoda</span>
+                    <button onclick="openPlacesModal()" class="w-full py-2.5 rounded-xl text-xs font-bold border bg-black text-zinc-200 border-zinc-800 hover:bg-zinc-900 transition">📍 Miejsca, wyszukiwanie i jednostki</button>
+                </div>
+
                 <!-- Brightness (Mobile visible) -->
                 <div>
                     <div class="flex justify-between text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
@@ -381,8 +438,47 @@
         </div>
     </div>
 
+    <!-- PLACES MODAL (weather locations) -->
+    <div id="places-modal" class="fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-zinc-950 border border-zinc-800 rounded-3xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-zinc-800">
+                <div>
+                    <h2 class="text-white font-bold text-lg">Miejsca i pogoda</h2>
+                    <p class="text-zinc-400 text-xs">Dodaj dowolne miasto i przełączaj się między zapisanymi.</p>
+                </div>
+                <button onclick="closePlacesModal()" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-300 hover:text-white font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div class="p-5 overflow-y-auto space-y-5 no-scrollbar">
+                <div>
+                    <span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Dodaj miejsce</span>
+                    <input id="place-search" type="text" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Miasto, kod pocztowy lub współrzędne (52.23, 21.01)"
+                        oninput="onPlaceSearchInput(this.value)"
+                        class="w-full bg-black border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-zinc-500">
+                    <button onclick="useMyLocation()" class="mt-2 w-full py-2 rounded-xl text-xs font-bold border bg-black text-zinc-200 border-zinc-800 hover:bg-zinc-900 transition">📍 Użyj mojej lokalizacji (GPS)</button>
+                    <div id="place-results" class="mt-2 space-y-1"></div>
+                </div>
+                <div>
+                    <span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Zapisane miejsca</span>
+                    <div id="places-saved" class="space-y-1.5"></div>
+                    <p class="text-[11px] text-zinc-500 mt-2">W widżecie pogody przełączasz miejsca czipami u góry, strzałkami ‹ › lub przesunięciem palcem w bok.</p>
+                </div>
+                <div>
+                    <span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Ustawienia</span>
+                    <div class="flex gap-2 mb-2">
+                        <button id="unit-c" onclick="setTempUnit('c')">°C</button>
+                        <button id="unit-f" onclick="setTempUnit('f')">°F</button>
+                    </div>
+                    <div class="flex gap-2"><button id="fx-toggle" onclick="toggleWxFx()">Animacje</button></div>
+                </div>
+            </div>
+            <div class="p-4 border-t border-zinc-800 flex justify-end">
+                <button onclick="closePlacesModal()" class="px-5 py-2.5 rounded-xl bg-theme-accent text-black font-bold text-sm">Gotowe</button>
+            </div>
+        </div>
+    </div>
+
     <!-- TOAST NOTIFICATION -->
-    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 bg-zinc-900/95 border border-zinc-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-full shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300">
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-[70] bg-zinc-900/95 border border-zinc-700 text-white text-xs sm:text-sm font-semibold px-4 py-2 rounded-full shadow-2xl opacity-0 pointer-events-none transition-opacity duration-300">
         Komunikat
     </div>
 
@@ -412,7 +508,9 @@
             nightMode: localStorage.getItem('sb_night_mode') === 'true',
             oled: localStorage.getItem('sb_oled') !== 'false',
             brightness: Number(localStorage.getItem('sb_brightness') || 100),
-            weatherCity: localStorage.getItem('sb_city') || 'Warszawa',
+            placeIdx: Number(localStorage.getItem('sb_place_idx') || 0),
+            tempUnit: localStorage.getItem('sb_temp_unit') || 'c',
+            wxFx: localStorage.getItem('sb_wx_fx') !== 'false',
             cryptoFiat: localStorage.getItem('sb_fiat') || 'pln',
             mediaApp: localStorage.getItem('sb_media_app') || 'Spotify',
             mediaPlaying: false,
@@ -420,14 +518,34 @@
         };
 
         // Cached API Data
-        const WEATHER_EMPTY = { temp: '--', max: '--', min: '--', wind: '--', desc: 'Ładowanie...', icon: '⛅' };
-        let weatherData = (() => {
+        const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+        const DEFAULT_PLACES = [
+            { name: 'Warszawa', admin: 'Mazowieckie', country: 'Polska', lat: 52.23, lon: 21.01 },
+            { name: 'Kraków', admin: 'Małopolskie', country: 'Polska', lat: 50.06, lon: 19.94 },
+            { name: 'Gdańsk', admin: 'Pomorskie', country: 'Polska', lat: 54.35, lon: 18.65 },
+            { name: 'Wrocław', admin: 'Dolnośląskie', country: 'Polska', lat: 51.11, lon: 17.04 },
+            { name: 'Madryt', admin: 'Madryt', country: 'Hiszpania', lat: 40.42, lon: -3.70 }
+        ];
+        let places = (() => {
             try {
-                const c = JSON.parse(localStorage.getItem('sb_weather_cache') || 'null');
-                if (c && c.city === state.weatherCity) return { ...c.data, stale: true };
+                const a = JSON.parse(localStorage.getItem('sb_places') || 'null');
+                if (Array.isArray(a) && a.length && a.every(x => typeof x.lat === 'number' && typeof x.lon === 'number')) return a;
             } catch (e) {}
-            return { ...WEATHER_EMPTY };
+            return DEFAULT_PLACES.map(x => ({ ...x }));
         })();
+        let wxCacheAll = (() => { try { return JSON.parse(localStorage.getItem('sb_wx_cache') || '{}') || {}; } catch (e) { return {}; } })();
+        let weatherData = null;
+        let weatherError = false;
+        function activePlace() {
+            if (!(state.placeIdx >= 0 && state.placeIdx < places.length)) state.placeIdx = 0;
+            return places[state.placeIdx];
+        }
+        function placeKey(p) { return p.lat.toFixed(2) + ',' + p.lon.toFixed(2); }
+        function loadWeatherFromCache() {
+            const c = wxCacheAll[placeKey(activePlace())];
+            weatherData = c ? { ...c, stale: true } : null;
+        }
+        loadWeatherFromCache();
         let cryptoData = (() => {
             try {
                 const c = JSON.parse(localStorage.getItem('sb_crypto_cache') || 'null');
@@ -460,7 +578,10 @@
             localStorage.setItem('sb_night_mode', state.nightMode);
             localStorage.setItem('sb_oled', state.oled);
             localStorage.setItem('sb_brightness', state.brightness);
-            localStorage.setItem('sb_city', state.weatherCity);
+            localStorage.setItem('sb_places', JSON.stringify(places));
+            localStorage.setItem('sb_place_idx', state.placeIdx);
+            localStorage.setItem('sb_temp_unit', state.tempUnit);
+            localStorage.setItem('sb_wx_fx', state.wxFx);
             localStorage.setItem('sb_fiat', state.cryptoFiat);
             localStorage.setItem('sb_media_app', state.mediaApp);
         }
@@ -504,6 +625,11 @@
             // Post-render bindings
             if (state.activeWidgets.includes('clock')) updateClockUI();
             if (state.activeWidgets.includes('calendar')) updateCalendarUI();
+            if (state.activeWidgets.includes('weather')) {
+                const ch = document.getElementById('wx-chips'), ac = ch && ch.querySelector('[data-active="1"]');
+                if (ch && ac) ch.scrollLeft = ac.offsetLeft - ch.clientWidth / 2 + ac.clientWidth / 2;
+                updateWxLocalTime();
+            }
             if (state.activeWidgets.includes('camera') && camStream) attachCameraStream();
         }
 
@@ -535,7 +661,7 @@
                             </div>
                         </div>`;
                     }
-                    if (state.clockStyle === 'analog') {
+                    if (state.clockStyle === 'analog' || state.clockStyle === 'analognum') {
                         return `
                         <div class="w-full h-full flex flex-col items-center justify-center gap-2 p-2">
                             <div class="relative flex-1 min-h-0 aspect-square max-w-[280px] rounded-full border-2 border-theme bg-black/50 flex items-center justify-center">
@@ -558,6 +684,76 @@
                                 <span id="clk-h">00</span><span id="clk-colon" class="mx-1 transition-opacity duration-300">:</span><span id="clk-m">00</span>
                             </div>
                             <div id="clk-date" class="text-theme-secondary font-medium mt-2 tracking-wider" style="font-size: clamp(0.7rem, 1.4vw, 1.1rem);"></div>
+                        </div>`;
+                    }
+                    if (state.clockStyle === 'sec') {
+                        return `
+                        <div class="w-full h-full flex flex-col items-center justify-center text-center p-2">
+                            <div id="clk-day" class="text-theme-accent uppercase tracking-[0.2em] font-bold mb-1" style="font-size: clamp(0.75rem, 1.6vw, 1.3rem);"></div>
+                            <div class="mono-digits font-extrabold leading-none text-theme-primary flex items-baseline justify-center" style="font-size: clamp(2.6rem, 9.5vw, 8rem);">
+                                <span id="clk-h">00</span><span id="clk-colon" class="text-theme-accent mx-1">:</span><span id="clk-m">00</span><span class="text-theme-accent mx-1 opacity-50">:</span><span id="clk-s" class="text-theme-secondary" style="font-size:.55em">00</span>
+                            </div>
+                            <div class="w-full max-w-md h-1.5 rounded-full bg-zinc-800 mt-3 overflow-hidden"><div id="clk-bar" class="h-full bg-theme-accent" style="width:0%"></div></div>
+                            <div id="clk-date" class="text-theme-secondary font-medium mt-2" style="font-size: clamp(0.75rem, 1.4vw, 1.1rem);"></div>
+                        </div>`;
+                    }
+                    if (state.clockStyle === 'thin') {
+                        return `
+                        <div class="w-full h-full flex flex-col items-center justify-center text-center p-2">
+                            <div class="text-theme-primary leading-none flex items-baseline justify-center" style="font-family:'Inter',sans-serif;font-weight:300;letter-spacing:-0.04em;font-variant-numeric:tabular-nums;font-size: clamp(3.5rem, 15vw, 13rem);">
+                                <span id="clk-h">00</span><span id="clk-colon" class="text-theme-accent" style="margin:0 .03em">:</span><span id="clk-m">00</span>
+                            </div>
+                            <div id="clk-day" class="text-theme-secondary uppercase tracking-[0.35em] font-light mt-3" style="font-size: clamp(0.7rem, 1.6vw, 1.2rem);"></div>
+                            <div id="clk-date" class="text-theme-secondary font-light mt-1" style="font-size: clamp(0.7rem, 1.3vw, 1rem);"></div>
+                        </div>`;
+                    }
+                    if (state.clockStyle === 'lcd') {
+                        return `
+                        <div class="w-full h-full flex flex-col items-center justify-center p-2 gap-2">
+                            <div class="rounded-2xl border border-theme px-4 py-3 bg-black/60" style="box-shadow: inset 0 0 30px rgba(0,0,0,.9);">
+                                <div class="mono-digits font-extrabold leading-none" style="display:grid;font-size: clamp(2.6rem, 10vw, 8.5rem);">
+                                    <div style="grid-area:1/1;color:var(--neon-color);opacity:.09">88:88</div>
+                                    <div class="lcd-text" style="grid-area:1/1"><span id="clk-h">00</span><span id="clk-colon">:</span><span id="clk-m">00</span></div>
+                                </div>
+                            </div>
+                            <div class="mono-digits lcd-text" style="font-size: clamp(1rem, 3vw, 2rem);">:<span id="clk-s">00</span></div>
+                            <div class="flex items-center gap-3 text-theme-secondary" style="font-size: clamp(0.7rem, 1.4vw, 1.05rem);"><span id="clk-day" class="uppercase tracking-widest font-bold"></span><span id="clk-date"></span></div>
+                        </div>`;
+                    }
+                    if (state.clockStyle === 'words') {
+                        return `
+                        <div class="w-full h-full flex flex-col items-center justify-center text-center p-3 gap-3">
+                            <div class="text-theme-accent uppercase tracking-[0.3em] font-bold" style="font-size: clamp(0.7rem, 1.5vw, 1.1rem);">Jest</div>
+                            <div id="clk-words" class="font-extrabold text-theme-primary leading-tight" style="font-size: clamp(1.6rem, 6vw, 4.6rem);"></div>
+                            <div class="mono-digits text-theme-secondary" style="font-size: clamp(1rem, 2.4vw, 1.8rem);"><span id="clk-h">00</span>:<span id="clk-m">00</span></div>
+                            <div id="clk-date" class="text-theme-secondary" style="font-size: clamp(0.7rem, 1.3vw, 1rem);"></div>
+                        </div>`;
+                    }
+                    if (state.clockStyle === 'binary') {
+                        return `
+                        <div class="w-full h-full flex flex-col items-center justify-center p-2 gap-3">
+                            <div id="clk-bin" class="flex items-end justify-center" style="gap: clamp(0.3rem, 1.4vw, 1rem);"></div>
+                            <div class="mono-digits text-theme-secondary" style="font-size: clamp(0.9rem, 2vw, 1.5rem);"><span id="clk-h">00</span>:<span id="clk-m">00</span>:<span id="clk-s">00</span></div>
+                            <div id="clk-date" class="text-theme-secondary" style="font-size: clamp(0.7rem, 1.3vw, 1rem);"></div>
+                        </div>`;
+                    }
+                    if (state.clockStyle === 'rings') {
+                        return `
+                        <div class="w-full h-full flex items-center justify-center p-2">
+                            <div class="relative h-full max-h-[460px] aspect-square max-w-full">
+                                <svg viewBox="0 0 200 200" class="w-full h-full" style="transform: rotate(-90deg);">
+                                    <circle cx="100" cy="100" r="90" fill="none" stroke="var(--border-color)" stroke-width="8"/>
+                                    <circle cx="100" cy="100" r="76" fill="none" stroke="var(--border-color)" stroke-width="8"/>
+                                    <circle cx="100" cy="100" r="62" fill="none" stroke="var(--border-color)" stroke-width="8"/>
+                                    <circle id="ring-h" cx="100" cy="100" r="90" fill="none" stroke="var(--accent-color)" stroke-width="8" stroke-linecap="round"/>
+                                    <circle id="ring-m" cx="100" cy="100" r="76" fill="none" stroke="var(--neon-color)" stroke-width="8" stroke-linecap="round"/>
+                                    <circle id="ring-s" cx="100" cy="100" r="62" fill="none" stroke="var(--text-primary)" stroke-width="8" stroke-linecap="round"/>
+                                </svg>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center text-center">
+                                    <div class="mono-digits font-extrabold leading-none text-theme-primary" style="font-size: clamp(1.4rem, 5.5vw, 3.6rem);"><span id="clk-h">00</span>:<span id="clk-m">00</span></div>
+                                    <div id="clk-day" class="text-theme-accent uppercase tracking-widest font-bold mt-1" style="font-size: clamp(0.5rem, 1.1vw, 0.85rem);"></div>
+                                </div>
+                            </div>
                         </div>`;
                     }
                     // Default Digital
@@ -600,31 +796,7 @@
                     </div>`;
 
                 case 'weather':
-                    return `
-                    <div class="w-full h-full flex flex-col justify-between p-1">
-                        <div class="flex items-center justify-between border-b border-theme pb-2">
-                            <select onchange="changeWeatherCity(this.value)" class="bg-transparent text-theme-accent font-bold text-sm uppercase tracking-wider outline-none cursor-pointer">
-                                <option class="bg-zinc-900" value="Warszawa" ${state.weatherCity==='Warszawa'?'selected':''}>Warszawa</option>
-                                <option class="bg-zinc-900" value="Kraków" ${state.weatherCity==='Kraków'?'selected':''}>Kraków</option>
-                                <option class="bg-zinc-900" value="Gdańsk" ${state.weatherCity==='Gdańsk'?'selected':''}>Gdańsk</option>
-                                <option class="bg-zinc-900" value="Wrocław" ${state.weatherCity==='Wrocław'?'selected':''}>Wrocław</option>
-                                <option class="bg-zinc-900" value="Madryt" ${state.weatherCity==='Madryt'?'selected':''}>Madryt</option>
-                            </select>
-                            <button onclick="fetchWeather()" class="text-xs text-theme-secondary hover:text-theme-primary">↻</button>
-                        </div>
-                        <div class="flex items-center justify-center gap-4 my-auto">
-                            <div class="text-5xl sm:text-6xl">${weatherData.icon}</div>
-                            <div>
-                                <div class="mono-digits font-extrabold text-theme-primary leading-none" style="font-size: clamp(2.2rem, 5vw, 3.8rem);">${weatherData.temp}°</div>
-                                <div class="text-theme-secondary text-xs sm:text-sm font-medium mt-1">${weatherData.desc}${weatherData.stale ? ' • offline' : ''}</div>
-                            </div>
-                        </div>
-                        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-theme text-center text-xs">
-                            <div><div class="text-theme-secondary">Min</div><div class="font-bold text-theme-primary">${weatherData.min}°</div></div>
-                            <div><div class="text-theme-secondary">Max</div><div class="font-bold text-theme-primary">${weatherData.max}°</div></div>
-                            <div><div class="text-theme-secondary">Wiatr</div><div class="font-bold text-theme-primary">${weatherData.wind} km/h</div></div>
-                        </div>
-                    </div>`;
+                    return getWeatherHTML();
 
                 case 'media':
                     const apps = ['Spotify', 'VLC', 'YT Music', 'System'];
@@ -741,6 +913,8 @@
             if (colEl) colEl.style.opacity = s % 2 === 0 ? '1' : '0.25';
             if (dayEl) dayEl.textContent = PL_DAYS[now.getDay()];
             if (dateEl) dateEl.textContent = `${now.getDate()} ${PL_MONTHS_GEN[now.getMonth()]} ${now.getFullYear()}`;
+            updateExtraClocks(now, s);
+            updateWxLocalTime();
             if (flipDate) flipDate.textContent = `${PL_DAYS[now.getDay()]} • ${now.getDate()} ${PL_MONTHS_GEN[now.getMonth()]}`;
 
             // Analog hands
@@ -757,6 +931,21 @@
                     ticks.appendChild(line);
                 }
             }
+            if (ticks && state.clockStyle === 'analognum' && !ticks.querySelector('text')) {
+                for (let i = 1; i <= 12; i++) {
+                    const a = i * 30 * Math.PI / 180;
+                    const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+                    t.setAttribute('x', (100 + 60 * Math.sin(a)).toFixed(1));
+                    t.setAttribute('y', (100 - 60 * Math.cos(a) + 5.5).toFixed(1));
+                    t.setAttribute('text-anchor', 'middle');
+                    t.setAttribute('font-size', '16');
+                    t.setAttribute('font-weight', '700');
+                    t.setAttribute('font-family', 'Inter, sans-serif');
+                    t.setAttribute('fill', 'var(--text-primary)');
+                    t.textContent = i;
+                    ticks.appendChild(t);
+                }
+            }
             const hHand = document.getElementById('hand-hour');
             if (hHand) {
                 const hA = (now.getHours() % 12) * 30 + now.getMinutes() * 0.5;
@@ -765,6 +954,76 @@
                 hHand.setAttribute('transform', `rotate(${hA} 100 100)`);
                 document.getElementById('hand-minute').setAttribute('transform', `rotate(${mA} 100 100)`);
                 document.getElementById('hand-second').setAttribute('transform', `rotate(${sA} 100 100)`);
+            }
+        }
+
+        /* === EXTRA CLOCK STYLES (seconds, words, binary, rings) === */
+        const HOUR_NOM = ['dwunasta', 'pierwsza', 'druga', 'trzecia', 'czwarta', 'piąta', 'szósta', 'siódma', 'ósma', 'dziewiąta', 'dziesiąta', 'jedenasta'];
+        const HOUR_GEN = ['dwunastej', 'pierwszej', 'drugiej', 'trzeciej', 'czwartej', 'piątej', 'szóstej', 'siódmej', 'ósmej', 'dziewiątej', 'dziesiątej', 'jedenastej'];
+        function polishTimeWords(now) {
+            const r = Math.round(now.getMinutes() / 5);
+            const hh = now.getHours() + (r === 12 ? 1 : 0);
+            const idx = r % 12;
+            const cur = hh % 12, next = (hh + 1) % 12;
+            const phrases = [
+                `równo ${HOUR_NOM[cur]}`,
+                `pięć po ${HOUR_GEN[cur]}`,
+                `dziesięć po ${HOUR_GEN[cur]}`,
+                `kwadrans po ${HOUR_GEN[cur]}`,
+                `dwadzieścia po ${HOUR_GEN[cur]}`,
+                `dwadzieścia pięć po ${HOUR_GEN[cur]}`,
+                `wpół do ${HOUR_GEN[next]}`,
+                `za dwadzieścia pięć ${HOUR_NOM[next]}`,
+                `za dwadzieścia ${HOUR_NOM[next]}`,
+                `za kwadrans ${HOUR_NOM[next]}`,
+                `za dziesięć ${HOUR_NOM[next]}`,
+                `za pięć ${HOUR_NOM[next]}`
+            ];
+            return phrases[idx];
+        }
+
+        function updateExtraClocks(now, s) {
+            const sEl = document.getElementById('clk-s');
+            if (sEl) sEl.textContent = String(s).padStart(2, '0');
+            const bar = document.getElementById('clk-bar');
+            if (bar) bar.style.width = ((s + now.getMilliseconds() / 1000) / 60 * 100).toFixed(1) + '%';
+            const words = document.getElementById('clk-words');
+            if (words) words.textContent = polishTimeWords(now);
+
+            const bin = document.getElementById('clk-bin');
+            if (bin) {
+                if (!bin.children.length) {
+                    const never = [[1, 1, 0, 0], [0, 0, 0, 0], [1, 0, 0, 0], [0, 0, 0, 0], [1, 0, 0, 0], [0, 0, 0, 0]];
+                    for (let c = 0; c < 6; c++) {
+                        const col = document.createElement('div');
+                        col.className = 'flex flex-col items-center';
+                        col.style.gap = 'clamp(0.3rem, 1.1vw, 0.7rem)';
+                        if (c === 2 || c === 4) col.style.marginLeft = 'clamp(0.4rem, 2vw, 1.6rem)';
+                        for (let b = 0; b < 4; b++) {
+                            const d = document.createElement('div');
+                            d.className = 'bin-dot' + (never[c][b] ? ' never' : '');
+                            col.appendChild(d);
+                        }
+                        bin.appendChild(col);
+                    }
+                }
+                const digs = [Math.floor(now.getHours() / 10), now.getHours() % 10, Math.floor(now.getMinutes() / 10), now.getMinutes() % 10, Math.floor(s / 10), s % 10];
+                digs.forEach((dg, c) => {
+                    [...bin.children[c].children].forEach((dot, b) => dot.classList.toggle('on', !!(dg & (8 >> b))));
+                });
+            }
+
+            const rh = document.getElementById('ring-h');
+            if (rh) {
+                const m = now.getMinutes();
+                const set = (el, frac) => {
+                    const C = 2 * Math.PI * el.r.baseVal.value;
+                    el.style.strokeDasharray = C;
+                    el.style.strokeDashoffset = C * (1 - Math.max(0.004, frac));
+                };
+                set(rh, ((now.getHours() % 12) + m / 60) / 12);
+                set(document.getElementById('ring-m'), (m + s / 60) / 60);
+                set(document.getElementById('ring-s'), s / 60);
             }
         }
 
@@ -814,50 +1073,322 @@
             }
         }
 
-        /* === WEATHER (Open-Meteo Free API) === */
-        const CITY_COORDS = {
-            'Warszawa': [52.23, 21.01],
-            'Kraków': [50.06, 19.94],
-            'Gdańsk': [54.35, 18.65],
-            'Wrocław': [51.11, 17.04],
-            'Madryt': [40.42, -3.70]
-        };
+        /* === WEATHER (Open-Meteo: forecast + geocoding, no API key) === */
+        function wmoInfo(code, d) {
+            if (code === 0) return d ? { icon: '☀️', desc: 'Słonecznie', fx: 'clear-day' } : { icon: '🌙', desc: 'Bezchmurnie', fx: 'clear-night' };
+            if (code === 1) return d ? { icon: '🌤️', desc: 'Prawie bezchmurnie', fx: 'clear-day' } : { icon: '🌙', desc: 'Prawie bezchmurnie', fx: 'clear-night' };
+            if (code === 2) return { icon: d ? '⛅' : '☁️', desc: 'Częściowe zachmurzenie', fx: 'cloud' };
+            if (code === 3) return { icon: '☁️', desc: 'Pochmurno', fx: 'cloud' };
+            if (code === 45) return { icon: '🌫️', desc: 'Mgła', fx: 'fog' };
+            if (code === 48) return { icon: '🌫️', desc: 'Mgła z szronem', fx: 'fog' };
+            if (code >= 51 && code <= 55) return { icon: '🌦️', desc: 'Mżawka', fx: 'rain' };
+            if (code === 56 || code === 57) return { icon: '🌧️', desc: 'Marznąca mżawka', fx: 'rain' };
+            if (code === 61) return { icon: '🌧️', desc: 'Lekki deszcz', fx: 'rain' };
+            if (code === 63) return { icon: '🌧️', desc: 'Deszcz', fx: 'rain' };
+            if (code === 65) return { icon: '🌧️', desc: 'Silny deszcz', fx: 'rain' };
+            if (code === 66 || code === 67) return { icon: '🌧️', desc: 'Marznący deszcz', fx: 'rain' };
+            if (code === 71) return { icon: '🌨️', desc: 'Lekki śnieg', fx: 'snow' };
+            if (code === 73) return { icon: '🌨️', desc: 'Śnieg', fx: 'snow' };
+            if (code === 75) return { icon: '❄️', desc: 'Silny śnieg', fx: 'snow' };
+            if (code === 77) return { icon: '🌨️', desc: 'Ziarna śniegu', fx: 'snow' };
+            if (code >= 80 && code <= 82) return { icon: '🌦️', desc: 'Przelotny deszcz', fx: 'rain' };
+            if (code === 85 || code === 86) return { icon: '🌨️', desc: 'Przelotny śnieg', fx: 'snow' };
+            if (code === 95) return { icon: '⛈️', desc: 'Burza', fx: 'thunder' };
+            if (code === 96 || code === 99) return { icon: '⛈️', desc: 'Burza z gradem', fx: 'thunder' };
+            return { icon: '⛅', desc: 'Zmienne', fx: 'cloud' };
+        }
 
-        function changeWeatherCity(city) {
-            state.weatherCity = city;
-            weatherData = { ...WEATHER_EMPTY };
+        function fmtT(c) {
+            if (c == null || isNaN(c)) return '--';
+            return Math.round(state.tempUnit === 'f' ? c * 9 / 5 + 32 : c);
+        }
+
+        function setPlace(i) {
+            state.placeIdx = ((i % places.length) + places.length) % places.length;
             saveState();
+            loadWeatherFromCache();
+            weatherError = false;
+            renderGrid();
+            renderPlacesModal();
             fetchWeather();
         }
+        function cyclePlace(d) { setPlace(state.placeIdx + d); }
 
-        async function fetchWeather() {
-            const [lat, lon] = CITY_COORDS[state.weatherCity] || CITY_COORDS['Warszawa'];
+        function wxActive() { return state.activeWidgets.includes('weather'); }
+
+        async function fetchWeather(manual) {
+            const p = activePlace();
+            const key = placeKey(p);
             try {
-                const res = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current_weather=true&daily=temperature_2m_max,temperature_2m_min&timezone=auto`);
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}`
+                    + `&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m`
+                    + `&hourly=temperature_2m,weather_code,precipitation_probability`
+                    + `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max`
+                    + `&timezone=auto&forecast_days=6&wind_speed_unit=kmh`;
+                const res = await fetch(url);
                 if (!res.ok) throw new Error('HTTP ' + res.status);
-                const data = await res.json();
-                const cw = data.current_weather;
-                const code = cw.weathercode;
-                let icon = '⛅', desc = 'Pochmurno';
-                if (code === 0) { icon = '☀️'; desc = 'Słonecznie'; }
-                else if (code <= 3) { icon = '🌤'; desc = 'Częściowe zachm.'; }
-                else if (code >= 51 && code <= 67) { icon = '🌧'; desc = 'Deszcz'; }
-                else if (code >= 71) { icon = '❄️'; desc = 'Śnieg'; }
+                const d = await res.json();
+                if (key !== placeKey(activePlace())) return; // user switched place meanwhile
+                const c = d.current;
+                const isDay = c.is_day === 1;
+                const curHour = c.time.slice(0, 13);
+                let i0 = d.hourly.time.findIndex(t => t.slice(0, 13) >= curHour);
+                if (i0 < 0) i0 = 0;
+                const srH = parseInt(d.daily.sunrise[0].slice(11, 13), 10);
+                const ssH = parseInt(d.daily.sunset[0].slice(11, 13), 10);
+                const hours = [];
+                for (let i = i0; i < Math.min(i0 + 13, d.hourly.time.length); i++) {
+                    const h = parseInt(d.hourly.time[i].slice(11, 13), 10);
+                    hours.push({ h, temp: d.hourly.temperature_2m[i], code: d.hourly.weather_code[i], pop: d.hourly.precipitation_probability[i], day: h >= srH && h < ssH });
+                }
+                const days = d.daily.time.map((t, i) => ({
+                    date: t, code: d.daily.weather_code[i], max: d.daily.temperature_2m_max[i], min: d.daily.temperature_2m_min[i], pop: d.daily.precipitation_probability_max[i]
+                }));
                 weatherData = {
-                    temp: Math.round(cw.temperature),
-                    max: Math.round(data.daily.temperature_2m_max[0]),
-                    min: Math.round(data.daily.temperature_2m_min[0]),
-                    wind: Math.round(cw.windspeed),
-                    icon, desc
+                    tz: d.timezone, isDay, code: c.weather_code, temp: c.temperature_2m, feels: c.apparent_temperature,
+                    hum: c.relative_humidity_2m, press: c.surface_pressure, wind: c.wind_speed_10m, windDir: c.wind_direction_10m,
+                    uv: d.daily.uv_index_max[0], pop: d.daily.precipitation_probability_max[0],
+                    sunrise: d.daily.sunrise[0], sunset: d.daily.sunset[0], hours, days, updated: Date.now()
                 };
-                try { localStorage.setItem('sb_weather_cache', JSON.stringify({ city: state.weatherCity, data: weatherData })); } catch (e) {}
-                if (state.activeWidgets.includes('weather')) renderGrid();
+                weatherError = false;
+                wxCacheAll[key] = weatherData;
+                const keep = new Set(places.map(placeKey));
+                Object.keys(wxCacheAll).forEach(k => { if (!keep.has(k)) delete wxCacheAll[k]; });
+                try { localStorage.setItem('sb_wx_cache', JSON.stringify(wxCacheAll)); } catch (e) {}
+                if (wxActive()) renderGrid();
             } catch (e) {
-                if (weatherData.temp === '--') weatherData.desc = 'Brak połączenia';
-                else weatherData.stale = true;
-                if (state.activeWidgets.includes('weather')) renderGrid();
+                if (key !== placeKey(activePlace())) return;
+                if (!weatherData) weatherError = true; else weatherData.stale = true;
+                if (wxActive()) renderGrid();
+                if (manual === true) showToast('Brak połączenia – pokazuję ostatnie dane');
             }
         }
+
+        function updateWxLocalTime() {
+            const el = document.getElementById('wx-local');
+            if (!el || !weatherData || !weatherData.tz) return;
+            try { el.textContent = new Date().toLocaleTimeString('pl-PL', { timeZone: weatherData.tz, hour: '2-digit', minute: '2-digit' }); } catch (e) {}
+        }
+
+        function getWeatherHTML() {
+            const p = activePlace();
+            const w = weatherData;
+            const chips = places.map((pl, i) => `<button ${i === state.placeIdx ? 'data-active="1"' : ''} onclick="setPlace(${i})" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition ${i === state.placeIdx ? 'bg-theme-accent text-black' : 'bg-zinc-900/80 text-zinc-400 border border-zinc-800'}">${pl.gps ? '📍 ' : ''}${esc(pl.name)}</button>`).join('');
+            const header = `
+                <div class="flex items-center gap-1 shrink-0">
+                    <button onclick="cyclePlace(-1)" class="w-7 h-7 shrink-0 rounded-lg bg-zinc-900/80 border border-zinc-800 text-theme-secondary text-sm" title="Poprzednie miejsce">‹</button>
+                    <div id="wx-chips" class="relative flex-1 min-w-0 flex gap-1 overflow-x-auto no-scrollbar">${chips}</div>
+                    <button onclick="cyclePlace(1)" class="w-7 h-7 shrink-0 rounded-lg bg-zinc-900/80 border border-zinc-800 text-theme-secondary text-sm" title="Następne miejsce">›</button>
+                    <button onclick="openPlacesModal()" class="w-7 h-7 shrink-0 rounded-lg bg-zinc-900/80 border border-zinc-800 text-xs" title="Miejsca i ustawienia">📍</button>
+                    <button onclick="fetchWeather(true)" class="w-7 h-7 shrink-0 rounded-lg bg-zinc-900/80 border border-zinc-800 text-theme-secondary text-xs" title="Odśwież">↻</button>
+                </div>`;
+            if (!w) {
+                return `<div class="wx-root"><div class="relative z-10 flex flex-col h-full gap-2">${header}
+                    <div class="flex-1 flex flex-col items-center justify-center text-center gap-1">
+                        <div class="text-4xl">⛅</div>
+                        <div class="text-theme-primary font-bold">${esc(p.name)}</div>
+                        <div class="text-theme-secondary text-xs">${weatherError ? 'Brak połączenia i brak zapisanych danych' : 'Ładowanie…'}</div>
+                    </div></div></div>`;
+            }
+            const info = wmoInfo(w.code, w.isDay);
+            const d0 = w.days[0];
+            const cell = (label, val) => `<div class="rounded-xl bg-zinc-900/60 border border-zinc-800/80 py-1.5 px-1"><div class="text-theme-secondary text-[10px] uppercase tracking-wide">${label}</div><div class="font-bold text-theme-primary text-xs sm:text-sm">${val}</div></div>`;
+            const hhmm = t => t.slice(11, 16);
+            const dayMin = Math.max(0, (parseInt(w.sunset.slice(11, 13), 10) * 60 + parseInt(w.sunset.slice(14, 16), 10)) - (parseInt(w.sunrise.slice(11, 13), 10) * 60 + parseInt(w.sunrise.slice(14, 16), 10)));
+            const arrow = `<span style="display:inline-block;transform:rotate(${Math.round(w.windDir + 180)}deg)">↑</span>`;
+            const uvTxt = w.uv == null ? '--' : Math.round(w.uv * 10) / 10;
+            const hoursHtml = w.hours.map((h, i) => `
+                <div class="shrink-0 w-12 flex flex-col items-center gap-0.5 text-[11px]">
+                    <span class="text-theme-secondary">${i === 0 ? 'Teraz' : String(h.h).padStart(2, '0') + ':00'}</span>
+                    <span class="text-lg leading-none">${wmoInfo(h.code, h.day).icon}</span>
+                    <span class="font-bold text-theme-primary">${fmtT(h.temp)}°</span>
+                    <span class="text-sky-400 text-[10px] h-3">${h.pop > 0 ? h.pop + '%' : ''}</span>
+                </div>`).join('');
+            const daysHtml = w.days.map((dy, i) => {
+                const dn = i === 0 ? 'DZIŚ' : PL_DAYS_SHORT[new Date(dy.date + 'T12:00:00').getDay()];
+                return `<div class="flex-1 min-w-0 flex flex-col items-center gap-0.5 rounded-xl bg-zinc-900/50 border border-zinc-800/70 py-1.5 text-[11px]">
+                    <span class="text-theme-accent font-bold">${dn}</span>
+                    <span class="text-lg leading-none">${wmoInfo(dy.code, true).icon}</span>
+                    <span class="font-bold text-theme-primary">${fmtT(dy.max)}°</span>
+                    <span class="text-theme-secondary">${fmtT(dy.min)}°</span>
+                    <span class="text-sky-400 text-[10px] h-3">${dy.pop > 0 ? dy.pop + '%' : ''}</span>
+                </div>`;
+            }).join('');
+            const stale = w.stale ? ` • offline (${new Date(w.updated).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })})` : '';
+            const sub = [p.admin, p.country].filter(Boolean).join(', ');
+            return `
+            <div class="wx-root">
+                <div class="${state.wxFx ? 'wx-fx wx-fx-' + info.fx : 'hidden'}"></div>
+                <div class="relative z-10 flex flex-col h-full gap-1.5">
+                    ${header}
+                    <div class="flex-1 min-h-0 flex items-center justify-center gap-3">
+                        <div style="font-size:clamp(2.6rem,20cqmin,6.5rem);line-height:1">${info.icon}</div>
+                        <div class="min-w-0">
+                            <div class="mono-digits font-extrabold text-theme-primary leading-none" style="font-size:clamp(2.4rem,18cqmin,5.8rem)">${fmtT(w.temp)}°<span class="text-theme-secondary" style="font-size:.4em">${state.tempUnit === 'f' ? 'F' : 'C'}</span></div>
+                            <div class="text-theme-primary text-xs sm:text-sm font-semibold mt-1">${info.desc}</div>
+                            <div class="text-theme-secondary text-[11px]">Odczuwalna ${fmtT(w.feels)}° • ↑${fmtT(d0.max)}° ↓${fmtT(d0.min)}°</div>
+                        </div>
+                    </div>
+                    <div class="text-center text-[11px] text-theme-secondary truncate shrink-0">${esc(p.name)}${sub ? ' • ' + esc(sub) : ''} • <span id="wx-local" class="mono-digits"></span>${stale}</div>
+                    <div class="wx-x1 grid-cols-4 gap-1.5 text-center shrink-0">
+                        ${cell('Wiatr', Math.round(w.wind) + ' km/h ' + arrow)}
+                        ${cell('Wilgotność', Math.round(w.hum) + '%')}
+                        ${cell('Ciśnienie', Math.round(w.press) + ' hPa')}
+                        ${cell('Indeks UV', uvTxt)}
+                        ${cell('Opady', (w.pop ?? 0) + '%')}
+                        ${cell('Wschód', hhmm(w.sunrise))}
+                        ${cell('Zachód', hhmm(w.sunset))}
+                        ${cell('Dzień', Math.floor(dayMin / 60) + 'h ' + String(dayMin % 60).padStart(2, '0') + 'm')}
+                    </div>
+                    <div class="wx-x2 gap-2 overflow-x-auto no-scrollbar shrink-0 rounded-xl bg-zinc-900/40 border border-zinc-800/70 px-2 py-1.5">${hoursHtml}</div>
+                    <div class="wx-x3 gap-1 shrink-0">${daysHtml}</div>
+                </div>
+            </div>`;
+        }
+
+        /* === PLACES (search, GPS, saved list) === */
+        let placeResults = [];
+        let placeSearchTimer = null;
+
+        function openPlacesModal() {
+            renderPlacesModal();
+            const m = document.getElementById('places-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closePlacesModal() {
+            const m = document.getElementById('places-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+
+        function renderPlacesModal() {
+            const box = document.getElementById('places-saved');
+            if (!box) return;
+            box.innerHTML = places.map((pl, i) => `
+                <div class="flex items-center gap-2 p-2 rounded-xl border ${i === state.placeIdx ? 'border-theme-accent bg-zinc-900' : 'border-zinc-800 bg-black'}">
+                    <button onclick="setPlace(${i})" class="flex-1 min-w-0 text-left">
+                        <div class="text-sm font-bold text-white truncate">${pl.gps ? '📍 ' : ''}${esc(pl.name)}${i === state.placeIdx ? ' <span class="text-theme-accent text-xs">✓</span>' : ''}</div>
+                        <div class="text-[11px] text-zinc-500 truncate">${esc([pl.admin, pl.country].filter(Boolean).join(', ')) || '&nbsp;'}</div>
+                    </button>
+                    ${i > 0 ? `<button onclick="movePlace(${i})" class="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300 text-xs" title="Przesuń wyżej">↑</button>` : ''}
+                    <button onclick="removePlace(${i})" class="w-8 h-8 rounded-lg bg-zinc-900 border border-zinc-800 text-red-400 text-xs" title="Usuń">✕</button>
+                </div>`).join('');
+            const on = 'bg-theme-accent text-black border-transparent';
+            const off = 'bg-black text-zinc-400 border-zinc-800';
+            document.getElementById('unit-c').className = `flex-1 py-2 rounded-xl text-xs font-bold border ${state.tempUnit === 'c' ? on : off}`;
+            document.getElementById('unit-f').className = `flex-1 py-2 rounded-xl text-xs font-bold border ${state.tempUnit === 'f' ? on : off}`;
+            document.getElementById('fx-toggle').className = `flex-1 py-2 rounded-xl text-xs font-bold border ${state.wxFx ? on : off}`;
+            document.getElementById('fx-toggle').textContent = state.wxFx ? 'Animacje: włączone' : 'Animacje: wyłączone';
+        }
+
+        function setTempUnit(u) { state.tempUnit = u; saveState(); renderPlacesModal(); renderGrid(); }
+        function toggleWxFx() { state.wxFx = !state.wxFx; saveState(); renderPlacesModal(); renderGrid(); }
+
+        function addPlace(p) {
+            if (p.gps) {
+                const gi = places.findIndex(x => x.gps);
+                if (gi >= 0) places.splice(gi, 1);
+            }
+            const idx = places.findIndex(x => placeKey(x) === placeKey(p));
+            if (idx >= 0) { setPlace(idx); showToast('To miejsce jest już zapisane'); return; }
+            if (places.length >= 12) { showToast('Maksymalnie 12 miejsc – usuń któreś'); return; }
+            places.push({ name: p.name, admin: p.admin || '', country: p.country || '', lat: p.lat, lon: p.lon, ...(p.gps ? { gps: true } : {}) });
+            setPlace(places.length - 1);
+            showToast('Dodano: ' + p.name);
+        }
+
+        function removePlace(i) {
+            if (places.length <= 1) { showToast('Musi zostać co najmniej jedno miejsce'); return; }
+            const wasActive = i === state.placeIdx;
+            places.splice(i, 1);
+            if (i < state.placeIdx) state.placeIdx--;
+            if (state.placeIdx >= places.length) state.placeIdx = places.length - 1;
+            saveState();
+            if (wasActive) setPlace(state.placeIdx); else { renderPlacesModal(); renderGrid(); }
+        }
+
+        function movePlace(i) {
+            if (i <= 0) return;
+            [places[i - 1], places[i]] = [places[i], places[i - 1]];
+            if (state.placeIdx === i) state.placeIdx = i - 1; else if (state.placeIdx === i - 1) state.placeIdx = i;
+            saveState(); renderPlacesModal(); renderGrid();
+        }
+
+        function onPlaceSearchInput(v) {
+            clearTimeout(placeSearchTimer);
+            v = v.trim();
+            if (v.length < 2) { placeResults = []; document.getElementById('place-results').innerHTML = ''; return; }
+            placeSearchTimer = setTimeout(() => searchPlaces(v), 350);
+        }
+
+        async function searchPlaces(q) {
+            const box = document.getElementById('place-results');
+            const stillCurrent = () => document.getElementById('place-search').value.trim() === q;
+            placeResults = [];
+            const m = q.match(/^(-?\d+(?:[.,]\d+)?)\s*[,; ]\s*(-?\d+(?:[.,]\d+)?)$/);
+            if (m) {
+                const lat = parseFloat(m[1].replace(',', '.')), lon = parseFloat(m[2].replace(',', '.'));
+                if (Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+                    placeResults.push({ name: `${lat.toFixed(3)}, ${lon.toFixed(3)}`, admin: 'Współrzędne', country: '', lat, lon, sub: 'Dokładne współrzędne GPS' });
+                }
+            } else {
+                box.innerHTML = '<div class="text-xs text-zinc-500 px-1 py-2">Szukam…</div>';
+                try {
+                    const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=10&language=pl&format=json`);
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    const j = await r.json();
+                    if (!stillCurrent()) return;
+                    (j.results || []).forEach(x => placeResults.push({
+                        name: x.name, admin: [x.admin2, x.admin1].filter(Boolean).join(', '), country: x.country || '', lat: x.latitude, lon: x.longitude,
+                        sub: [[x.admin2, x.admin1].filter(Boolean).join(', '), x.country].filter(Boolean).join(' • ') + (x.population ? ` • ${x.population.toLocaleString('pl-PL')} mieszk.` : '')
+                    }));
+                } catch (e) {
+                    if (stillCurrent()) box.innerHTML = '<div class="text-xs text-red-400 px-1 py-2">Brak połączenia – wyszukiwanie wymaga internetu.</div>';
+                    return;
+                }
+            }
+            if (!stillCurrent()) return;
+            box.innerHTML = placeResults.length ? placeResults.map((r, i) => `
+                <button onclick="addPlaceFromResult(${i})" class="w-full text-left p-2 rounded-xl border border-zinc-800 bg-black hover:bg-zinc-900 flex items-center justify-between gap-2">
+                    <div class="min-w-0"><div class="text-sm font-bold text-white truncate">${esc(r.name)}</div><div class="text-[11px] text-zinc-500 truncate">${esc(r.sub)}</div></div>
+                    <span class="text-theme-accent text-xs font-bold shrink-0">+ Dodaj</span>
+                </button>`).join('') : '<div class="text-xs text-zinc-500 px-1 py-2">Brak wyników. Spróbuj innej nazwy, kodu pocztowego lub współrzędnych.</div>';
+        }
+
+        function addPlaceFromResult(i) {
+            const r = placeResults[i];
+            if (!r) return;
+            document.getElementById('place-search').value = '';
+            document.getElementById('place-results').innerHTML = '';
+            placeResults = [];
+            addPlace(r);
+        }
+
+        function useMyLocation() {
+            if (!navigator.geolocation) { showToast('Brak obsługi geolokalizacji'); return; }
+            showToast('Ustalam lokalizację…');
+            navigator.geolocation.getCurrentPosition(async pos => {
+                const lat = pos.coords.latitude, lon = pos.coords.longitude;
+                let name = 'Moja lokalizacja', admin = '', country = '';
+                try {
+                    const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=pl`);
+                    if (r.ok) { const j = await r.json(); name = j.city || j.locality || name; admin = j.principalSubdivision || ''; country = j.countryName || ''; }
+                } catch (e) {}
+                addPlace({ name, admin, country, lat, lon, gps: true });
+            }, () => showToast('Brak zgody na lokalizację lub brak sygnału GPS'), { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
+        }
+
+        // Swipe left/right on the weather widget = next/previous saved place
+        let wxSwipeX = null;
+        window.addEventListener('touchstart', e => {
+            const t = e.target.closest && e.target.closest('.wx-root');
+            wxSwipeX = (t && !e.target.closest('#wx-chips, .wx-x2')) ? e.touches[0].clientX : null;
+        }, { passive: true });
+        window.addEventListener('touchend', e => {
+            if (wxSwipeX === null) return;
+            const dx = e.changedTouches[0].clientX - wxSwipeX;
+            wxSwipeX = null;
+            if (Math.abs(dx) > 70 && places.length > 1) cyclePlace(dx < 0 ? 1 : -1);
+        }, { passive: true });
 
         /* === CRYPTO (CoinGecko Free API) === */
         function setCryptoFiat(fiat) {
@@ -1077,7 +1608,7 @@
             document.body.classList.add('controls-visible');
             clearTimeout(hideDockTimer);
             hideDockTimer = setTimeout(() => {
-                if (document.getElementById('config-modal').classList.contains('hidden')) {
+                if (document.getElementById('config-modal').classList.contains('hidden') && document.getElementById('places-modal').classList.contains('hidden')) {
                     document.getElementById('controls-dock').classList.add('dock-hidden');
                     document.body.classList.remove('controls-visible');
                 }
