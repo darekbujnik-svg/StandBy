@@ -268,15 +268,27 @@
                 0 0 16px #991b1b;
         }
 
-        /* === AUTO-HIDE DOCK === */
+        /* === FLOATING DOCK (mała pigułka, nie zasłania widżetów) === */
         #controls-dock {
-            transition: opacity 0.35s ease, transform 0.35s ease;
+            transition: opacity 0.35s ease;
+            touch-action: none;
         }
-        #controls-dock.dock-hidden {
-            opacity: 0;
-            transform: translate(-50%, 16px);
-            pointer-events: none;
-        }
+        #controls-dock.dock-faded { opacity: .35; }
+        #controls-dock:hover, #controls-dock:active { opacity: 1; }
+        #dock-handle { cursor: grab; touch-action: none; }
+        #dock-handle:active { cursor: grabbing; }
+
+        /* === VU METERS (jak w Muzyce Jexi, lekka animacja CSS) === */
+        .vu-track { position: relative; height: 10px; border-radius: 4px; overflow: hidden;
+            background: repeating-linear-gradient(90deg, rgba(63,63,70,.55) 0 6px, transparent 6px 8px); }
+        .vu-fill { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0);
+            background: repeating-linear-gradient(90deg, #22c55e 0 6px, transparent 6px 8px),
+                        linear-gradient(90deg, transparent 62%, #eab308 62% 84%, #ef4444 84%);
+            -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+            mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); }
+        .vu-on .vu-l { animation: vuDance .55s ease-in-out infinite alternate; }
+        .vu-on .vu-r { animation: vuDance .42s ease-in-out infinite alternate-reverse; }
+        @keyframes vuDance { from { transform: scaleX(.25); } 40% { transform: scaleX(.85); } 70% { transform: scaleX(.5); } to { transform: scaleX(.95); } }
 
         /* Custom Range Slider */
         input[type=range] {
@@ -408,31 +420,12 @@
     </main>
 
     <!-- FLOATING BOTTOM CONTROL DOCK -->
-    <nav id="controls-dock" class="fixed bottom-3 left-1/2 -translate-x-1/2 z-50 w-[95%] max-w-2xl bg-zinc-900/95 backdrop-blur-md border border-zinc-800 rounded-2xl px-3 py-2 flex items-center justify-between gap-2 shadow-2xl">
-        <button onclick="openConfigModal()" class="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-theme-accent text-black font-bold text-xs sm:text-sm hover:opacity-90 active:scale-95 transition">
-            <span>⚙</span>
-            <span>Konfiguracja</span>
-        </button>
-
-        <div class="flex items-center gap-2">
-            <!-- Brightness -->
-            <div class="hidden sm:flex items-center gap-1.5 px-1" title="Jasność">
-                <span class="text-xs text-zinc-400">☀</span>
-                <input type="range" id="brightness-slider" min="20" max="100" value="100" class="w-16" oninput="setBrightness(this.value)">
-            </div>
-            <!-- Night Mode -->
-            <button onclick="toggleNightMode()" id="btn-night" class="px-2.5 py-2 rounded-xl bg-black/60 border border-zinc-800 text-zinc-300 text-xs font-bold hover:text-red-400 transition" title="Tryb nocny (czerwony filtr)">
-                🌙 <span class="hidden md:inline">Noc</span>
-            </button>
-            <!-- OLED Protection -->
-            <button onclick="toggleOled()" id="btn-oled" class="px-2.5 py-2 rounded-xl bg-black/60 border border-emerald-900/60 text-emerald-400 text-xs font-bold transition" title="Ochrona przed wypalaniem OLED">
-                🛡 <span class="hidden md:inline">OLED</span>
-            </button>
-            <!-- Fullscreen -->
-            <button onclick="toggleFullscreen()" class="px-2.5 py-2 rounded-xl bg-black/60 border border-zinc-800 text-zinc-300 text-xs font-bold hover:text-white transition" title="Pełny ekran">
-                ⛶
-            </button>
-        </div>
+    <nav id="controls-dock" class="fixed bottom-3 right-3 z-50 bg-zinc-900/85 backdrop-blur-md border border-zinc-700/70 rounded-full pl-1.5 pr-2 py-1.5 flex items-center gap-1.5 shadow-2xl">
+        <span id="dock-handle" class="text-zinc-500 text-sm px-1 select-none" title="Przeciągnij pasek">⠿</span>
+        <button onclick="openConfigModal()" class="w-10 h-10 rounded-full bg-theme-accent text-black font-bold text-base flex items-center justify-center active:scale-95 transition" title="Konfiguracja">⚙</button>
+        <button onclick="toggleNightMode()" id="btn-night" class="w-10 h-10 rounded-full bg-black/60 border border-zinc-800 text-zinc-300 text-sm flex items-center justify-center hover:text-red-400 transition" title="Tryb nocny (czerwony filtr)">🌙</button>
+        <button onclick="toggleOled()" id="btn-oled" class="w-10 h-10 rounded-full bg-black/60 border border-emerald-900/60 text-emerald-400 text-sm flex items-center justify-center transition" title="Ochrona przed wypalaniem OLED">🛡</button>
+        <button onclick="toggleFullscreen()" class="w-10 h-10 rounded-full bg-black/60 border border-zinc-800 text-zinc-300 text-sm flex items-center justify-center hover:text-white transition" title="Pełny ekran">⛶</button>
     </nav>
 
     <!-- CONFIGURATION MODAL (Widgets 1-4, Order, Styles) -->
@@ -947,11 +940,13 @@
                     <div class="w-full h-full flex flex-col justify-between p-1 gap-2">
                         ${tabs}
                         <div class="flex gap-1">
+                            <button onclick="setRadioGenre('fav')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap ${radioGenre==='fav' ? 'bg-yellow-400 text-black' : 'bg-zinc-900 text-yellow-400 border border-zinc-800'}">★ Ulubione (${radioFavs.length})</button>
                             <select onchange="setRadioGenre(this.value)" class="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-xl px-2 py-1.5 text-xs font-bold text-zinc-100">
-                                ${RADIO_GENRES.map(g => `<option value="${g[1]}" ${radioGenre===g[1] ? 'selected' : ''}>${g[0]}</option>`).join('')}
+                                ${RADIO_GENRES.filter(g => g[1] !== 'fav').map(g => `<option value="${g[1]}" ${radioGenre===g[1] ? 'selected' : ''}>${g[0]}</option>`).join('')}
                             </select>
                             <button onclick="loadRadioStations(true)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400 border border-zinc-800" title="Odśwież listę">↻</button>
                         </div>
+                        ${radioFavs.length ? `<div class="flex gap-1 overflow-x-auto no-scrollbar">${radioFavs.map((f, i) => `<button onclick="playFavRadio(${i})" class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap bg-zinc-900 text-yellow-300 border border-yellow-900/60">★ ${esc(f.name)}</button>`).join('')}</div>` : ''}
                         <select onchange="playRadioStation(Number(this.value))" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-2 py-1.5 text-xs text-zinc-100">
                             ${radioStations.length ? radioStations.map((x, i) => `<option value="${i}" ${i===radioIdx ? 'selected' : ''}>${esc(x.name)}</option>`).join('') : `<option>${esc(radioStatus || 'Wybierz gatunek')}</option>`}
                         </select>
@@ -963,15 +958,19 @@
                             </div>
                             <button onclick="toggleRadioFav()" class="ml-auto text-xl ${fav ? 'text-yellow-400' : 'text-zinc-500'}" title="Ulubiona stacja">${fav ? '★' : '☆'}</button>
                         </div>
+                        <div class="flex flex-col gap-1 ${radioPlaying ? 'vu-on' : ''}" title="VU">
+                            <div class="flex items-center gap-1.5"><span class="text-[9px] font-bold text-theme-secondary w-3">L</span><div class="vu-track flex-1"><div class="vu-fill vu-l"></div></div></div>
+                            <div class="flex items-center gap-1.5"><span class="text-[9px] font-bold text-theme-secondary w-3">R</span><div class="vu-track flex-1"><div class="vu-fill vu-r"></div></div></div>
+                        </div>
                         <div class="flex items-center gap-2 text-[10px] text-theme-secondary">
                             <span>🔈</span>
                             <input type="range" min="0" max="100" value="${Math.round(radioAudio.volume * 100)}" oninput="setRadioVolume(this.value)" class="flex-1">
                             <span>🔊</span>
                         </div>
-                        <div class="flex items-center justify-center gap-5">
-                            <button onclick="radioStep(-1)" class="text-xl text-theme-secondary hover:text-theme-primary">⏮</button>
-                            <button onclick="toggleRadio()" class="w-12 h-12 rounded-full bg-theme-accent text-black font-extrabold text-lg flex items-center justify-center active:scale-95 transition">${radioPlaying ? '❚❚' : '▶'}</button>
-                            <button onclick="radioStep(1)" class="text-xl text-theme-secondary hover:text-theme-primary">⏭</button>
+                        <div class="flex items-center justify-center gap-4">
+                            <button onclick="radioStep(-1)" class="w-11 h-11 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-200 text-base flex items-center justify-center active:scale-90 transition shadow-lg" title="Poprzednia stacja">⏮</button>
+                            <button onclick="toggleRadio()" class="w-16 h-16 rounded-full text-black font-extrabold text-2xl flex items-center justify-center active:scale-95 transition shadow-2xl ring-4 ring-white/10" style="background:linear-gradient(145deg,var(--accent-color),#0ea5e9)" title="${radioPlaying ? 'Pauza' : 'Graj'}">${radioPlaying ? '❚❚' : '▶'}</button>
+                            <button onclick="radioStep(1)" class="w-11 h-11 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-200 text-base flex items-center justify-center active:scale-90 transition shadow-lg" title="Następna stacja">⏭</button>
                         </div>
                     </div>`;
                     }
@@ -1565,7 +1564,7 @@
                     + `&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m`
                     + `&hourly=temperature_2m,weather_code,precipitation_probability`
                     + `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max`
-                    + `&timezone=auto&forecast_days=6&wind_speed_unit=kmh`;
+                    + `&timezone=auto&forecast_days=10&wind_speed_unit=kmh`;
                 const res = await fetch(url);
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const d = await res.json();
@@ -1777,11 +1776,12 @@
             const selDay = wxPreview && wxPreview.t === 'd' ? wxPreview.i : -1;
             const daysHtml = w.days.map((dy, i) => {
                 const b = (dy.min - gmin) / span * 100, hh = Math.max(10, (dy.max - dy.min) / span * 100);
-                return `<div onclick="wxPickDay(${i})" class="wx-pick flex-1 min-w-0 flex flex-col items-center gap-0.5 rounded-xl border py-1.5 text-[11px] ${i === selDay ? 'bg-zinc-800/80 border-zinc-500' : 'bg-zinc-900/50 border-zinc-800/70'}">
-                    <span class="text-theme-accent font-bold">${i === 0 ? 'DZIŚ' : PL_DAYS_SHORT[new Date(dy.date + 'T12:00:00').getDay()]}</span>
-                    <span class="text-lg leading-none">${wmoInfo(dy.code, true).icon}</span>
-                    <span class="font-bold text-theme-primary">${fmtT(dy.max)}°</span>
-                    <div class="wx-bar-track"><div class="wx-bar" style="bottom:${b.toFixed(0)}%;height:${hh.toFixed(0)}%;background:linear-gradient(to top,${tempColor(dy.min)},${tempColor(dy.max)})"></div></div>
+                const today = i === 0;
+                return `<div onclick="wxPickDay(${i})" style="flex:${today ? '1.9' : '1'} 1 0" class="wx-pick min-w-0 flex flex-col items-center gap-0.5 rounded-xl border py-1.5 ${today ? 'text-xs bg-zinc-800/70 border-theme-accent' : 'text-[10px]'} ${i === selDay ? 'bg-zinc-800/80 border-zinc-500' : 'bg-zinc-900/50 border-zinc-800/70'}">
+                    <span class="text-theme-accent font-bold">${today ? 'DZIŚ' : PL_DAYS_SHORT[new Date(dy.date + 'T12:00:00').getDay()]}</span>
+                    <span class="${today ? 'text-3xl' : 'text-base'} leading-none">${wmoInfo(dy.code, true).icon}</span>
+                    <span class="font-bold text-theme-primary ${today ? 'text-base' : ''}">${fmtT(dy.max)}°</span>
+                    <div class="wx-bar-track" style="height:${today ? 52 : 32}px"><div class="wx-bar" style="bottom:${b.toFixed(0)}%;height:${hh.toFixed(0)}%;background:linear-gradient(to top,${tempColor(dy.min)},${tempColor(dy.max)})"></div></div>
                     <span class="text-theme-secondary">${fmtT(dy.min)}°</span>
                     <span class="text-sky-400 text-[10px] h-3">${dy.pop > 0 ? dy.pop + '%' : ''}</span>
                 </div>`;
@@ -2091,6 +2091,12 @@
         function setRadioVolume(v) {
             radioAudio.volume = Number(v) / 100;
             localStorage.setItem('sb_radio_volume', String(v));
+        }
+        function playFavRadio(i) {
+            radioGenre = 'fav';
+            localStorage.setItem('sb_radio_genre', 'fav');
+            radioStations = radioFavs.slice();
+            playRadioStation(i);
         }
         function toggleRadioFav() {
             const st = radioStations[radioIdx];
@@ -2407,17 +2413,52 @@
 
         /* === AUTO-HIDE DOCK & MOVE ARROWS === */
         function wakeControls() {
-            document.getElementById('controls-dock').classList.remove('dock-hidden');
+            document.getElementById('controls-dock').classList.remove('dock-faded');
             document.body.classList.add('controls-visible');
             clearTimeout(hideDockTimer);
             hideDockTimer = setTimeout(() => {
                 if (document.getElementById('config-modal').classList.contains('hidden') && document.getElementById('places-modal').classList.contains('hidden') && document.getElementById('day-modal').classList.contains('hidden')) {
-                    document.getElementById('controls-dock').classList.add('dock-hidden');
+                    document.getElementById('controls-dock').classList.add('dock-faded');
                     document.body.classList.remove('controls-visible');
                 }
             }, 4000);
         }
         ['mousemove', 'touchstart', 'click', 'keydown'].forEach(e => window.addEventListener(e, wakeControls, { passive: true }));
+
+        /* === PŁYWAJĄCY PASEK: przeciąganie za uchwyt ⠿, pozycja zapisana === */
+        function initDockDrag() {
+            const dock = document.getElementById('controls-dock');
+            const handle = document.getElementById('dock-handle');
+            if (!dock || !handle) return;
+            try {
+                const pos = JSON.parse(localStorage.getItem('sb_dock_pos'));
+                if (pos && typeof pos.x === 'number') {
+                    dock.style.left = Math.max(0, Math.min(window.innerWidth - 80, pos.x)) + 'px';
+                    dock.style.top = Math.max(0, Math.min(window.innerHeight - 60, pos.y)) + 'px';
+                    dock.style.right = 'auto'; dock.style.bottom = 'auto';
+                }
+            } catch (e) {}
+            let drag = null;
+            handle.addEventListener('pointerdown', e => {
+                const r = dock.getBoundingClientRect();
+                drag = { dx: e.clientX - r.left, dy: e.clientY - r.top };
+                handle.setPointerCapture(e.pointerId);
+                e.preventDefault();
+            });
+            handle.addEventListener('pointermove', e => {
+                if (!drag) return;
+                const x = Math.max(0, Math.min(window.innerWidth - dock.offsetWidth, e.clientX - drag.dx));
+                const y = Math.max(0, Math.min(window.innerHeight - dock.offsetHeight, e.clientY - drag.dy));
+                dock.style.left = x + 'px'; dock.style.top = y + 'px';
+                dock.style.right = 'auto'; dock.style.bottom = 'auto';
+            });
+            handle.addEventListener('pointerup', e => {
+                if (!drag) return;
+                drag = null;
+                const r = dock.getBoundingClientRect();
+                localStorage.setItem('sb_dock_pos', JSON.stringify({ x: Math.round(r.left), y: Math.round(r.top) }));
+            });
+        }
 
         /* === INIT === */
         window.onload = function() {
@@ -2435,6 +2476,7 @@
             setInterval(fetchWeather, 15 * 60 * 1000);
             setInterval(fetchCrypto, 60 * 1000);
             wakeControls();
+            initDockDrag();
             window.addEventListener('online', () => { fetchWeather(); fetchCrypto(); });
             requestWakeLock();
             document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
