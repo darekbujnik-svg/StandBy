@@ -58,6 +58,8 @@ public class MainActivity extends BridgeActivity {
         st.setLoadWithOverviewMode(true);
         st.setUseWideViewPort(true);
         st.setSupportZoom(true);
+        st.setSupportMultipleWindows(true);
+        st.setJavaScriptCanOpenWindowsAutomatically(true);
         st.setBuiltInZoomControls(true);
         st.setDisplayZoomControls(false);
         String ua = st.getUserAgentString();
@@ -66,11 +68,39 @@ public class MainActivity extends BridgeActivity {
             st.setUserAgentString(ua);
         }
         CookieManager.getInstance().setAcceptThirdPartyCookies(wv, true);
-        wv.setWebViewClient(new WebViewClient());
+        wv.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
+                return handlePanelUrl(view, request.getUrl().toString());
+            }
+            @Override
+            @SuppressWarnings("deprecation")
+            public boolean shouldOverrideUrlLoading(WebView view, String url) {
+                return handlePanelUrl(view, url);
+            }
+        });
         wv.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
                 runOnUiThread(new Runnable() { public void run() { request.grant(request.getResources()); } });
+            }
+            @Override
+            public boolean onCreateWindow(WebView view, boolean isDialog, boolean isUserGesture,
+                                          android.os.Message resultMsg) {
+                // Linki _blank otwieramy w tym samym panelu, nie na zewnątrz.
+                WebView temp = new WebView(MainActivity.this);
+                temp.setWebViewClient(new WebViewClient() {
+                    @Override
+                    public boolean shouldOverrideUrlLoading(WebView v, android.webkit.WebResourceRequest request) {
+                        String url = request.getUrl().toString();
+                        if (!handlePanelUrl(view, url)) view.loadUrl(url);
+                        return true;
+                    }
+                });
+                WebView.WebViewTransport transport = (WebView.WebViewTransport) resultMsg.obj;
+                transport.setWebView(temp);
+                resultMsg.sendToTarget();
+                return true;
             }
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
@@ -88,6 +118,31 @@ public class MainActivity extends BridgeActivity {
             }
         });
         return wv;
+    }
+
+    /** intent:// i market:// nie mogą cicho umierać: fallback ładujemy w panelu. */
+    private boolean handlePanelUrl(WebView view, String url) {
+        if (url == null) return false;
+        if (url.startsWith("intent://")) {
+            try {
+                Intent intent = Intent.parseUri(url, Intent.URI_INTENT_SCHEME);
+                String fallback = intent.getStringExtra("browser_fallback_url");
+                if (fallback != null && !fallback.isEmpty()) {
+                    view.loadUrl(fallback);
+                }
+            } catch (Exception ignored) {}
+            return true;
+        }
+        if (url.startsWith("market://details?id=")) {
+            view.loadUrl("https://play.google.com/store/apps/details?id="
+                    + url.substring("market://details?id=".length()));
+            return true;
+        }
+        if (url.startsWith("market://") || url.startsWith("tel:") || url.startsWith("mailto:")
+                || url.startsWith("sms:") || url.startsWith("geo:")) {
+            return true;
+        }
+        return false;
     }
 
     public class PanelBridge {
