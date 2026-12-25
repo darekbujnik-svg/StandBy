@@ -1,12 +1,24 @@
 // Buduje www/: index.html + lokalny Tailwind + lokalne fonty (działa offline).
 import { execSync } from 'node:child_process';
+import { transformSync } from 'esbuild';
 import { mkdirSync, copyFileSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 
 rmSync('www', { recursive: true, force: true });
 mkdirSync('www/fonts', { recursive: true });
-copyFileSync('src/index.html', 'www/index.html');
+// Starsze WebView (tablety ze starym Androidem) nie znają nowszej składni JS/CSS,
+// więc skrypt i style przepuszczamy przez esbuild z niskim targetem.
+const TARGET = ['chrome53'];
+let html = readFileSync('src/index.html', 'utf8');
+const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)];
+const main = scripts[scripts.length - 1];
+const js = transformSync(main[1], { target: TARGET, minify: false, charset: 'utf8' }).code;
+writeFileSync('www/app.js', js);
+html = html.replace(main[0], '<script src="app.js"></script>');
+html = html.replace(/<style>([\s\S]*?)<\/style>/, (_, css) => `<style>${transformSync(css, { loader: 'css', target: TARGET }).code}</style>`);
+writeFileSync('www/index.html', html);
 
 execSync('npx tailwindcss -c tailwind.config.js -i src/input.css -o www/tailwind.css --minify', { stdio: 'inherit' });
+writeFileSync('www/tailwind.css', transformSync(readFileSync('www/tailwind.css', 'utf8'), { loader: 'css', target: TARGET, minify: true }).code);
 
 const families = [
   ['inter', [300, 400, 500, 600, 700, 800]],

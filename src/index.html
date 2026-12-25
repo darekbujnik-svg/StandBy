@@ -4,6 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>StandBy – Zegar & Widżety</title>
+    <script>
+        /* Diagnostyka: pokazuje błąd JS na ekranie (przydatne na starych WebView) */
+        (function () {
+            function show(msg) {
+                var d = document.getElementById('sb-err');
+                if (!d) {
+                    d = document.createElement('div'); d.id = 'sb-err';
+                    d.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:99999;background:#7f1d1d;color:#fff;font:12px monospace;padding:8px;white-space:pre-wrap';
+                    (document.body || document.documentElement).appendChild(d);
+                }
+                d.textContent += msg + '\n';
+            }
+            window.addEventListener('error', function (e) { show('Błąd: ' + e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')'); });
+            window.addEventListener('unhandledrejection', function (e) { show('Błąd (promise): ' + (e.reason && e.reason.message || e.reason)); });
+        })();
+    </script>
     <link rel="stylesheet" href="fonts.css">
     <link rel="stylesheet" href="tailwind.css">
 
@@ -309,6 +325,9 @@
         @keyframes wxSnow { from { background-position: 0 0, 10px 0; } to { background-position: 24px 128px, -14px 82px; } }
         .wx-fx-fog { background: repeating-linear-gradient(180deg, rgba(203,213,225,.0) 0 24px, rgba(203,213,225,.18) 24px 48px); background-size: 100% 96px; animation: wxFog 14s ease-in-out infinite alternate; }
         @keyframes wxFog { from { background-position: 0 0; transform: translateX(-2%); } to { background-position: 0 48px; transform: translateX(2%); } }
+
+        /* Fallback for old WebView without aspect-ratio */
+        @supports not (aspect-ratio: 1 / 1) { .cal-cell { height: 2rem; } }
 
         /* Hide scrollbars cleanly */
         .no-scrollbar::-webkit-scrollbar { display: none; }
