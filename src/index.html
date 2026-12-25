@@ -1813,15 +1813,13 @@
             const span = Math.max(1, gmax - gmin);
             const selDay = wxPreview && wxPreview.t === 'd' ? wxPreview.i : -1;
             const daysHtml = w.days.map((dy, i) => {
-                const b = (dy.min - gmin) / span * 100, hh = Math.max(10, (dy.max - dy.min) / span * 100);
                 const today = i === 0;
-                return `<div onclick="wxPickDay(${i})" style="flex:${today ? '1.9' : '1'} 1 0" class="wx-pick min-w-0 flex flex-col items-center gap-0.5 rounded-xl border py-1.5 ${today ? 'text-xs bg-zinc-800/70 border-theme-accent' : 'text-[10px]'} ${i === selDay ? 'bg-zinc-800/80 border-zinc-500' : 'bg-zinc-900/50 border-zinc-800/70'}">
-                    <span class="text-theme-accent font-bold">${today ? 'DZIŚ' : PL_DAYS_SHORT[new Date(dy.date + 'T12:00:00').getDay()]}</span>
-                    <span class="${today ? 'text-3xl' : 'text-base'} leading-none">${wmoInfo(dy.code, true).icon}</span>
-                    <span class="font-bold text-theme-primary ${today ? 'text-base' : ''}">${fmtT(dy.max)}°</span>
-                    <div class="wx-bar-track" style="height:${today ? 52 : 32}px"><div class="wx-bar" style="bottom:${b.toFixed(0)}%;height:${hh.toFixed(0)}%;background:linear-gradient(to top,${tempColor(dy.min)},${tempColor(dy.max)})"></div></div>
-                    <span class="text-theme-secondary">${fmtT(dy.min)}°</span>
-                    <span class="text-sky-400 text-[10px] h-3">${dy.pop > 0 ? dy.pop + '%' : ''}</span>
+                return `<div onclick="wxPickDay(${i})" style="min-width:${today ? 96 : 70}px" class="wx-pick shrink-0 flex flex-col items-center gap-1 rounded-2xl border py-2 ${today ? 'bg-zinc-800/80 border-theme-accent' : 'bg-zinc-900/50 border-zinc-800/70'} ${i === selDay ? 'border-zinc-400' : ''}">
+                    <span class="text-theme-accent font-bold text-xs">${today ? 'DZIŚ' : PL_DAYS_SHORT[new Date(dy.date + 'T12:00:00').getDay()] + ' ' + parseInt(dy.date.slice(8, 10), 10)}</span>
+                    <span class="${today ? 'text-4xl' : 'text-3xl'} leading-none">${wmoInfo(dy.code, true).icon}</span>
+                    <span class="font-bold text-theme-primary ${today ? 'text-xl' : 'text-lg'}">${fmtT(dy.max)}°</span>
+                    <span class="text-theme-secondary text-sm">${fmtT(dy.min)}°</span>
+                    <span class="text-sky-400 text-xs h-4">${dy.pop > 0 ? '💧' + dy.pop + '%' : ''}</span>
                 </div>`;
             }).join('');
             const stale = w.stale ? ` • offline (${new Date(w.updated).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })})` : '';
@@ -1845,18 +1843,7 @@
                         </div>
                     </div>
                     <div class="text-center text-[11px] text-theme-secondary truncate shrink-0">${esc(p.name)}${sub ? ' • ' + esc(sub) : ''} • <span id="wx-local" class="mono-digits"></span>${stale}</div>
-                    <div class="wx-x1 grid-cols-4 gap-1.5 text-center shrink-0">
-                        ${cell('Wiatr', Math.round(w.wind) + ' km/h ' + arrow)}
-                        ${cell('Wilgotność', Math.round(w.hum) + '%')}
-                        ${cell('Ciśnienie', Math.round(w.press) + ' hPa')}
-                        ${cell('Indeks UV', uvTxt)}
-                        ${cell('Opady', (w.pop ?? 0) + '%')}
-                        ${cell('Wschód', hhmm(w.sunrise))}
-                        ${cell('Zachód', hhmm(w.sunset))}
-                        ${cell('Dzień', Math.floor(dayMin / 60) + 'h ' + pad2(dayMin % 60) + 'm')}
-                    </div>
-                    <div class="wx-x3 gap-1 shrink-0">${daysHtml}</div>
-                    <div class="wx-x4 shrink-0 rounded-xl bg-zinc-900/40 border border-zinc-800/70 px-2 py-1" style="height:calc(var(--wx-h,400px) * .15);min-height:60px;max-height:130px">${buildSunArc(w)}</div>
+                    <div class="flex gap-1.5 shrink-0 overflow-x-auto pb-1" style="scrollbar-width:none;-webkit-overflow-scrolling:touch">${daysHtml}</div>
                 </div>
             </div>`;
         }
