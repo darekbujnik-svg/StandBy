@@ -637,6 +637,7 @@
             { id: 'media', name: 'Odtwarzacz Media', icon: '🎵' },
             { id: 'crypto', name: 'Kursy Coinów', icon: '₿' },
             { id: 'comm', name: 'Komunikator (WA / Zello)', icon: '💬' },
+            { id: 'jexi', name: 'Jexi', icon: '🫧' },
             { id: 'camera', name: 'Kamerka z alarmem', icon: '📹' },
             { id: 'timer', name: 'Stoper / Minutnik', icon: '⏱' }
         ];
@@ -747,6 +748,8 @@
             const grid = document.getElementById('widgets-grid');
             const count = Math.max(1, Math.min(8, state.activeWidgets.length));
             grid.className = `layout-${count}`;
+            // Ramka Jexi przeżywa przerysowanie siatki (inaczej czat ładowałby się od nowa).
+            const jexiFrame = document.getElementById('jexi-frame');
             grid.innerHTML = '';
 
             state.activeWidgets.forEach((wid, idx) => {
@@ -769,6 +772,11 @@
                 card.appendChild(body);
                 grid.appendChild(card);
             });
+
+            if (jexiFrame) {
+                const slot = document.getElementById('jexi-frame');
+                if (slot && slot !== jexiFrame) slot.replaceWith(jexiFrame);
+            }
 
             // Post-render bindings
             if (state.activeWidgets.includes('clock')) updateClockUI();
@@ -999,6 +1007,23 @@
                             <div class="text-[10px] text-theme-secondary mt-2">Kanał: Czuwanie</div>
                         </div>`}
                         <div class="text-[10px] text-center text-theme-secondary pt-1 border-t border-theme">Po spakowaniu do .apk podłączysz powiadomienia systemowe</div>
+                    </div>`;
+
+                case 'jexi':
+                    return `
+                    <div class="w-full h-full flex flex-col justify-between p-1 gap-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-theme-accent font-bold text-xs uppercase tracking-wider">🫧 Jexi</span>
+                            <span class="text-[10px] text-theme-secondary">${navigator.onLine ? 'online' : 'brak sieci'}</span>
+                        </div>
+                        <div class="relative flex-1 min-h-0 bg-black rounded-xl overflow-hidden border border-zinc-800">
+                            <iframe id="jexi-frame" src="https://muse.ai/" title="Jexi" class="w-full h-full" style="border:0" allow="microphone; camera; clipboard-write"></iframe>
+                        </div>
+                        <div class="flex gap-2">
+                            <a href="https://muse.ai/" target="_blank" rel="noopener" class="flex-1 py-1.5 rounded-xl text-xs font-bold text-center bg-zinc-800 text-zinc-100 border border-zinc-700">Otwórz Jexi</a>
+                            <button onclick="const f=document.getElementById('jexi-frame'); if(f) f.src='https://muse.ai/';" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400 border border-zinc-800">↻</button>
+                        </div>
+                        <div class="text-[10px] text-center text-theme-secondary">Jeśli panel jest pusty, muse.ai blokuje ramkę — użyj „Otwórz Jexi”.</div>
                     </div>`;
 
                 case 'camera':
