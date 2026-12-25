@@ -44,6 +44,18 @@ jobs:
           grep -n "StandByNative" "$F"
           grep -n "windowFullscreen" android/app/src/main/res/values/styles.xml
 
+      - name: Java 17 compile options (lambdas in native panels)
+        run: |
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('android/app/build.gradle')
+          s = p.read_text()
+          if 'compileOptions' not in s:
+              s = s.replace('android {', 'android {\n    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }', 1)
+              p.write_text(s)
+          print(p.read_text()[:800])
+          PY
+
       - name: Sync web assets
         run: npx cap sync android
 
