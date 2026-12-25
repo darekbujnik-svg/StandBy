@@ -165,6 +165,7 @@
             background-color: var(--card-bg);
             border: 1px solid var(--border-color);
             border-radius: 1.5rem;
+            padding: 1rem;
             padding: clamp(0.65rem, 1.5vw, 1.5rem);
             min-width: 0;
             min-height: 0;
@@ -219,6 +220,7 @@
             overflow: hidden;
         }
         .cal-day-header {
+            font-size: 0.7rem;
             font-size: clamp(0.55rem, 1vw, 0.78rem);
             font-weight: 700;
             text-transform: uppercase;
@@ -309,16 +311,32 @@
 
         /* === LCD / BINARY CLOCK === */
         .lcd-text { color: var(--neon-color); text-shadow: 0 0 10px var(--neon-color); }
-        .bin-dot { border-radius: 9999px; width: clamp(0.9rem, 3.2vw, 2.3rem); aspect-ratio: 1/1; background: var(--border-color); transition: background .25s, box-shadow .25s; }
+        .bin-dot { border-radius: 9999px; width: 1.6rem; width: clamp(0.9rem, 3.2vw, 2.3rem); aspect-ratio: 1/1; background: var(--border-color); transition: background .25s, box-shadow .25s; }
         .bin-dot.on { background: var(--neon-color); box-shadow: 0 0 14px var(--neon-color); }
         .bin-dot.never { visibility: hidden; }
 
         /* === WEATHER WIDGET (container queries: more detail when there is room) === */
-        .wx-root { container-type: size; container-name: wx; position: relative; width: 100%; height: 100%; }
-        .wx-x1, .wx-x2, .wx-x3 { display: none; }
-        @container wx (min-height: 270px) { .wx-x1 { display: grid; } }
-        @container wx (min-height: 360px) { .wx-x2 { display: flex; } }
-        @container wx (min-height: 470px) { .wx-x3 { display: flex; } }
+        .wx-root { position: relative; width: 100%; height: 100%; }
+        .wx-x1, .wx-x2, .wx-x3, .wx-x4 { display: none; }
+        .wx-root.h1 .wx-x1 { display: grid; }
+        .wx-root.h2 .wx-x2 { display: block; }
+        .wx-root.h3 .wx-x3 { display: flex; }
+        .wx-root.h4 .wx-x4 { display: block; }
+        .wx-sky { position: absolute; top: -1rem; right: -1rem; bottom: -1rem; left: -1rem; border-radius: 1.5rem; pointer-events: none; opacity: .42; z-index: 0;
+            background: linear-gradient(180deg, var(--sk1, #1d6fd8), var(--sk2, #8fcfff)); animation: wxFadeIn .9s ease-out; }
+        body.night-mode .wx-sky { filter: grayscale(1) sepia(1) saturate(5) hue-rotate(-40deg); opacity: .25; }
+        @keyframes wxFadeIn { from { opacity: 0; } to { opacity: .42; } }
+        .wx-bob { animation: wxBob 5s ease-in-out infinite; }
+        @keyframes wxBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6%); } }
+        .wx-temp { color: var(--tc, var(--text-primary)); text-shadow: 0 0 22px var(--tc, transparent); }
+        body.night-mode .wx-temp { color: var(--text-primary); text-shadow: none; }
+        .wx-bar-track { position: relative; width: 8px; height: 44px; border-radius: 9999px; background: rgba(63,63,70,.6); }
+        .wx-bar { position: absolute; left: 0; right: 0; border-radius: 9999px; }
+        .wx-fx-rain.heavy, .wx-fx-thunder.heavy { animation-duration: .45s; }
+        .wx-fx-rain.light { animation-duration: 1.3s; opacity: .3; }
+        .wx-fx-snow.heavy { animation-duration: 5s; }
+        .wx-fx-snow.light { animation-duration: 14s; }
+        .wx-pick { cursor: pointer; }
 
         .wx-fx { position: absolute; inset: -1rem; pointer-events: none; overflow: hidden; opacity: .55; z-index: 0; border-radius: 1.5rem; }
         body.night-mode .wx-fx { filter: grayscale(1) sepia(1) saturate(6) hue-rotate(-40deg); opacity: .3; }
@@ -330,8 +348,8 @@
         .wx-fx-clear-night::after { content: ''; position: absolute; top: 10%; right: 12%; width: 46px; height: 46px; border-radius: 50%; box-shadow: inset -12px 4px 0 0 rgba(226,232,240,.8); }
         @keyframes wxTwinkle { from { opacity: .25; } to { opacity: 1; } }
         .wx-fx-cloud::before, .wx-fx-cloud::after { content: ''; position: absolute; width: 60%; height: 34%; border-radius: 50%; background: rgba(226,232,240,.22); filter: blur(22px); }
-        .wx-fx-cloud::before { top: 8%; left: -20%; animation: wxDrift 22s linear infinite alternate; }
-        .wx-fx-cloud::after { top: 40%; right: -25%; animation: wxDrift 30s linear infinite alternate-reverse; }
+        .wx-fx-cloud::before { top: 8%; left: -20%; animation: wxDrift var(--drift, 22s) linear infinite alternate; }
+        .wx-fx-cloud::after { top: 40%; right: -25%; animation: wxDrift calc(var(--drift, 22s) * 1.4) linear infinite alternate-reverse; }
         @keyframes wxDrift { from { transform: translateX(0); } to { transform: translateX(45%); } }
         .wx-fx-rain, .wx-fx-thunder { background-image:
             repeating-linear-gradient(105deg, transparent 0 14px, rgba(147,197,253,.45) 14px 15px),
@@ -348,6 +366,29 @@
 
         /* Fallback for old WebView without aspect-ratio */
         @supports not (aspect-ratio: 1 / 1) { .cal-cell { height: 2rem; } }
+
+
+        /* === CALENDAR (shifts + holidays) === */
+        .cal-root { position: relative; width: 100%; height: 100%; }
+        .cal-x1, .cal-x2 { display: none; }
+        .cal-root.c1 .cal-x1 { display: block; }
+        .cal-root.c2 .cal-x2 { display: block; }
+        .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; min-height: 0; min-width: 0; }
+        .cal-day { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: .55rem;
+            border: 1px solid transparent; background: transparent; color: var(--text-primary); overflow: hidden; min-width: 0; min-height: 0; padding: 0; line-height: 1; cursor: pointer; }
+        .cal-day:active { transform: scale(.94); }
+        .cal-day.today { border-color: var(--accent-color); }
+        .cal-num { font-size: .85rem; font-size: clamp(.62rem, 1.3vw, .98rem); font-weight: 700; }
+        .cal-day.sun .cal-num { color: var(--accent-color); }
+        .cal-day.hol-day .cal-num { color: #f87171; }
+        .cal-day.today .cal-num { background: var(--accent-color); color: #000; border-radius: 9999px; padding: 1px 6px; }
+        .cal-badge { font-size: .65rem; font-size: clamp(.5rem, .95vw, .78rem); font-weight: 800; border-radius: .3rem; padding: 1px 5px; color: #000; text-align: center; min-width: 1.2em; }
+        body.night-mode .cal-badge { filter: grayscale(1) sepia(1) saturate(4) hue-rotate(-35deg); }
+        .cal-hol { position: absolute; top: 3px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: #ef4444; }
+        .cal-hol.l { background: #e879f9; }
+        .cal-note { position: absolute; bottom: 3px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: #e2e8f0; }
+        .cal-nav { width: 1.75rem; height: 1.75rem; flex-shrink: 0; border-radius: .5rem; background: rgba(39,39,42,.8); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: .85rem; }
+        input[type=text], textarea { user-select: text; -webkit-user-select: text; }
 
         /* Hide scrollbars cleanly */
         .no-scrollbar::-webkit-scrollbar { display: none; }
@@ -501,6 +542,39 @@
 
             <div class="p-4 border-t border-zinc-800 flex justify-end">
                 <button onclick="closeConfigModal()" class="px-5 py-2.5 rounded-xl bg-theme-accent text-black font-bold text-sm">Gotowe</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- DAY MODAL (shift + notes) -->
+    <div id="day-modal" class="fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-zinc-950 border border-zinc-800 rounded-3xl w-full max-w-md max-h-[94vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between gap-2 px-4 py-3 border-b border-zinc-800">
+                <button onclick="dayNav(-1)" class="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 font-bold" title="Poprzedni dzień">‹</button>
+                <h2 id="day-title" class="text-white font-bold text-base text-center flex-1"></h2>
+                <button onclick="dayNav(1)" class="w-9 h-9 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 font-bold" title="Następny dzień">›</button>
+            </div>
+            <div class="p-4 overflow-y-auto space-y-4 no-scrollbar">
+                <div id="day-holidays" class="space-y-1.5"></div>
+                <div>
+                    <span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Grafik pracy</span>
+                    <div id="day-shifts" class="grid grid-cols-3 gap-2"></div>
+                </div>
+                <div>
+                    <span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Godziny (opcjonalnie)</span>
+                    <input id="day-hours" type="text" autocomplete="off" placeholder="np. 6:00–14:00"
+                        class="w-full bg-black border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-zinc-500">
+                </div>
+                <div>
+                    <span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Notatka</span>
+                    <textarea id="day-note" rows="4" placeholder="Dodatkowe informacje na ten dzień…"
+                        class="w-full bg-black border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-zinc-500"></textarea>
+                </div>
+            </div>
+            <div class="p-3 border-t border-zinc-800 flex gap-2">
+                <button onclick="clearDay()" class="px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-red-400 font-bold text-sm">Usuń</button>
+                <button onclick="closeDayModal()" class="px-4 py-2.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-300 font-bold text-sm">Anuluj</button>
+                <button onclick="saveDay(true)" class="flex-1 px-4 py-2.5 rounded-xl bg-theme-accent text-black font-bold text-sm">Zapisz</button>
             </div>
         </div>
     </div>
@@ -705,6 +779,8 @@
                 updateWxLocalTime();
             }
             if (state.activeWidgets.includes('camera') && camStream) attachCameraStream();
+            layoutWeather();
+            layoutCalendar();
             applyFontScale();
         }
 
@@ -842,33 +918,7 @@
                     </div>`;
 
                 case 'calendar':
-                    if (state.calStyle === 'flip') {
-                        return `
-                        <div class="w-full h-full flex flex-col items-center justify-center p-2">
-                            <div class="flip-card w-full max-w-[260px] h-full max-h-[280px] rounded-3xl flex flex-col items-center justify-between p-4 text-center">
-                                <div id="cal-flip-day" class="text-theme-accent font-extrabold uppercase tracking-widest z-10" style="font-size: clamp(0.75rem, 1.5vw, 1.1rem);">NIEDZIELA</div>
-                                <div id="cal-flip-num" class="mono-digits font-extrabold text-theme-primary leading-none z-10" style="font-size: clamp(3.5rem, 11vw, 7.5rem);">20</div>
-                                <div id="cal-flip-month" class="text-theme-secondary font-bold uppercase tracking-wider z-10" style="font-size: clamp(0.7rem, 1.3vw, 1rem);">GRUDZIEŃ 2026</div>
-                            </div>
-                        </div>`;
-                    }
-                    // Monthly Fixed Grid (Zero Overflow)
-                    return `
-                    <div class="w-full h-full flex flex-col justify-between min-w-0 min-h-0 overflow-hidden">
-                        <div class="flex items-baseline justify-between border-b border-theme pb-1.5 mb-1.5 shrink-0">
-                            <div class="min-w-0">
-                                <span id="cal-month-name" class="text-theme-accent font-bold uppercase tracking-wider" style="font-size: clamp(0.8rem, 1.5vw, 1.15rem);"></span>
-                                <span id="cal-year" class="text-theme-secondary text-xs ml-1.5"></span>
-                            </div>
-                            <span class="bg-theme-accent text-black font-bold text-[10px] px-2 py-0.5 rounded-full shrink-0">DZIŚ</span>
-                        </div>
-                        <div class="calendar-grid-7 shrink-0 mb-1">
-                            <div class="cal-day-header">Pn</div><div class="cal-day-header">Wt</div><div class="cal-day-header">Śr</div>
-                            <div class="cal-day-header">Cz</div><div class="cal-day-header">Pt</div><div class="cal-day-header">Sb</div>
-                            <div class="cal-day-header text-theme-accent">Nd</div>
-                        </div>
-                        <div id="cal-grid" class="calendar-grid-7 flex-1 min-h-0 overflow-hidden"></div>
-                    </div>`;
+                    return getCalendarHTML();
 
                 case 'weather':
                     return getWeatherHTML();
@@ -975,6 +1025,7 @@
         /* === CLOCK LOGIC === */
         function updateClockUI() {
             const now = new Date();
+            if (calLastDay !== now.getDate()) { calLastDay = now.getDate(); if (calActive()) updateCalendarUI(); }
             const h = String(now.getHours()).padStart(2, '0');
             const m = String(now.getMinutes()).padStart(2, '0');
             const s = now.getSeconds();
@@ -1105,50 +1156,275 @@
             }
         }
 
-        /* === CALENDAR LOGIC === */
+        /* === CALENDAR: SHIFTS + HOLIDAYS (Galicia / Castro Caldelas) === */
+        const SHIFT_TYPES = {
+            R: { name: 'Rano', letter: 'R', rgb: '245,158,11', hex: '#f59e0b' },
+            W: { name: 'Wieczór', letter: 'W', rgb: '167,139,250', hex: '#a78bfa' },
+            M: { name: 'Mieszane', letter: 'M', rgb: '45,212,191', hex: '#2dd4bf' },
+            X: { name: 'Wolne', letter: 'X', rgb: '74,222,128', hex: '#4ade80' }
+        };
+        const SHIFT_ORDER = ['R', 'W', 'M', 'X'];
+        // Źródło: DOG – Decreto 46/2025 (2026), Decreto 68/2026 (2027) + resoluciones fiestas locales (DOG 30/10/2025, DOG 26/10/2026).
+        // t: 'g' = święto ogólne (Hiszpania/Galicia), 'l' = lokalne Castro Caldelas
+        const HOL_RAW = [
+            ['2026-01-01', 'Nowy Rok', 'Año Nuevo', 'g'], ['2026-01-06', 'Trzech Króli', 'Epifanía del Señor', 'g'], ['2026-01-20', 'San Sebastián', 'Fiesta local', 'l'],
+            ['2026-03-19', 'Św. Józefa', 'San José', 'g'], ['2026-04-02', 'Wielki Czwartek', 'Jueves Santo', 'g'], ['2026-04-03', 'Wielki Piątek', 'Viernes Santo', 'g'],
+            ['2026-05-01', 'Święto Pracy', 'Fiesta del Trabajo', 'g'], ['2026-06-24', 'Św. Jana', 'San Xoán', 'g'], ['2026-07-25', 'Dzień Galicji (Santiago)', 'Día Nacional de Galicia', 'g'],
+            ['2026-08-15', 'Wniebowzięcie NMP', 'Asunción de la Virgen', 'g'], ['2026-09-08', 'Virgen de los Remedios', 'Fiesta local', 'l'],
+            ['2026-10-12', 'Święto Narodowe Hiszpanii', 'Fiesta Nacional de España', 'g'], ['2026-12-08', 'Niepokalane Poczęcie', 'Inmaculada Concepción', 'g'],
+            ['2026-12-25', 'Boże Narodzenie', 'Navidad', 'g'],
+            ['2027-01-01', 'Nowy Rok', 'Año Nuevo', 'g'], ['2027-01-06', 'Trzech Króli', 'Epifanía del Señor', 'g'], ['2027-01-20', 'San Sebastián', 'Fiesta local', 'l'],
+            ['2027-03-19', 'Św. Józefa', 'San José', 'g'], ['2027-03-25', 'Wielki Czwartek', 'Jueves Santo', 'g'], ['2027-03-26', 'Wielki Piątek', 'Viernes Santo', 'g'],
+            ['2027-05-01', 'Święto Pracy', 'Fiesta del Trabajo', 'g'], ['2027-05-17', 'Dzień Literatury Galicyjskiej', 'Día das Letras Galegas', 'g'],
+            ['2027-09-08', 'Virgen de los Remedios', 'Fiesta local', 'l'], ['2027-10-12', 'Święto Narodowe Hiszpanii', 'Fiesta Nacional de España', 'g'],
+            ['2027-11-01', 'Wszystkich Świętych', 'Todos los Santos', 'g'], ['2027-12-06', 'Dzień Konstytucji', 'Día de la Constitución', 'g'],
+            ['2027-12-08', 'Niepokalane Poczęcie', 'Inmaculada Concepción', 'g'], ['2027-12-25', 'Boże Narodzenie', 'Navidad', 'g']
+        ];
+        const HOLIDAYS = {};
+        HOL_RAW.forEach(h => { HOLIDAYS[h[0]] = { pl: h[1], es: h[2], t: h[3] }; });
+        const HOL_LAST_YEAR = 2027;
+
+        let shifts = (() => { try { return JSON.parse(localStorage.getItem('sb_shifts') || '{}') || {}; } catch (e) { return {}; } })();
+        let shiftHours = (() => { try { return JSON.parse(localStorage.getItem('sb_shift_hours') || '{}') || {}; } catch (e) { return {}; } })();
+        function saveShifts() {
+            try {
+                localStorage.setItem('sb_shifts', JSON.stringify(shifts));
+                localStorage.setItem('sb_shift_hours', JSON.stringify(shiftHours));
+            } catch (e) {}
+        }
+
+        const pad2 = n => String(n).padStart(2, '0');
+        const dkey = (y, m, d) => `${y}-${pad2(m + 1)}-${pad2(d)}`;
+        function todayKey() { const n = new Date(); return dkey(n.getFullYear(), n.getMonth(), n.getDate()); }
+        const PL_MONTHS_SHORT = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
+
+        let calView = { y: new Date().getFullYear(), m: new Date().getMonth() };
+        let calBrush = null;
+        let calResetTimer = null;
+        let calLastDay = new Date().getDate();
+
+        function calActive() { return state.activeWidgets.includes('calendar'); }
+        function armCalReset() {
+            clearTimeout(calResetTimer);
+            calResetTimer = setTimeout(() => {
+                const n = new Date();
+                if (calView.y !== n.getFullYear() || calView.m !== n.getMonth()) {
+                    calView = { y: n.getFullYear(), m: n.getMonth() };
+                    if (calActive()) renderGrid();
+                }
+            }, 90000);
+        }
+        function calNav(d) {
+            let m = calView.m + d, y = calView.y;
+            if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; }
+            calView = { y, m };
+            armCalReset();
+            renderGrid();
+        }
+        function calToday() { const n = new Date(); calView = { y: n.getFullYear(), m: n.getMonth() }; clearTimeout(calResetTimer); renderGrid(); }
+        function toggleBrush() { calBrush = calBrush ? null : 'R'; renderGrid(); }
+        function setBrush(b) { calBrush = b; renderGrid(); }
+
+        function calDayTap(key) {
+            if (!calBrush) { openDayModal(key); return; }
+            const e = shifts[key] || {};
+            if (calBrush === '-') {
+                delete e.s; e.h = e.h || '';
+            } else if (e.s === calBrush) {
+                delete e.s;
+            } else {
+                e.s = calBrush;
+                if (!e.h && shiftHours[calBrush]) e.h = shiftHours[calBrush];
+            }
+            if (!e.s && !(e.n || '').trim()) { delete shifts[key]; } else { shifts[key] = e; }
+            saveShifts();
+            renderGrid();
+        }
+
+        function shiftBadgeHTML(sKey) {
+            const t = SHIFT_TYPES[sKey];
+            return t ? `<span class="cal-badge" style="background:${t.hex}">${t.letter}</span>` : '';
+        }
+
+        function getCalendarHTML() {
+            if (state.calStyle === 'flip') {
+                return `
+                <div class="w-full h-full flex flex-col items-center justify-center p-2" onclick="openDayModal(todayKey())">
+                    <div class="flip-card w-full max-w-[260px] h-full max-h-[300px] rounded-3xl flex flex-col items-center justify-between p-4 text-center">
+                        <div id="cal-flip-day" class="text-theme-accent font-extrabold uppercase tracking-widest z-10" style="font-size: clamp(0.75rem, 1.5vw, 1.1rem);">NIEDZIELA</div>
+                        <div id="cal-flip-num" class="mono-digits font-extrabold text-theme-primary leading-none z-10" style="font-size: clamp(3.5rem, 11vw, 7.5rem);">20</div>
+                        <div id="cal-flip-month" class="text-theme-secondary font-bold uppercase tracking-wider z-10" style="font-size: clamp(0.7rem, 1.3vw, 1rem);">GRUDZIEŃ 2026</div>
+                        <div id="cal-flip-info" class="text-theme-secondary font-semibold z-10 leading-tight" style="font-size: 0.75rem;"></div>
+                    </div>
+                </div>`;
+            }
+            const chips = SHIFT_ORDER.map(k => {
+                const t = SHIFT_TYPES[k];
+                const on = calBrush === k;
+                return `<button onclick="setBrush('${k}')" class="flex-1 py-1 rounded-lg text-[11px] font-extrabold border" style="${on ? `background:${t.hex};color:#000;border-color:transparent` : `color:${t.hex};border-color:rgba(${t.rgb},.5);background:rgba(${t.rgb},.1)`}">${t.letter} ${t.name}</button>`;
+            }).join('') + `<button onclick="setBrush('-')" class="px-3 py-1 rounded-lg text-[11px] font-extrabold border ${calBrush === '-' ? 'bg-zinc-200 text-black border-transparent' : 'text-zinc-300 border-zinc-700 bg-zinc-900'}" title="Gumka">⌫</button>`;
+            return `
+            <div class="cal-root">
+                <div class="flex flex-col h-full min-w-0 min-h-0 overflow-hidden gap-1">
+                    <div class="flex items-center justify-between border-b border-theme pb-1.5 shrink-0 gap-1">
+                        <button onclick="calNav(-1)" class="cal-nav" title="Poprzedni miesiąc">‹</button>
+                        <div class="min-w-0 flex-1 text-center" onclick="calToday()">
+                            <span id="cal-month-name" class="text-theme-accent font-bold uppercase tracking-wider" style="font-size: clamp(0.8rem, 1.5vw, 1.15rem);"></span>
+                            <span id="cal-year" class="text-theme-secondary text-xs ml-1"></span>
+                        </div>
+                        <button onclick="calNav(1)" class="cal-nav" title="Następny miesiąc">›</button>
+                        <button onclick="toggleBrush()" class="cal-nav" style="${calBrush ? 'background:var(--accent-color);color:#000' : ''}" title="Szybkie malowanie grafiku">🖌</button>
+                        <button onclick="calToday()" class="bg-theme-accent text-black font-bold text-[10px] px-2 py-1 rounded-full shrink-0">DZIŚ</button>
+                    </div>
+                    <div class="${calBrush ? 'flex' : 'hidden'} gap-1 shrink-0">${chips}</div>
+                    <div id="cal-today-info" class="cal-x1 text-[11px] text-theme-secondary shrink-0 leading-snug"></div>
+                    <div class="calendar-grid-7 shrink-0">
+                        <div class="cal-day-header">Pn</div><div class="cal-day-header">Wt</div><div class="cal-day-header">Śr</div>
+                        <div class="cal-day-header">Cz</div><div class="cal-day-header">Pt</div><div class="cal-day-header">Sb</div>
+                        <div class="cal-day-header text-theme-accent">Nd</div>
+                    </div>
+                    <div id="cal-grid" class="cal-grid flex-1"></div>
+                    <div id="cal-next" class="cal-x2 text-[11px] text-theme-secondary shrink-0 leading-snug"></div>
+                </div>
+            </div>`;
+        }
+
+        function layoutCalendar() {
+            const r = document.querySelector('.cal-root');
+            if (!r) return;
+            r.classList.toggle('c1', r.clientHeight >= 300);
+            r.classList.toggle('c2', r.clientHeight >= 380);
+        }
+
+        function plDays(n) { return n === 1 ? '1 dzień' : n + ' dni'; }
+
+        function updateCalInfo() {
+            const tk = todayKey();
+            const infoEl = document.getElementById('cal-today-info');
+            if (infoEl) {
+                const e = shifts[tk] || {}, h = HOLIDAYS[tk];
+                const t = SHIFT_TYPES[e.s];
+                let html = '<b class="text-theme-primary">Dziś:</b> ' + (t ? `${shiftBadgeHTML(e.s)} ${t.name}${e.h ? ' ' + esc(e.h) : ''}` : 'brak wpisu w grafiku');
+                if (h) html += ` • <span style="color:${h.t === 'l' ? '#e879f9' : '#f87171'}">${esc(h.pl)}</span>`;
+                if (e.n) html += ` • 📝 ${esc(e.n)}`;
+                infoEl.innerHTML = html;
+            }
+            const nextEl = document.getElementById('cal-next');
+            if (nextEl) {
+                const k = Object.keys(HOLIDAYS).sort().find(x => x >= tk);
+                if (!k) { nextEl.textContent = `Brak danych o świętach po ${HOL_LAST_YEAR} r.`; return; }
+                const h = HOLIDAYS[k];
+                const diff = Math.round((new Date(k + 'T00:00:00Z') - new Date(tk + 'T00:00:00Z')) / 864e5);
+                const d = parseInt(k.slice(8, 10), 10), mo = parseInt(k.slice(5, 7), 10) - 1;
+                nextEl.innerHTML = `<span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${h.t === 'l' ? '#e879f9' : '#ef4444'}"></span>Najbliższe święto: <b class="text-theme-primary">${d} ${PL_MONTHS_SHORT[mo]} – ${esc(h.pl)}</b> (${diff === 0 ? 'dziś' : 'za ' + plDays(diff)})${h.t === 'l' ? ' • Castro Caldelas' : ''}`;
+            }
+        }
+
+        /* --- day editor --- */
+        let dayKeyEdit = null;
+        let dayShiftEdit = null;
+        function openDayModal(key) {
+            dayKeyEdit = key;
+            const e = shifts[key] || {};
+            dayShiftEdit = e.s || null;
+            document.getElementById('day-hours').value = e.h || '';
+            document.getElementById('day-note').value = e.n || '';
+            renderDayModal();
+            const m = document.getElementById('day-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+        }
+        function closeDayModal() {
+            const m = document.getElementById('day-modal');
+            m.classList.add('hidden'); m.classList.remove('flex');
+        }
+        function renderDayModal() {
+            const [y, mo, d] = dayKeyEdit.split('-').map(Number);
+            const dt = new Date(y, mo - 1, d);
+            document.getElementById('day-title').textContent = `${PL_DAYS[dt.getDay()]}, ${d} ${PL_MONTHS_GEN[mo - 1]} ${y}`;
+            const h = HOLIDAYS[dayKeyEdit];
+            const hb = document.getElementById('day-holidays');
+            hb.innerHTML = h ? `<div class="rounded-xl px-3 py-2 border" style="border-color:${h.t === 'l' ? '#e879f9' : '#ef4444'};background:${h.t === 'l' ? 'rgba(232,121,249,.08)' : 'rgba(239,68,68,.08)'}">
+                    <div class="text-sm font-bold text-white">🎉 ${esc(h.pl)} <span class="text-zinc-400 font-medium">• ${esc(h.es)}</span></div>
+                    <div class="text-[11px] text-zinc-400">${h.t === 'l' ? 'Święto lokalne – Castro Caldelas (Ourense)' : 'Dzień wolny – Galicia / Hiszpania'}</div></div>` : '';
+            const btns = SHIFT_ORDER.map(k => {
+                const t = SHIFT_TYPES[k], on = dayShiftEdit === k;
+                return `<button onclick="pickShift('${k}')" class="py-3 rounded-xl border text-sm font-extrabold" style="${on ? `background:${t.hex};color:#000;border-color:transparent` : `color:${t.hex};border-color:rgba(${t.rgb},.55);background:rgba(${t.rgb},.1)`}"><div class="text-lg leading-none">${t.letter}</div><div class="text-[11px] font-bold mt-0.5">${t.name}</div></button>`;
+            }).join('') + `<button onclick="pickShift(null)" class="py-3 rounded-xl border text-sm font-bold ${!dayShiftEdit ? 'bg-zinc-200 text-black border-transparent' : 'text-zinc-400 border-zinc-700 bg-zinc-900'}"><div class="text-lg leading-none">–</div><div class="text-[11px] font-bold mt-0.5">Brak</div></button>`;
+            document.getElementById('day-shifts').innerHTML = btns;
+        }
+        function pickShift(k) {
+            dayShiftEdit = k;
+            const hi = document.getElementById('day-hours');
+            if (k && !hi.value.trim() && shiftHours[k]) hi.value = shiftHours[k];
+            renderDayModal();
+        }
+        function saveDay(close) {
+            const h = document.getElementById('day-hours').value.trim();
+            const n = document.getElementById('day-note').value.trim();
+            if (!dayShiftEdit && !n && !h) delete shifts[dayKeyEdit];
+            else shifts[dayKeyEdit] = { s: dayShiftEdit || null, h, n };
+            if (dayShiftEdit && h) shiftHours[dayShiftEdit] = h;
+            saveShifts();
+            if (close) closeDayModal();
+            renderGrid();
+        }
+        function clearDay() { delete shifts[dayKeyEdit]; saveShifts(); closeDayModal(); renderGrid(); }
+        function dayNav(delta) {
+            saveDay(false);
+            const [y, mo, d] = dayKeyEdit.split('-').map(Number);
+            const dt = new Date(y, mo - 1, d + delta);
+            calView = { y: dt.getFullYear(), m: dt.getMonth() };
+            openDayModal(dkey(dt.getFullYear(), dt.getMonth(), dt.getDate()));
+        }
+
         function updateCalendarUI() {
             const now = new Date();
-            const year = now.getFullYear();
-            const month = now.getMonth();
-            const today = now.getDate();
+            const today = now.getDate(), tY = now.getFullYear(), tM = now.getMonth();
 
             if (state.calStyle === 'flip') {
                 const dEl = document.getElementById('cal-flip-day');
                 const nEl = document.getElementById('cal-flip-num');
                 const mEl = document.getElementById('cal-flip-month');
+                const iEl = document.getElementById('cal-flip-info');
                 if (dEl) dEl.textContent = PL_DAYS[now.getDay()];
                 if (nEl) nEl.textContent = today;
-                if (mEl) mEl.textContent = `${PL_MONTHS_NOM[month]} ${year}`;
+                if (mEl) mEl.textContent = `${PL_MONTHS_NOM[tM]} ${tY}`;
+                if (iEl) {
+                    const tk = todayKey(), e = shifts[tk] || {}, h = HOLIDAYS[tk], t = SHIFT_TYPES[e.s];
+                    iEl.textContent = [t ? `${t.letter} ${t.name}` : '', h ? h.pl : ''].filter(Boolean).join(' • ');
+                }
                 return;
             }
 
-            const mName = document.getElementById('cal-month-name');
-            const yEl = document.getElementById('cal-year');
             const grid = document.getElementById('cal-grid');
             if (!grid) return;
-
-            mName.textContent = PL_MONTHS_NOM[month];
-            yEl.textContent = year;
+            const { y: year, m: month } = calView;
+            document.getElementById('cal-month-name').textContent = PL_MONTHS_NOM[month];
+            document.getElementById('cal-year').textContent = year;
             grid.innerHTML = '';
 
             const firstDay = new Date(year, month, 1).getDay();
             const offset = firstDay === 0 ? 6 : firstDay - 1;
             const daysInMonth = new Date(year, month + 1, 0).getDate();
+            grid.style.gridTemplateRows = `repeat(${Math.ceil((offset + daysInMonth) / 7)}, minmax(0, 1fr))`;
 
-            for (let i = 0; i < offset; i++) {
-                grid.appendChild(document.createElement('div'));
-            }
+            for (let i = 0; i < offset; i++) grid.appendChild(document.createElement('div'));
             for (let d = 1; d <= daysInMonth; d++) {
-                const cell = document.createElement('div');
-                cell.textContent = d;
+                const key = dkey(year, month, d);
+                const e = shifts[key];
+                const hol = HOLIDAYS[key];
+                const t = e && SHIFT_TYPES[e.s];
                 const isSunday = (offset + d - 1) % 7 === 6;
-                if (d === today) {
-                    cell.className = 'cal-cell bg-theme-accent text-black font-extrabold';
-                } else {
-                    cell.className = `cal-cell ${isSunday ? 'text-theme-accent font-semibold' : 'text-theme-primary'}`;
-                }
+                const isToday = year === tY && month === tM && d === today;
+                const cell = document.createElement('button');
+                cell.type = 'button';
+                cell.className = 'cal-day' + (isToday ? ' today' : '') + (isSunday ? ' sun' : '') + (hol ? ' hol-day' : '');
+                if (t) cell.style.background = `rgba(${t.rgb},.16)`;
+                cell.innerHTML = `<span class="cal-num">${d}</span>${t ? shiftBadgeHTML(e.s) : ''}${hol ? `<i class="cal-hol ${hol.t === 'l' ? 'l' : ''}"></i>` : ''}${e && e.n ? '<i class="cal-note"></i>' : ''}`;
+                cell.onclick = () => calDayTap(key);
                 grid.appendChild(cell);
             }
+            updateCalInfo();
         }
 
         /* === WEATHER (Open-Meteo: forecast + geocoding, no API key) === */
@@ -1186,6 +1462,7 @@
             saveState();
             loadWeatherFromCache();
             weatherError = false;
+            wxPreview = null;
             renderGrid();
             renderPlacesModal();
             fetchWeather();
@@ -1242,10 +1519,131 @@
             }
         }
 
+        /* --- weather visuals --- */
+        let wxPreview = null;
+        let wxPreviewTimer = null;
+        function wxSetPreview(pv) {
+            wxPreview = pv;
+            clearTimeout(wxPreviewTimer);
+            if (pv) wxPreviewTimer = setTimeout(() => { wxPreview = null; if (wxActive()) renderGrid(); }, 25000);
+            renderGrid();
+        }
+        function wxPickHour(i) { wxSetPreview(i === 0 ? null : { t: 'h', i }); }
+        function wxPickDay(i) { wxSetPreview({ t: 'd', i }); }
+
+        function tempColor(c) {
+            const h = Math.max(0, Math.min(210, 210 - (c + 10) * (210 / 45)));
+            return `hsl(${Math.round(h)},85%,62%)`;
+        }
+        const SKY = {
+            'clear-day': ['#1d6fd8', '#8fcfff'], 'clear-night': ['#050816', '#1b2a63'],
+            'cloud-d': ['#4b5a70', '#a3b1c6'], 'cloud-n': ['#0f172a', '#3a4a63'],
+            'rain-d': ['#2b3646', '#5b6b80'], 'rain-n': ['#0b1220', '#2a3648'],
+            'snow-d': ['#7b8aa0', '#e6edf5'], 'snow-n': ['#1e293b', '#64748b'],
+            'thunder-d': ['#2a1f5c', '#5b3aa0'], 'thunder-n': ['#120d33', '#3b2478'],
+            'fog-d': ['#7d8a9a', '#cfd8e3'], 'fog-n': ['#1e2735', '#55657a']
+        };
+        function skyFor(fx, day) { return (fx === 'clear-day' || fx === 'clear-night') ? SKY[fx] : SKY[fx + (day ? '-d' : '-n')]; }
+        function wxIntensity(code) {
+            if ([65, 67, 75, 82, 86, 96, 99].indexOf(code) >= 0) return 'heavy';
+            if ([51, 56, 61, 71, 77].indexOf(code) >= 0) return 'light';
+            return '';
+        }
+        function toMin(t) { return parseInt(t.slice(11, 13), 10) * 60 + parseInt(t.slice(14, 16), 10); }
+        function sunRaw(w) {
+            let nowMin;
+            try {
+                const str = new Date().toLocaleTimeString('en-GB', { timeZone: w.tz, hour12: false, hour: '2-digit', minute: '2-digit' });
+                nowMin = (parseInt(str.slice(0, 2), 10) * 60 + parseInt(str.slice(3, 5), 10)) % 1440;
+            } catch (e) { const n = new Date(); nowMin = n.getHours() * 60 + n.getMinutes(); }
+            const sr = toMin(w.sunrise), ss = toMin(w.sunset);
+            return (nowMin - sr) / Math.max(1, ss - sr);
+        }
+        function sunXY(raw) {
+            const t = Math.max(0, Math.min(1, raw)), a = Math.PI * (1 - t);
+            return { x: (150 + 130 * Math.cos(a)).toFixed(1), y: (80 - 65 * Math.sin(a)).toFixed(1), day: raw >= 0 && raw <= 1 };
+        }
+        function updateSunPos() {
+            const el = document.getElementById('wx-sun-ic');
+            if (!el || !weatherData || !weatherData.tz) return;
+            const pos = sunXY(sunRaw(weatherData));
+            el.setAttribute('x', pos.x); el.setAttribute('y', pos.y);
+            el.textContent = pos.day ? '☀️' : '🌙';
+            el.setAttribute('opacity', pos.day ? '1' : '.7');
+        }
+
+        function buildHourChart(w) {
+            const hs = w.hours, n = hs.length;
+            if (n < 2) return '';
+            const W = 390, H = 132, px = 18, top = 40, base = 90;
+            const innerW = W - 2 * px;
+            const ys = hs.map(h => h.temp);
+            let mn = Math.min.apply(null, ys), mx = Math.max.apply(null, ys);
+            if (mx - mn < 3) { mx += 1.5; mn -= 1.5; }
+            const X = i => px + innerW * i / (n - 1);
+            const Y = t => top + (base - top) * (1 - (t - mn) / (mx - mn));
+            let d = `M${X(0).toFixed(1)},${Y(ys[0]).toFixed(1)}`;
+            for (let i = 1; i < n; i++) {
+                const cx = (X(i - 1) + X(i)) / 2;
+                d += ` C${cx.toFixed(1)},${Y(ys[i - 1]).toFixed(1)} ${cx.toFixed(1)},${Y(ys[i]).toFixed(1)} ${X(i).toFixed(1)},${Y(ys[i]).toFixed(1)}`;
+            }
+            const area = d + ` L${X(n - 1).toFixed(1)},${base} L${X(0).toFixed(1)},${base} Z`;
+            const stops = hs.map((h, i) => `<stop offset="${(i / (n - 1) * 100).toFixed(0)}%" stop-color="${tempColor(h.temp)}"/>`).join('');
+            const sel = wxPreview && wxPreview.t === 'h' ? wxPreview.i : -1;
+            const colW = innerW / (n - 1);
+            let g = '';
+            hs.forEach((h, i) => {
+                const x = X(i), y = Y(h.temp);
+                if (i === sel) g += `<rect x="${(x - colW / 2).toFixed(1)}" y="2" width="${colW.toFixed(1)}" height="${H - 4}" rx="6" fill="rgba(255,255,255,.1)"/>`;
+                if (h.pop > 0) { const bh = Math.max(2, h.pop / 100 * 20); g += `<rect x="${(x - 4).toFixed(1)}" y="${(130 - bh).toFixed(1)}" width="8" height="${bh.toFixed(1)}" rx="2" fill="#38bdf8" opacity="${h.pop >= 40 ? .95 : .5}"/>`; }
+                g += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i === 0 ? 4.5 : 2.6}" fill="${tempColor(h.temp)}" ${i === 0 ? 'stroke="#fff" stroke-width="1.5"' : ''}/>`;
+                if (i % 2 === 0) {
+                    g += `<text x="${x.toFixed(1)}" y="16" font-size="15" text-anchor="middle">${wmoInfo(h.code, h.day).icon}</text>`;
+                    g += `<text x="${x.toFixed(1)}" y="${(y - 8).toFixed(1)}" font-size="12" font-weight="700" text-anchor="middle" font-family="Inter, sans-serif" fill="var(--text-primary)">${fmtT(h.temp)}°</text>`;
+                    g += `<text x="${x.toFixed(1)}" y="104" font-size="10.5" text-anchor="middle" font-family="Inter, sans-serif" fill="var(--text-secondary)">${i === 0 ? 'Teraz' : pad2(h.h)}</text>`;
+                }
+                g += `<rect class="wx-pick" x="${(x - colW / 2).toFixed(1)}" y="0" width="${colW.toFixed(1)}" height="${H}" fill="transparent" onclick="wxPickHour(${i})"/>`;
+            });
+            return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-full" preserveAspectRatio="xMidYMid meet">
+                <defs><linearGradient id="wxg" gradientUnits="userSpaceOnUse" x1="${px}" y1="0" x2="${W - px}" y2="0">${stops}</linearGradient>
+                <linearGradient id="wxf" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fff" stop-opacity=".16"/><stop offset="100%" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
+                <path d="${area}" fill="url(#wxf)"/>
+                <path d="${d}" fill="none" stroke="url(#wxg)" stroke-width="3" stroke-linecap="round"/>
+                ${g}</svg>`;
+        }
+
+        function buildSunArc(w) {
+            const pos = sunXY(sunRaw(w));
+            return `<svg viewBox="0 0 300 100" class="w-full h-full" preserveAspectRatio="xMidYMid meet">
+                <path d="M20,80 A130,65 0 0 1 280,80" fill="none" stroke="var(--text-secondary)" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round" opacity=".7"/>
+                <line x1="6" y1="80" x2="294" y2="80" stroke="var(--border-color)" stroke-width="1.5"/>
+                <text id="wx-sun-ic" x="${pos.x}" y="${pos.y}" font-size="20" text-anchor="middle" dy=".35em" opacity="${pos.day ? 1 : .7}">${pos.day ? '☀️' : '🌙'}</text>
+                <text x="20" y="96" font-size="11" text-anchor="middle" font-family="Inter, sans-serif" fill="var(--text-secondary)">↑ ${w.sunrise.slice(11, 16)}</text>
+                <text x="280" y="96" font-size="11" text-anchor="middle" font-family="Inter, sans-serif" fill="var(--text-secondary)">↓ ${w.sunset.slice(11, 16)}</text>
+            </svg>`;
+        }
+
+        function layoutWeather() {
+            const r = document.querySelector('.wx-root');
+            if (!r) return;
+            const h = r.clientHeight, w = r.clientWidth;
+            r.classList.toggle('h1', h >= 270);
+            r.classList.toggle('h2', h >= 360);
+            r.classList.toggle('h3', h >= 470);
+            r.classList.toggle('h4', h >= 620);
+            r.style.setProperty('--wx-h', h + 'px');
+            const main = document.getElementById('wx-main');
+            const mh = main ? main.clientHeight : h * 0.4, mw = main ? main.clientWidth : w;
+            const b = Math.max(30, Math.min(mh * 0.62, mw * 0.17, 112));
+            r.style.setProperty('--wx-tp', Math.round(b * 0.95) + 'px');
+            r.style.setProperty('--wx-ic', Math.round(b * 1.05) + 'px');
+        }
+
         function updateWxLocalTime() {
             const el = document.getElementById('wx-local');
             if (!el || !weatherData || !weatherData.tz) return;
             try { el.textContent = new Date().toLocaleTimeString('pl-PL', { timeZone: weatherData.tz, hour: '2-digit', minute: '2-digit' }); } catch (e) {}
+            updateSunPos();
         }
 
         function getWeatherHTML() {
@@ -1268,43 +1666,58 @@
                         <div class="text-theme-secondary text-xs">${weatherError ? 'Brak połączenia i brak zapisanych danych' : 'Ładowanie…'}</div>
                     </div></div></div>`;
             }
-            const info = wmoInfo(w.code, w.isDay);
+
+            // what is shown in the hero block: now, or a tapped forecast hour/day
+            let v = { code: w.code, isDay: w.isDay, temp: w.temp, label: null, max: null, min: null, pop: w.pop };
+            const dayLabel = i => i === 0 ? 'DZIŚ' : PL_DAYS_SHORT[new Date(w.days[i].date + 'T12:00:00').getDay()] + ' ' + parseInt(w.days[i].date.slice(8, 10), 10);
+            if (wxPreview && wxPreview.t === 'h' && w.hours[wxPreview.i]) {
+                const h = w.hours[wxPreview.i];
+                v = { code: h.code, isDay: h.day, temp: h.temp, label: `${pad2(h.h)}:00`, max: null, min: null, pop: h.pop };
+            } else if (wxPreview && wxPreview.t === 'd' && w.days[wxPreview.i]) {
+                const dy = w.days[wxPreview.i];
+                v = { code: dy.code, isDay: true, temp: dy.max, label: dayLabel(wxPreview.i), max: dy.max, min: dy.min, pop: dy.pop };
+            }
+            const info = wmoInfo(v.code, v.isDay);
+            const sky = skyFor(info.fx, v.isDay);
+            const drift = Math.max(8, Math.min(45, Math.round(60 - (w.wind || 0) * 1.6)));
             const d0 = w.days[0];
             const cell = (label, val) => `<div class="rounded-xl bg-zinc-900/60 border border-zinc-800/80 py-1.5 px-1"><div class="text-theme-secondary text-[10px] uppercase tracking-wide">${label}</div><div class="font-bold text-theme-primary text-xs sm:text-sm">${val}</div></div>`;
             const hhmm = t => t.slice(11, 16);
-            const dayMin = Math.max(0, (parseInt(w.sunset.slice(11, 13), 10) * 60 + parseInt(w.sunset.slice(14, 16), 10)) - (parseInt(w.sunrise.slice(11, 13), 10) * 60 + parseInt(w.sunrise.slice(14, 16), 10)));
+            const dayMin = Math.max(0, toMin(w.sunset) - toMin(w.sunrise));
             const arrow = `<span style="display:inline-block;transform:rotate(${Math.round(w.windDir + 180)}deg)">↑</span>`;
             const uvTxt = w.uv == null ? '--' : Math.round(w.uv * 10) / 10;
-            const hoursHtml = w.hours.map((h, i) => `
-                <div class="shrink-0 w-12 flex flex-col items-center gap-0.5 text-[11px]">
-                    <span class="text-theme-secondary">${i === 0 ? 'Teraz' : String(h.h).padStart(2, '0') + ':00'}</span>
-                    <span class="text-lg leading-none">${wmoInfo(h.code, h.day).icon}</span>
-                    <span class="font-bold text-theme-primary">${fmtT(h.temp)}°</span>
-                    <span class="text-sky-400 text-[10px] h-3">${h.pop > 0 ? h.pop + '%' : ''}</span>
-                </div>`).join('');
+            const gmin = Math.min.apply(null, w.days.map(x => x.min)), gmax = Math.max.apply(null, w.days.map(x => x.max));
+            const span = Math.max(1, gmax - gmin);
+            const selDay = wxPreview && wxPreview.t === 'd' ? wxPreview.i : -1;
             const daysHtml = w.days.map((dy, i) => {
-                const dn = i === 0 ? 'DZIŚ' : PL_DAYS_SHORT[new Date(dy.date + 'T12:00:00').getDay()];
-                return `<div class="flex-1 min-w-0 flex flex-col items-center gap-0.5 rounded-xl bg-zinc-900/50 border border-zinc-800/70 py-1.5 text-[11px]">
-                    <span class="text-theme-accent font-bold">${dn}</span>
+                const b = (dy.min - gmin) / span * 100, hh = Math.max(10, (dy.max - dy.min) / span * 100);
+                return `<div onclick="wxPickDay(${i})" class="wx-pick flex-1 min-w-0 flex flex-col items-center gap-0.5 rounded-xl border py-1.5 text-[11px] ${i === selDay ? 'bg-zinc-800/80 border-zinc-500' : 'bg-zinc-900/50 border-zinc-800/70'}">
+                    <span class="text-theme-accent font-bold">${i === 0 ? 'DZIŚ' : PL_DAYS_SHORT[new Date(dy.date + 'T12:00:00').getDay()]}</span>
                     <span class="text-lg leading-none">${wmoInfo(dy.code, true).icon}</span>
                     <span class="font-bold text-theme-primary">${fmtT(dy.max)}°</span>
+                    <div class="wx-bar-track"><div class="wx-bar" style="bottom:${b.toFixed(0)}%;height:${hh.toFixed(0)}%;background:linear-gradient(to top,${tempColor(dy.min)},${tempColor(dy.max)})"></div></div>
                     <span class="text-theme-secondary">${fmtT(dy.min)}°</span>
                     <span class="text-sky-400 text-[10px] h-3">${dy.pop > 0 ? dy.pop + '%' : ''}</span>
                 </div>`;
             }).join('');
             const stale = w.stale ? ` • offline (${new Date(w.updated).toLocaleTimeString('pl-PL', { hour: '2-digit', minute: '2-digit' })})` : '';
             const sub = [p.admin, p.country].filter(Boolean).join(', ');
+            const detail = v.label
+                ? (v.max != null ? `↑${fmtT(v.max)}° ↓${fmtT(v.min)}° • opady ${v.pop ?? 0}%` : `opady ${v.pop ?? 0}%`)
+                : `Odczuwalna ${fmtT(w.feels)}° • ↑${fmtT(d0.max)}° ↓${fmtT(d0.min)}°`;
             return `
             <div class="wx-root">
-                <div class="${state.wxFx ? 'wx-fx wx-fx-' + info.fx : 'hidden'}"></div>
+                <div class="wx-sky" style="--sk1:${sky[0]};--sk2:${sky[1]}"></div>
+                ${state.wxFx ? `<div class="wx-fx wx-fx-${info.fx} ${wxIntensity(v.code)}" style="--drift:${drift}s"></div>` : ''}
                 <div class="relative z-10 flex flex-col h-full gap-1.5">
                     ${header}
-                    <div class="flex-1 min-h-0 flex items-center justify-center gap-3">
-                        <div style="font-size:clamp(2.6rem,20cqmin,6.5rem);line-height:1">${info.icon}</div>
+                    <div id="wx-main" class="flex-1 min-h-0 flex items-center justify-center gap-3">
+                        <div class="wx-bob" style="font-size:var(--wx-ic,56px);line-height:1">${info.icon}</div>
                         <div class="min-w-0">
-                            <div class="mono-digits font-extrabold text-theme-primary leading-none" style="font-size:clamp(2.4rem,18cqmin,5.8rem)">${fmtT(w.temp)}°<span class="text-theme-secondary" style="font-size:.4em">${state.tempUnit === 'f' ? 'F' : 'C'}</span></div>
+                            ${v.label ? `<button onclick="wxSetPreview(null)" class="mb-1 px-2 py-0.5 rounded-full bg-theme-accent text-black text-[10px] font-bold">Prognoza • ${v.label} ✕</button>` : ''}
+                            <div class="wx-temp mono-digits font-extrabold leading-none" style="--tc:${tempColor(v.temp)};font-size:var(--wx-tp,48px)">${fmtT(v.temp)}°<span class="text-theme-secondary" style="font-size:.4em">${state.tempUnit === 'f' ? 'F' : 'C'}</span></div>
                             <div class="text-theme-primary text-xs sm:text-sm font-semibold mt-1">${info.desc}</div>
-                            <div class="text-theme-secondary text-[11px]">Odczuwalna ${fmtT(w.feels)}° • ↑${fmtT(d0.max)}° ↓${fmtT(d0.min)}°</div>
+                            <div class="text-theme-secondary text-[11px]">${detail}</div>
                         </div>
                     </div>
                     <div class="text-center text-[11px] text-theme-secondary truncate shrink-0">${esc(p.name)}${sub ? ' • ' + esc(sub) : ''} • <span id="wx-local" class="mono-digits"></span>${stale}</div>
@@ -1316,10 +1729,11 @@
                         ${cell('Opady', (w.pop ?? 0) + '%')}
                         ${cell('Wschód', hhmm(w.sunrise))}
                         ${cell('Zachód', hhmm(w.sunset))}
-                        ${cell('Dzień', Math.floor(dayMin / 60) + 'h ' + String(dayMin % 60).padStart(2, '0') + 'm')}
+                        ${cell('Dzień', Math.floor(dayMin / 60) + 'h ' + pad2(dayMin % 60) + 'm')}
                     </div>
-                    <div class="wx-x2 gap-2 overflow-x-auto no-scrollbar shrink-0 rounded-xl bg-zinc-900/40 border border-zinc-800/70 px-2 py-1.5">${hoursHtml}</div>
+                    <div class="wx-x2 shrink-0 rounded-xl bg-zinc-900/40 border border-zinc-800/70 px-1 py-1" style="height:calc(var(--wx-h,400px) * .27);min-height:96px;max-height:240px">${buildHourChart(w)}</div>
                     <div class="wx-x3 gap-1 shrink-0">${daysHtml}</div>
+                    <div class="wx-x4 shrink-0 rounded-xl bg-zinc-900/40 border border-zinc-800/70 px-2 py-1" style="height:calc(var(--wx-h,400px) * .15);min-height:60px;max-height:130px">${buildSunArc(w)}</div>
                 </div>
             </div>`;
         }
@@ -1633,8 +2047,46 @@
         function applyDigitFont() {
             document.documentElement.style.setProperty('--digit-font', DIGIT_FONTS[state.digitFont] || DIGIT_FONTS.mono);
         }
+        /* === clamp() polyfill for old WebView (Chrome < 79) === */
+        const CLAMP_NATIVE = (() => { try { return CSS.supports('font-size', 'clamp(1px, 2cqmin, 3px)'); } catch (e) { return false; } })();
+        function clampTok(tok, ctx) {
+            const m = tok.trim().match(/^(-?\d*\.?\d+)(px|rem|em|vw|vh|vmin|cqmin|cqh|cqw|%)?$/);
+            if (!m) return null;
+            const n = parseFloat(m[1]), u = m[2] || 'px';
+            switch (u) {
+                case 'px': return n;
+                case 'rem': case 'em': return n * 16;
+                case 'vw': return n * window.innerWidth / 100;
+                case 'vh': return n * window.innerHeight / 100;
+                case 'vmin': return n * Math.min(window.innerWidth, window.innerHeight) / 100;
+                case 'cqmin': return n * ctx.min / 100;
+                case 'cqh': return n * ctx.h / 100;
+                case 'cqw': return n * ctx.w / 100;
+                default: return null;
+            }
+        }
+        function polyfillClamp(root) {
+            if (CLAMP_NATIVE) return;
+            root.querySelectorAll('[style*="clamp("]').forEach(el => {
+                const ce = el.closest('.wx-root') || el.closest('.widget-card') || document.body;
+                const ctx = { w: ce.clientWidth, h: ce.clientHeight, min: Math.min(ce.clientWidth, ce.clientHeight) };
+                const decls = (el.getAttribute('style') || '').split(';');
+                decls.forEach(dc => {
+                    const i = dc.indexOf(':');
+                    if (i < 0) return;
+                    const prop = dc.slice(0, i).trim(), val = dc.slice(i + 1).trim();
+                    const m = val.match(/^clamp\(\s*([^,]+),\s*([^,]+),\s*([^)]+)\)$/);
+                    if (!m) return;
+                    const a = clampTok(m[1], ctx), b = clampTok(m[2], ctx), c = clampTok(m[3], ctx);
+                    if (a == null || b == null || c == null) return;
+                    el.style.setProperty(prop, Math.max(a, Math.min(b, c)).toFixed(1) + 'px');
+                });
+            });
+        }
+
         // Multiplies the rendered font size of every text element inside each widget card.
         function applyFontScale() {
+            polyfillClamp(document);
             document.querySelectorAll('.widget-card').forEach(card => {
                 const f = state.fontScale * (card.dataset.widget === 'clock' ? state.clockScale : 1);
                 if (Math.abs(f - 1) < 0.01) return;
@@ -1662,7 +2114,7 @@
         function setFontScale(v) { state.fontScale = Number(v) / 100; saveState(); syncFontControls(); rerenderSoon(); }
         function setClockScale(v) { state.clockScale = Number(v) / 100; saveState(); syncFontControls(); rerenderSoon(); }
         function setDigitFont(f) { state.digitFont = f; saveState(); applyDigitFont(); syncFontControls(); rerenderSoon(); }
-        window.addEventListener('resize', () => { if (state.fontScale !== 1 || state.clockScale !== 1) rerenderSoon(); });
+        window.addEventListener('resize', () => { if (state.fontScale !== 1 || state.clockScale !== 1 || !CLAMP_NATIVE) rerenderSoon(); else { layoutWeather(); layoutCalendar(); } });
 
         /* === CONFIG MODAL === */
         function openConfigModal() {
@@ -1776,7 +2228,7 @@
             document.body.classList.add('controls-visible');
             clearTimeout(hideDockTimer);
             hideDockTimer = setTimeout(() => {
-                if (document.getElementById('config-modal').classList.contains('hidden') && document.getElementById('places-modal').classList.contains('hidden')) {
+                if (document.getElementById('config-modal').classList.contains('hidden') && document.getElementById('places-modal').classList.contains('hidden') && document.getElementById('day-modal').classList.contains('hidden')) {
                     document.getElementById('controls-dock').classList.add('dock-hidden');
                     document.body.classList.remove('controls-visible');
                 }
