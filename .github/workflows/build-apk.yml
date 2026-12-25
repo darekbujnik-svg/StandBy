@@ -36,6 +36,14 @@ jobs:
         run: |
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
 
+      - name: Native fullscreen + keep screen on
+        run: |
+          sed -i 's#<style name="AppTheme.NoActionBar" parent="Theme.AppCompat.DayNight.NoActionBar">#&\n        <item name="android:windowFullscreen">true</item>#' android/app/src/main/res/values/styles.xml
+          F=$(find android/app/src/main/java -name MainActivity.java)
+          sed -i 's#public class MainActivity extends BridgeActivity {}#public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(android.os.Bundle b) {\n        super.onCreate(b);\n        getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);\n    }\n}#' "$F"
+          grep -n "FLAG_KEEP_SCREEN_ON" "$F"
+          grep -n "windowFullscreen" android/app/src/main/res/values/styles.xml
+
       - name: Sync web assets
         run: npx cap sync android
 
