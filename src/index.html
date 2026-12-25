@@ -982,14 +982,13 @@
                             ${radioStations.length ? radioStations.map((x, i) => `<option value="${i}" ${i===radioIdx ? 'selected' : ''}>${esc(x.name)}</option>`).join('') : `<option>${esc(radioStatus || 'Wybierz gatunek')}</option>`}
                         </select>
                         <div class="flex items-center gap-3 my-auto min-w-0">
-                            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-3xl shrink-0"><span class="${radioPlaying ? 'disc-spin' : ''}">💿</span></div>
+                            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-2xl shrink-0">📻</div>
                             <div class="min-w-0">
                                 <div class="font-bold text-theme-primary truncate text-sm sm:text-base">${st ? esc(st.name) : 'Radio internetowe'}</div>
                                 <div class="text-theme-secondary text-xs truncate">${esc(radioStatus || (st ? st.sub : 'Stacje z katalogu Radio Browser'))}</div>
                             </div>
                             <button onclick="toggleRadioFav()" class="ml-auto text-xl ${fav ? 'text-yellow-400' : 'text-zinc-500'}" title="Ulubiona stacja">${fav ? '★' : '☆'}</button>
                         </div>
-                        <div class="eq-bars ${radioPlaying ? 'eq-on' : ''}">${'<span></span>'.repeat(18)}</div>
                         <div class="flex flex-col gap-1 ${radioPlaying ? 'vu-on' : ''}" title="VU">
                             <div class="flex items-center gap-1.5"><span class="text-[9px] font-bold text-theme-secondary w-3">L</span><div class="vu-track flex-1"><div class="vu-fill vu-l"></div></div></div>
                             <div class="flex items-center gap-1.5"><span class="text-[9px] font-bold text-theme-secondary w-3">R</span><div class="vu-track flex-1"><div class="vu-fill vu-r"></div></div></div>
@@ -1753,7 +1752,7 @@
             const h = r.clientHeight, w = r.clientWidth;
             r.classList.toggle('h1', h >= 240);
             r.classList.toggle('h2', h >= 320);
-            r.classList.toggle('h3', h >= 390);
+            r.classList.toggle('h3', h >= 330);
             r.classList.toggle('h4', h >= 560);
             r.style.setProperty('--wx-h', h + 'px');
             const main = document.getElementById('wx-main');
@@ -1856,7 +1855,6 @@
                         ${cell('Zachód', hhmm(w.sunset))}
                         ${cell('Dzień', Math.floor(dayMin / 60) + 'h ' + pad2(dayMin % 60) + 'm')}
                     </div>
-                    <div class="wx-x2 shrink-0 rounded-xl bg-zinc-900/40 border border-zinc-800/70 px-1 py-1" style="height:calc(var(--wx-h,400px) * .27);min-height:96px;max-height:240px">${buildHourChart(w)}</div>
                     <div class="wx-x3 gap-1 shrink-0">${daysHtml}</div>
                     <div class="wx-x4 shrink-0 rounded-xl bg-zinc-900/40 border border-zinc-800/70 px-2 py-1" style="height:calc(var(--wx-h,400px) * .15);min-height:60px;max-height:130px">${buildSunArc(w)}</div>
                 </div>
