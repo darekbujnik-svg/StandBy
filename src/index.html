@@ -638,6 +638,7 @@
             { id: 'crypto', name: 'Kursy Coinów', icon: '₿' },
             { id: 'comm', name: 'Komunikator (WA / Zello)', icon: '💬' },
             { id: 'jexi', name: 'Jexi', icon: '🫧' },
+            { id: 'app', name: 'Aplikacja / strona', icon: '🧩' },
             { id: 'camera', name: 'Kamerka z alarmem', icon: '📹' },
             { id: 'timer', name: 'Stoper / Minutnik', icon: '⏱' }
         ];
@@ -748,8 +749,8 @@
             const grid = document.getElementById('widgets-grid');
             const count = Math.max(1, Math.min(8, state.activeWidgets.length));
             grid.className = `layout-${count}`;
-            // Ramka Jexi przeżywa przerysowanie siatki (inaczej czat ładowałby się od nowa).
-            const jexiFrame = document.getElementById('jexi-frame');
+            // Ramki przeżywają przerysowanie siatki (inaczej ładowałyby się od nowa).
+            const savedFrames = ['jexi-frame', 'app-frame'].map(id => document.getElementById(id)).filter(Boolean);
             grid.innerHTML = '';
 
             state.activeWidgets.forEach((wid, idx) => {
@@ -773,10 +774,10 @@
                 grid.appendChild(card);
             });
 
-            if (jexiFrame) {
-                const slot = document.getElementById('jexi-frame');
-                if (slot && slot !== jexiFrame) slot.replaceWith(jexiFrame);
-            }
+            savedFrames.forEach(frame => {
+                const slot = document.getElementById(frame.id);
+                if (slot && slot !== frame) slot.replaceWith(frame);
+            });
 
             // Post-render bindings
             if (state.activeWidgets.includes('clock')) updateClockUI();
@@ -934,13 +935,49 @@
                 case 'timer':
                     return getTimerHTML();
 
-                case 'media':
-                    const apps = ['Spotify', 'VLC', 'YT Music', 'System'];
+                case 'media': {
+                    const apps = ['Radio', 'Spotify', 'VLC', 'YT Music', 'System'];
+                    const tabs = `<div class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1.5 border-b border-theme">
+                            ${apps.map(a => `<button onclick="setMediaApp('${a}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition ${state.mediaApp===a ? 'bg-theme-accent text-black' : 'bg-zinc-900 text-zinc-400 border border-zinc-800'}">${a}</button>`).join('')}
+                        </div>`;
+                    if (state.mediaApp === 'Radio') {
+                        const st = radioStations[radioIdx];
+                        const fav = st && radioFavs.some(f => f.url === st.url);
+                        return `
+                    <div class="w-full h-full flex flex-col justify-between p-1 gap-2">
+                        ${tabs}
+                        <div class="flex gap-1">
+                            <select onchange="setRadioGenre(this.value)" class="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-xl px-2 py-1.5 text-xs font-bold text-zinc-100">
+                                ${RADIO_GENRES.map(g => `<option value="${g[1]}" ${radioGenre===g[1] ? 'selected' : ''}>${g[0]}</option>`).join('')}
+                            </select>
+                            <button onclick="loadRadioStations(true)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400 border border-zinc-800" title="Odśwież listę">↻</button>
+                        </div>
+                        <select onchange="playRadioStation(Number(this.value))" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-2 py-1.5 text-xs text-zinc-100">
+                            ${radioStations.length ? radioStations.map((x, i) => `<option value="${i}" ${i===radioIdx ? 'selected' : ''}>${esc(x.name)}</option>`).join('') : `<option>${esc(radioStatus || 'Wybierz gatunek')}</option>`}
+                        </select>
+                        <div class="flex items-center gap-3 my-auto min-w-0">
+                            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-2xl shrink-0 ${radioPlaying ? 'animate-pulse' : ''}">📻</div>
+                            <div class="min-w-0">
+                                <div class="font-bold text-theme-primary truncate text-sm sm:text-base">${st ? esc(st.name) : 'Radio internetowe'}</div>
+                                <div class="text-theme-secondary text-xs truncate">${esc(radioStatus || (st ? st.sub : 'Stacje z katalogu Radio Browser'))}</div>
+                            </div>
+                            <button onclick="toggleRadioFav()" class="ml-auto text-xl ${fav ? 'text-yellow-400' : 'text-zinc-500'}" title="Ulubiona stacja">${fav ? '★' : '☆'}</button>
+                        </div>
+                        <div class="flex items-center gap-2 text-[10px] text-theme-secondary">
+                            <span>🔈</span>
+                            <input type="range" min="0" max="100" value="${Math.round(radioAudio.volume * 100)}" oninput="setRadioVolume(this.value)" class="flex-1">
+                            <span>🔊</span>
+                        </div>
+                        <div class="flex items-center justify-center gap-5">
+                            <button onclick="radioStep(-1)" class="text-xl text-theme-secondary hover:text-theme-primary">⏮</button>
+                            <button onclick="toggleRadio()" class="w-12 h-12 rounded-full bg-theme-accent text-black font-extrabold text-lg flex items-center justify-center active:scale-95 transition">${radioPlaying ? '❚❚' : '▶'}</button>
+                            <button onclick="radioStep(1)" class="text-xl text-theme-secondary hover:text-theme-primary">⏭</button>
+                        </div>
+                    </div>`;
+                    }
                     return `
                     <div class="w-full h-full flex flex-col justify-between p-1">
-                        <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1.5 border-b border-theme">
-                            ${apps.map(a => `<button onclick="setMediaApp('${a}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition ${state.mediaApp===a ? 'bg-theme-accent text-black' : 'bg-zinc-900 text-zinc-400 border border-zinc-800'}">${a}</button>`).join('')}
-                        </div>
+                        ${tabs}
                         <div class="flex items-center gap-3 my-auto">
                             <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-2xl shrink-0">🎵</div>
                             <div class="min-w-0">
@@ -959,6 +996,7 @@
                             </div>
                         </div>
                     </div>`;
+                }
 
                 case 'crypto':
                     return `
@@ -1025,6 +1063,29 @@
                         </div>
                         <div class="text-[10px] text-center text-theme-secondary">Jeśli panel jest pusty, muse.ai blokuje ramkę — użyj „Otwórz Jexi”.</div>
                     </div>`;
+
+                case 'app': {
+                    const appUrl = localStorage.getItem('sb_app_url') || 'https://www.youtube.com/';
+                    const presets = [['YouTube', 'https://www.youtube.com/'], ['Spotify', 'https://open.spotify.com/'], ['WhatsApp', 'https://web.whatsapp.com/'], ['Telegram', 'https://web.telegram.org/'], ['Mapy', 'https://www.google.com/maps']];
+                    return `
+                    <div class="w-full h-full flex flex-col justify-between p-1 gap-2">
+                        <div class="flex items-center justify-between">
+                            <span class="text-theme-accent font-bold text-xs uppercase tracking-wider">🧩 Aplikacja / strona</span>
+                            <a href="${esc(appUrl)}" target="_blank" rel="noopener" class="text-[11px] font-bold text-zinc-300 border border-zinc-700 rounded-full px-2.5 py-1">Otwórz ↗</a>
+                        </div>
+                        <div class="flex gap-1 overflow-x-auto no-scrollbar">
+                            ${presets.map(p => `<button onclick="setAppUrl('${p[1]}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${appUrl === p[1] ? 'bg-theme-accent text-black' : 'bg-zinc-900 text-zinc-400 border border-zinc-800'}">${p[0]}</button>`).join('')}
+                        </div>
+                        <div class="flex gap-1">
+                            <input id="app-url-input" value="${esc(appUrl)}" placeholder="https://…" class="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs text-zinc-100">
+                            <button onclick="setAppUrl(document.getElementById('app-url-input').value)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-800 text-zinc-100 border border-zinc-700">Wczytaj</button>
+                        </div>
+                        <div class="relative flex-1 min-h-0 bg-black rounded-xl overflow-hidden border border-zinc-800">
+                            <iframe id="app-frame" src="${esc(appUrl)}" title="Aplikacja" class="w-full h-full" style="border:0" allow="microphone; camera; clipboard-write; autoplay; encrypted-media"></iframe>
+                        </div>
+                        <div class="text-[10px] text-center text-theme-secondary">Działają wersje internetowe. Część stron blokuje ramkę — wtedy „Otwórz ↗”.</div>
+                    </div>`;
+                }
 
                 case 'camera':
                     return `
@@ -1939,9 +2000,106 @@
         }
 
         /* === MEDIA & COMM === */
-        function setMediaApp(app) { state.mediaApp = app; saveState(); renderGrid(); }
+        function setMediaApp(app) { state.mediaApp = app; saveState(); renderGrid(); if (app === 'Radio') loadRadioStations(false); }
         function toggleMediaPlay() { state.mediaPlaying = !state.mediaPlaying; renderGrid(); }
         function setCommTab(tab) { state.commTab = tab; renderGrid(); }
+        function setAppUrl(url) {
+            url = String(url || '').trim();
+            if (!url) return;
+            if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+            localStorage.setItem('sb_app_url', url);
+            const frame = document.getElementById('app-frame');
+            if (frame) frame.src = url;
+            renderGrid();
+        }
+
+        /* === RADIO (katalog Radio Browser, jak w Muzyce Jexi) === */
+        const RADIO_GENRES = [['Ulubione', 'fav'], ['Wszystkie', ''], ['Rock', 'rock'], ['Metal', 'metal'], ['Pop', 'pop'], ['Jazz', 'jazz'], ['Blues', 'blues'], ['Klasyczna', 'classical'], ['Elektroniczna', 'electronic'], ['Dance', 'dance'], ['Folk / Celtic', 'folk'], ['Lata 80.', '80s'], ['Lata 90.', '90s'], ['Hiszpańska', 'spanish'], ['Polska', 'polish'], ['Wiadomości', 'news']];
+        const RADIO_MIRRORS = ['https://de1.api.radio-browser.info', 'https://de2.api.radio-browser.info', 'https://nl1.api.radio-browser.info', 'https://at1.api.radio-browser.info'];
+        let radioGenre = localStorage.getItem('sb_radio_genre') || 'rock';
+        let radioStations = [];
+        let radioIdx = -1;
+        let radioPlaying = false;
+        let radioStatus = '';
+        let radioFavs = [];
+        try { radioFavs = JSON.parse(localStorage.getItem('sb_radio_favs')) || []; } catch (e) { radioFavs = []; }
+        const radioAudio = new Audio();
+        radioAudio.preload = 'none';
+        radioAudio.volume = Number(localStorage.getItem('sb_radio_volume') || 80) / 100;
+        radioAudio.addEventListener('playing', () => { radioPlaying = true; radioStatus = 'Gra'; renderGrid(); });
+        radioAudio.addEventListener('pause', () => { radioPlaying = false; renderGrid(); });
+        radioAudio.addEventListener('error', () => { if (radioAudio.src) { radioPlaying = false; radioStatus = 'Stacja nie odpowiada, spróbuj innej'; renderGrid(); } });
+
+        async function loadRadioStations(force) {
+            if (radioGenre === 'fav') {
+                radioStations = radioFavs.slice();
+                radioStatus = radioStations.length ? '' : 'Brak ulubionych, dodaj gwiazdką ★';
+                renderGrid();
+                return;
+            }
+            if (radioStations.length && !force) return;
+            radioStatus = 'Ładuję stacje…';
+            renderGrid();
+            const path = radioGenre
+                ? '/json/stations/search?tag=' + encodeURIComponent(radioGenre) + '&order=clickcount&reverse=true&hidebroken=true&limit=60'
+                : '/json/stations/topvote/60?hidebroken=true';
+            for (const base of RADIO_MIRRORS) {
+                try {
+                    const resp = await fetch(base + path);
+                    if (!resp.ok) continue;
+                    const arr = await resp.json();
+                    const list = arr.map(s => ({
+                        name: String(s.name || '').trim(),
+                        url: s.url_resolved || s.url || '',
+                        sub: [s.country, String(s.tags || '').split(',').slice(0, 3).join(', ')].filter(Boolean).join(' · ')
+                    })).filter(s => s.name && s.url);
+                    const https = list.filter(s => s.url.startsWith('https://'));
+                    radioStations = (https.length >= 5 ? https : list).slice(0, 50);
+                    if (radioStations.length) { radioStatus = ''; renderGrid(); return; }
+                } catch (e) { /* następne lustro */ }
+            }
+            radioStatus = 'Nie udało się pobrać stacji';
+            renderGrid();
+        }
+        function setRadioGenre(genre) {
+            radioGenre = genre;
+            localStorage.setItem('sb_radio_genre', genre);
+            radioStations = [];
+            radioIdx = -1;
+            loadRadioStations(true);
+        }
+        function playRadioStation(idx) {
+            const st = radioStations[idx];
+            if (!st) return;
+            radioIdx = idx;
+            radioStatus = 'Łączę…';
+            radioAudio.src = st.url;
+            radioAudio.play().catch(() => { radioStatus = 'Nie udało się odtworzyć stacji'; renderGrid(); });
+            renderGrid();
+        }
+        function toggleRadio() {
+            if (!radioStations.length) { loadRadioStations(true); return; }
+            if (radioPlaying) { radioAudio.pause(); return; }
+            if (radioIdx >= 0 && radioAudio.src) { radioAudio.play().catch(() => {}); return; }
+            playRadioStation(0);
+        }
+        function radioStep(dir) {
+            if (!radioStations.length) return;
+            const next = ((radioIdx < 0 ? 0 : radioIdx + dir) + radioStations.length) % radioStations.length;
+            playRadioStation(next);
+        }
+        function setRadioVolume(v) {
+            radioAudio.volume = Number(v) / 100;
+            localStorage.setItem('sb_radio_volume', String(v));
+        }
+        function toggleRadioFav() {
+            const st = radioStations[radioIdx];
+            if (!st) return;
+            const i = radioFavs.findIndex(f => f.url === st.url);
+            if (i >= 0) radioFavs.splice(i, 1); else radioFavs.push(st);
+            localStorage.setItem('sb_radio_favs', JSON.stringify(radioFavs));
+            renderGrid();
+        }
 
         /* === CAMERA & MOTION ALARM === */
         async function startCamera() {
@@ -2269,6 +2427,7 @@
             document.body.classList.toggle('night-mode', state.nightMode);
             setBrightness(state.brightness);
             renderGrid();
+            if (state.activeWidgets.includes('media') && state.mediaApp === 'Radio') loadRadioStations(false);
             startOledShift();
             fetchWeather();
             fetchCrypto();
