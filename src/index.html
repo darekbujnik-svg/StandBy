@@ -640,7 +640,8 @@
             { id: 'jexi', name: 'Jexi', icon: '🫧' },
             { id: 'app', name: 'Aplikacja / strona', icon: '🧩' },
             { id: 'camera', name: 'Kamerka z alarmem', icon: '📹' },
-            { id: 'timer', name: 'Stoper / Minutnik', icon: '⏱' }
+            { id: 'timer', name: 'Stoper / Minutnik', icon: '⏱' },
+            { id: 'ai', name: 'Asystenci AI', icon: '🤖' }
         ];
 
         /* === DEFAULT STATE === */
@@ -945,6 +946,9 @@
 
                 case 'timer':
                     return getTimerHTML();
+
+                case 'ai':
+                    return getAiHTML();
 
                 case 'media': {
                     const apps = ['Radio', 'Spotify', 'VLC', 'YouTube', 'System'];
@@ -2240,6 +2244,41 @@
                 }
                 prevFrameData = new Uint8ClampedArray(frame);
             }, 400);
+        }
+
+        /* === AI LAUNCHER (Gemini, ChatGPT, Muse, ...) === */
+        // Strony WWW nie mogą sterować telefonem – ten panel uruchamia aplikacje asystentów
+        // (linki https otwierają zainstalowaną aplikację, a jeśli jej nie ma – przeglądarkę).
+        const AI_APPS = [
+            { name: 'Gemini', icon: '✨', url: 'https://gemini.google.com/app', note: 'Asystent Androida • sterowanie aplikacjami na wspieranych telefonach' },
+            { name: 'ChatGPT', icon: '💬', url: 'https://chatgpt.com/', note: 'Czat • może być asystentem domyślnym' },
+            { name: 'Muse (Meta)', icon: '🪄', url: 'https://muse.ai/', note: 'Agent (poczta, kalendarz) • dostępność regionalna' },
+            { name: 'Meta AI', icon: '🌀', url: 'https://meta.ai/', note: 'Czat Meta (Muse Spark)' },
+            { name: 'Claude', icon: '🧡', url: 'https://claude.ai/', note: 'Czat • długie dokumenty' },
+            { name: 'Perplexity', icon: '🔎', url: 'https://www.perplexity.ai/', note: 'Wyszukiwarka AI ze źródłami' },
+            { name: 'Copilot', icon: '🪟', url: 'https://copilot.microsoft.com/', note: 'Asystent Microsoft' }
+        ];
+        function openAi(i) {
+            const a = AI_APPS[i];
+            if (!a) return;
+            const q = (document.getElementById('ai-prompt') || {}).value;
+            if (q && q.trim() && navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(q.trim()).then(() => showToast('Skopiowano polecenie – wklej je w ' + a.name), () => {});
+            }
+            window.location.href = a.url;
+        }
+        function getAiHTML() {
+            const tiles = AI_APPS.map((a, i) => `
+                <button onclick="openAi(${i})" class="text-left rounded-xl bg-zinc-900/70 border border-zinc-800 px-2.5 py-2 active:scale-95 transition flex items-center gap-2 min-w-0">
+                    <span class="text-2xl leading-none shrink-0">${a.icon}</span>
+                    <span class="min-w-0"><span class="block font-bold text-theme-primary text-xs sm:text-sm truncate">${esc(a.name)}</span><span class="block text-theme-secondary text-[10px] leading-tight">${esc(a.note)}</span></span>
+                </button>`).join('');
+            return `
+            <div class="w-full h-full flex flex-col justify-between p-1 gap-2 min-h-0">
+                <div class="text-theme-accent font-bold text-xs uppercase tracking-wider border-b border-theme pb-1.5 shrink-0">Asystenci AI</div>
+                <div class="grid grid-cols-2 gap-1.5 flex-1 min-h-0 overflow-y-auto no-scrollbar content-start">${tiles}</div>
+                <input id="ai-prompt" type="text" autocomplete="off" placeholder="Polecenie (kopiuje do schowka)…" class="w-full shrink-0 bg-black border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-zinc-500">
+            </div>`;
         }
 
         /* === TIMER (stoper / minutnik) === */
