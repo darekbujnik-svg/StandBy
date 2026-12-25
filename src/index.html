@@ -273,7 +273,7 @@
             transition: opacity 0.35s ease;
             touch-action: none;
         }
-        #controls-dock.dock-faded { opacity: .35; }
+        #controls-dock.dock-faded { opacity: 0; pointer-events: none; }
         #controls-dock:hover, #controls-dock:active { opacity: 1; }
         #dock-handle { cursor: grab; touch-action: none; }
         #dock-handle:active { cursor: grabbing; }
@@ -282,13 +282,20 @@
         .vu-track { position: relative; height: 10px; border-radius: 4px; overflow: hidden;
             background: repeating-linear-gradient(90deg, rgba(63,63,70,.55) 0 6px, transparent 6px 8px); }
         .vu-fill { position: absolute; inset: 0; transform-origin: left; transform: scaleX(0);
-            background: repeating-linear-gradient(90deg, #22c55e 0 6px, transparent 6px 8px),
-                        linear-gradient(90deg, transparent 62%, #eab308 62% 84%, #ef4444 84%);
-            -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
-            mask-image: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); }
+            background: linear-gradient(90deg, #22c55e 55%, #eab308 78%, #ef4444 100%); }
         .vu-on .vu-l { animation: vuDance .55s ease-in-out infinite alternate; }
         .vu-on .vu-r { animation: vuDance .42s ease-in-out infinite alternate-reverse; }
         @keyframes vuDance { from { transform: scaleX(.25); } 40% { transform: scaleX(.85); } 70% { transform: scaleX(.5); } to { transform: scaleX(.95); } }
+        .eq-bars { display: flex; align-items: flex-end; gap: 3px; height: 34px; }
+        .eq-bars span { flex: 1; min-width: 4px; border-radius: 3px 3px 0 0; height: 18%;
+            background: linear-gradient(to top, var(--accent-color), #eab308 75%, #ef4444); }
+        .eq-on span { animation: eqBounce .7s ease-in-out infinite alternate; }
+        .eq-on span:nth-child(2n) { animation-duration: .5s; animation-delay: .12s; }
+        .eq-on span:nth-child(3n) { animation-duration: .9s; animation-delay: .05s; }
+        .eq-on span:nth-child(4n) { animation-duration: .38s; animation-delay: .2s; }
+        @keyframes eqBounce { from { height: 12%; } 45% { height: 92%; } 70% { height: 38%; } to { height: 78%; } }
+        .disc-spin { display: inline-block; animation: discSpin 3.5s linear infinite; }
+        @keyframes discSpin { to { transform: rotate(360deg); } }
 
         /* Custom Range Slider */
         input[type=range] {
@@ -660,13 +667,17 @@
         // Cached API Data
         const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         const DEFAULT_PLACES = [
-            { name: 'Warszawa', admin: 'Mazowieckie', country: 'Polska', lat: 52.23, lon: 21.01 },
-            { name: 'Kraków', admin: 'Małopolskie', country: 'Polska', lat: 50.06, lon: 19.94 },
-            { name: 'Gdańsk', admin: 'Pomorskie', country: 'Polska', lat: 54.35, lon: 18.65 },
-            { name: 'Wrocław', admin: 'Dolnośląskie', country: 'Polska', lat: 51.11, lon: 17.04 },
-            { name: 'Madryt', admin: 'Madryt', country: 'Hiszpania', lat: 40.42, lon: -3.70 }
+            { name: 'Sas de Penelas', admin: '32794 Castro Caldelas, Ourense', country: 'Galicia', lat: 42.36667, lon: -7.35 },
+            { name: 'Cabeza de Manzaneda', admin: 'Manzaneda, Ourense', country: 'Galicia', lat: 42.257, lon: -7.29807 },
+            { name: 'Ourense', admin: 'Ourense', country: 'Galicia', lat: 42.33669, lon: -7.86407 }
         ];
         let places = (() => {
+            if (localStorage.getItem('sb_places_defaults_v') !== '2') {
+                localStorage.setItem('sb_places_defaults_v', '2');
+                localStorage.setItem('sb_places', JSON.stringify(DEFAULT_PLACES));
+                localStorage.setItem('sb_place_idx', '0');
+                return DEFAULT_PLACES.map(x => ({ ...x }));
+            }
             try {
                 const a = JSON.parse(localStorage.getItem('sb_places') || 'null');
                 if (Array.isArray(a) && a.length && a.every(x => typeof x.lat === 'number' && typeof x.lon === 'number')) return a;
@@ -743,7 +754,7 @@
             const count = Math.max(1, Math.min(8, state.activeWidgets.length));
             grid.className = `layout-${count}`;
             // Ramki przeżywają przerysowanie siatki (inaczej ładowałyby się od nowa).
-            const savedFrames = ['jexi-frame', 'app-frame'].map(id => document.getElementById(id)).filter(Boolean);
+            const savedFrames = ['jexi-frame', 'app-frame', 'yt-frame'].map(id => document.getElementById(id)).filter(Boolean);
             grid.innerHTML = '';
 
             state.activeWidgets.forEach((wid, idx) => {
@@ -929,10 +940,23 @@
                     return getTimerHTML();
 
                 case 'media': {
-                    const apps = ['Radio', 'Spotify', 'VLC', 'YT Music', 'System'];
+                    const apps = ['Radio', 'Spotify', 'VLC', 'YouTube', 'System'];
                     const tabs = `<div class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1.5 border-b border-theme">
                             ${apps.map(a => `<button onclick="setMediaApp('${a}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition ${state.mediaApp===a ? 'bg-theme-accent text-black' : 'bg-zinc-900 text-zinc-400 border border-zinc-800'}">${a}</button>`).join('')}
                         </div>`;
+                    if (state.mediaApp === 'YouTube') {
+                        return `
+                    <div class="w-full h-full flex flex-col justify-between p-1 gap-2">
+                        ${tabs}
+                        <div class="relative flex-1 min-h-0 bg-black rounded-xl overflow-hidden border border-zinc-800">
+                            <iframe id="yt-frame" src="https://www.youtube.com/" title="YouTube" class="w-full h-full" style="border:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+                        </div>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[10px] text-theme-secondary">Wideo gra w panelu. Logowanie Google w ramce bywa blokowane.</span>
+                            <a href="https://www.youtube.com/" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-red-600 text-white whitespace-nowrap">Otwórz YouTube ↗</a>
+                        </div>
+                    </div>`;
+                    }
                     if (state.mediaApp === 'Radio') {
                         const st = radioStations[radioIdx];
                         const fav = st && radioFavs.some(f => f.url === st.url);
@@ -951,13 +975,14 @@
                             ${radioStations.length ? radioStations.map((x, i) => `<option value="${i}" ${i===radioIdx ? 'selected' : ''}>${esc(x.name)}</option>`).join('') : `<option>${esc(radioStatus || 'Wybierz gatunek')}</option>`}
                         </select>
                         <div class="flex items-center gap-3 my-auto min-w-0">
-                            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-2xl shrink-0 ${radioPlaying ? 'animate-pulse' : ''}">📻</div>
+                            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-3xl shrink-0"><span class="${radioPlaying ? 'disc-spin' : ''}">💿</span></div>
                             <div class="min-w-0">
                                 <div class="font-bold text-theme-primary truncate text-sm sm:text-base">${st ? esc(st.name) : 'Radio internetowe'}</div>
                                 <div class="text-theme-secondary text-xs truncate">${esc(radioStatus || (st ? st.sub : 'Stacje z katalogu Radio Browser'))}</div>
                             </div>
                             <button onclick="toggleRadioFav()" class="ml-auto text-xl ${fav ? 'text-yellow-400' : 'text-zinc-500'}" title="Ulubiona stacja">${fav ? '★' : '☆'}</button>
                         </div>
+                        <div class="eq-bars ${radioPlaying ? 'eq-on' : ''}">${'<span></span>'.repeat(18)}</div>
                         <div class="flex flex-col gap-1 ${radioPlaying ? 'vu-on' : ''}" title="VU">
                             <div class="flex items-center gap-1.5"><span class="text-[9px] font-bold text-theme-secondary w-3">L</span><div class="vu-track flex-1"><div class="vu-fill vu-l"></div></div></div>
                             <div class="flex items-center gap-1.5"><span class="text-[9px] font-bold text-theme-secondary w-3">R</span><div class="vu-track flex-1"><div class="vu-fill vu-r"></div></div></div>
@@ -1271,6 +1296,13 @@
 
         let shifts = (() => { try { return JSON.parse(localStorage.getItem('sb_shifts') || '{}') || {}; } catch (e) { return {}; } })();
         let shiftHours = (() => { try { return JSON.parse(localStorage.getItem('sb_shift_hours') || '{}') || {}; } catch (e) { return {}; } })();
+        if (localStorage.getItem('sb_shifts_seed_20261225') !== '1') {
+            localStorage.setItem('sb_shifts_seed_20261225', '1');
+            shifts['2026-12-25'] = { ...(shifts['2026-12-25'] || {}), s: 'W' };
+            shifts['2026-12-26'] = { ...(shifts['2026-12-26'] || {}), s: 'R' };
+            shifts['2026-12-27'] = { ...(shifts['2026-12-27'] || {}), s: 'X' };
+            try { localStorage.setItem('sb_shifts', JSON.stringify(shifts)); } catch (e) {}
+        }
         function saveShifts() {
             try {
                 localStorage.setItem('sb_shifts', JSON.stringify(shifts));
@@ -1712,10 +1744,10 @@
             const r = document.querySelector('.wx-root');
             if (!r) return;
             const h = r.clientHeight, w = r.clientWidth;
-            r.classList.toggle('h1', h >= 270);
-            r.classList.toggle('h2', h >= 360);
-            r.classList.toggle('h3', h >= 470);
-            r.classList.toggle('h4', h >= 620);
+            r.classList.toggle('h1', h >= 240);
+            r.classList.toggle('h2', h >= 320);
+            r.classList.toggle('h3', h >= 390);
+            r.classList.toggle('h4', h >= 560);
             r.style.setProperty('--wx-h', h + 'px');
             const main = document.getElementById('wx-main');
             const mh = main ? main.clientHeight : h * 0.4, mw = main ? main.clientWidth : w;
@@ -2017,12 +2049,18 @@
         const RADIO_GENRES = [['Ulubione', 'fav'], ['Wszystkie', ''], ['Rock', 'rock'], ['Metal', 'metal'], ['Pop', 'pop'], ['Jazz', 'jazz'], ['Blues', 'blues'], ['Klasyczna', 'classical'], ['Elektroniczna', 'electronic'], ['Dance', 'dance'], ['Folk / Celtic', 'folk'], ['Lata 80.', '80s'], ['Lata 90.', '90s'], ['Hiszpańska', 'spanish'], ['Polska', 'polish'], ['Wiadomości', 'news']];
         const RADIO_MIRRORS = ['https://de1.api.radio-browser.info', 'https://de2.api.radio-browser.info', 'https://nl1.api.radio-browser.info', 'https://at1.api.radio-browser.info'];
         let radioGenre = localStorage.getItem('sb_radio_genre') || 'rock';
-        let radioStations = [];
-        let radioIdx = -1;
+        const DEFAULT_RADIO = { name: 'Rock FM España', url: 'https://rockfm-cope.flumotion.com/playlist.m3u8', sub: 'Spain · rock' };
+        let radioStations = [DEFAULT_RADIO];
+        let radioIdx = 0;
         let radioPlaying = false;
         let radioStatus = '';
         let radioFavs = [];
         try { radioFavs = JSON.parse(localStorage.getItem('sb_radio_favs')) || []; } catch (e) { radioFavs = []; }
+        if (localStorage.getItem('sb_radio_default_v') !== '1') {
+            localStorage.setItem('sb_radio_default_v', '1');
+            if (!radioFavs.some(f => f.url === DEFAULT_RADIO.url)) radioFavs.unshift(DEFAULT_RADIO);
+            localStorage.setItem('sb_radio_favs', JSON.stringify(radioFavs));
+        }
         const radioAudio = new Audio();
         radioAudio.preload = 'none';
         radioAudio.volume = Number(localStorage.getItem('sb_radio_volume') || 80) / 100;
@@ -2055,6 +2093,7 @@
                     })).filter(s => s.name && s.url);
                     const https = list.filter(s => s.url.startsWith('https://'));
                     radioStations = (https.length >= 5 ? https : list).slice(0, 50);
+                    if (radioGenre === 'rock' && !radioStations.some(x => x.url === DEFAULT_RADIO.url)) radioStations.unshift(DEFAULT_RADIO);
                     if (radioStations.length) { radioStatus = ''; renderGrid(); return; }
                 } catch (e) { /* następne lustro */ }
             }
@@ -2421,7 +2460,7 @@
                     document.getElementById('controls-dock').classList.add('dock-faded');
                     document.body.classList.remove('controls-visible');
                 }
-            }, 4000);
+            }, 6000);
         }
         ['mousemove', 'touchstart', 'click', 'keydown'].forEach(e => window.addEventListener(e, wakeControls, { passive: true }));
 
