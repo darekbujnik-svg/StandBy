@@ -70,7 +70,7 @@ public class MainActivity extends BridgeActivity {
         wv.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onPermissionRequest(final PermissionRequest request) {
-                runOnUiThread(() -> request.grant(request.getResources()));
+                runOnUiThread(new Runnable() { public void run() { request.grant(request.getResources()); } });
             }
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
@@ -94,7 +94,7 @@ public class MainActivity extends BridgeActivity {
         @JavascriptInterface
         public void showPanel(final String id, final String url,
                               final float x, final float y, final float w, final float h) {
-            runOnUiThread(() => {
+            runOnUiThread(new Runnable() { public void run() {
                 WebView wv = panels.get(id);
                 if (wv == null) {
                     wv = makePanel();
@@ -114,12 +114,12 @@ public class MainActivity extends BridgeActivity {
                     panelUrls.put(id, url);
                     wv.loadUrl(url);
                 }
-            });
+            } });
         }
 
         @JavascriptInterface
         public void keepPanels(final String csv) {
-            runOnUiThread(() => {
+            runOnUiThread(new Runnable() { public void run() {
                 Set<String> keep = new HashSet<>();
                 if (csv != null && !csv.isEmpty()) {
                     for (String id : csv.split(",")) keep.add(id.trim());
@@ -129,15 +129,15 @@ public class MainActivity extends BridgeActivity {
                         e.getValue().setVisibility(android.view.View.GONE);
                     }
                 }
-            });
+            } });
         }
 
         @JavascriptInterface
         public void reloadPanel(final String id) {
-            runOnUiThread(() => {
+            runOnUiThread(new Runnable() { public void run() {
                 WebView wv = panels.get(id);
                 if (wv != null) wv.reload();
-            });
+            } });
         }
     }
 
