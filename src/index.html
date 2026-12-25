@@ -645,7 +645,7 @@
 
         /* === DEFAULT STATE === */
         let state = {
-            activeWidgets: JSON.parse(localStorage.getItem('sb_active_widgets')) || ['clock', 'calendar'],
+            activeWidgets: JSON.parse(localStorage.getItem('sb_active_widgets')) || ['clock', 'calendar', 'weather', 'media'],
             clockStyle: localStorage.getItem('sb_clock_style') || 'digital',
             neonColor: localStorage.getItem('sb_neon_color') || '#22d3ee',
             calStyle: localStorage.getItem('sb_cal_style') || 'monthly',
@@ -659,7 +659,7 @@
             tempUnit: localStorage.getItem('sb_temp_unit') || 'c',
             wxFx: localStorage.getItem('sb_wx_fx') !== 'false',
             cryptoFiat: localStorage.getItem('sb_fiat') || 'pln',
-            mediaApp: localStorage.getItem('sb_media_app') || 'Spotify',
+            mediaApp: localStorage.getItem('sb_media_app') || 'Radio',
             mediaPlaying: false,
             commTab: 'wa'
         };
@@ -721,6 +721,13 @@
         let oledTimer = null;
         let toastTimer = null;
 
+        if (localStorage.getItem('sb_defaults_v') !== '3') {
+            localStorage.setItem('sb_defaults_v', '3');
+            state.activeWidgets = ['clock', 'calendar', 'weather', 'media'];
+            state.mediaApp = 'Radio';
+            localStorage.setItem('sb_active_widgets', JSON.stringify(state.activeWidgets));
+            localStorage.setItem('sb_media_app', 'Radio');
+        }
         function saveState() {
             localStorage.setItem('sb_active_widgets', JSON.stringify(state.activeWidgets));
             localStorage.setItem('sb_clock_style', state.clockStyle);
