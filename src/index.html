@@ -956,10 +956,10 @@
                     <div class="w-full h-full flex flex-col justify-between p-1 gap-2">
                         ${tabs}
                         <div class="relative flex-1 min-h-0 bg-black rounded-xl overflow-hidden border border-zinc-800">
-                            <iframe id="yt-frame" src="https://www.youtube.com/" title="YouTube" class="w-full h-full" style="border:0" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen></iframe>
+                            ${panelHTML('yt', 'https://www.youtube.com/', 'YouTube')}
                         </div>
                         <div class="flex items-center justify-between gap-2">
-                            <span class="text-[10px] text-theme-secondary">Wideo gra w panelu. Logowanie Google w ramce bywa blokowane.</span>
+                            <span class="text-[10px] text-theme-secondary">Wideo gra w natywnym panelu. Logowanie Google w WebView bywa blokowane.</span>
                             <a href="https://www.youtube.com/" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-red-600 text-white whitespace-nowrap">Otwórz YouTube ↗</a>
                         </div>
                     </div>`;
@@ -1086,13 +1086,13 @@
                             <span class="text-[10px] text-theme-secondary">${navigator.onLine ? 'online' : 'brak sieci'}</span>
                         </div>
                         <div class="relative flex-1 min-h-0 bg-black rounded-xl overflow-hidden border border-zinc-800">
-                            <iframe id="jexi-frame" src="https://muse.ai/" title="Jexi" class="w-full h-full" style="border:0" allow="microphone; camera; clipboard-write"></iframe>
+                            ${panelHTML('jexi', 'https://muse.ai/', 'Jexi')}
                         </div>
                         <div class="flex gap-2">
                             <a href="https://muse.ai/" target="_blank" rel="noopener" class="flex-1 py-1.5 rounded-xl text-xs font-bold text-center bg-zinc-800 text-zinc-100 border border-zinc-700">Otwórz Jexi</a>
-                            <button onclick="const f=document.getElementById('jexi-frame'); if(f) f.src='https://muse.ai/';" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400 border border-zinc-800">↻</button>
+                            <button onclick="reloadPanel('jexi')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400 border border-zinc-800">↻</button>
                         </div>
-                        <div class="text-[10px] text-center text-theme-secondary">Jeśli panel jest pusty, muse.ai blokuje ramkę — użyj „Otwórz Jexi”.</div>
+                        <div class="text-[10px] text-center text-theme-secondary">Panel natywny w aplikacji, bez ramki.</div>
                     </div>`;
 
                 case 'app': {
@@ -1112,9 +1112,9 @@
                             <button onclick="setAppUrl(document.getElementById('app-url-input').value)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-800 text-zinc-100 border border-zinc-700">Wczytaj</button>
                         </div>
                         <div class="relative flex-1 min-h-0 bg-black rounded-xl overflow-hidden border border-zinc-800">
-                            <iframe id="app-frame" src="${esc(appUrl)}" title="Aplikacja" class="w-full h-full" style="border:0" allow="microphone; camera; clipboard-write; autoplay; encrypted-media"></iframe>
+                            ${panelHTML('app', appUrl, 'Aplikacja')}
                         </div>
-                        <div class="text-[10px] text-center text-theme-secondary">Działają wersje internetowe. Część stron blokuje ramkę — wtedy „Otwórz ↗”.</div>
+                        <div class="text-[10px] text-center text-theme-secondary">Wersje internetowe w natywnym panelu, bez ramki.</div>
                     </div>`;
                 }
 
@@ -2042,14 +2042,43 @@
         function setMediaApp(app) { state.mediaApp = app; saveState(); renderGrid(); if (app === 'Radio') loadRadioStations(false); }
         function toggleMediaPlay() { state.mediaPlaying = !state.mediaPlaying; renderGrid(); }
         function setCommTab(tab) { state.commTab = tab; renderGrid(); }
+        /* Natywny panel WebView (Android): strona jako top-level, bez iframe.
+           W przeglądarce fallback do iframe. */
+        function panelHTML(id, url, title) {
+            if (window.StandByNative) {
+                return `<div class="native-panel-slot w-full h-full flex items-center justify-center text-theme-secondary text-xs" data-panel="${id}" data-url="${esc(url)}">Ładowanie ${esc(title)}…</div>`;
+            }
+            return `<iframe id="${id}-frame" src="${esc(url)}" title="${esc(title)}" class="w-full h-full" style="border:0" allow="microphone; camera; clipboard-write; autoplay; encrypted-media" allowfullscreen></iframe>`;
+        }
+        function syncNativePanels() {
+            if (!window.StandByNative) return;
+            const modalOpen = ['config-modal', 'places-modal', 'day-modal'].some(id => {
+                const m = document.getElementById(id);
+                return m && !m.classList.contains('hidden');
+            });
+            if (modalOpen) { try { StandByNative.keepPanels(''); } catch (e) {} return; }
+            const slots = document.querySelectorAll('.native-panel-slot');
+            const ids = [];
+            slots.forEach(slot => {
+                const r = slot.getBoundingClientRect();
+                if (r.width < 20 || r.height < 20) return;
+                ids.push(slot.dataset.panel);
+                try { StandByNative.showPanel(slot.dataset.panel, slot.dataset.url, r.left, r.top, r.width, r.height); } catch (e) {}
+            });
+            try { StandByNative.keepPanels(ids.join(',')); } catch (e) {}
+        }
+        function reloadPanel(id) {
+            if (window.StandByNative) { try { StandByNative.reloadPanel(id); return; } catch (e) {} }
+            const f = document.getElementById(id + '-frame');
+            if (f) f.src = f.src;
+        }
         function setAppUrl(url) {
             url = String(url || '').trim();
             if (!url) return;
             if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
             localStorage.setItem('sb_app_url', url);
-            const frame = document.getElementById('app-frame');
-            if (frame) frame.src = url;
             renderGrid();
+            syncNativePanels();
         }
 
         /* === RADIO (katalog Radio Browser, jak w Muzyce Jexi) === */
@@ -2523,6 +2552,8 @@
             setInterval(fetchCrypto, 60 * 1000);
             wakeControls();
             initDockDrag();
+            setInterval(syncNativePanels, 400);
+            syncNativePanels();
             window.addEventListener('online', () => { fetchWeather(); fetchCrypto(); });
             requestWakeLock();
             document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') requestWakeLock(); });
