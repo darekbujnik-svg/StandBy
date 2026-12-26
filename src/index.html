@@ -548,6 +548,8 @@
                 </div>
 
                 <!-- Screensaver / light sensor -->
+                <div id="bk-box" class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3"></div>
+
                 <div id="ss-config" class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3"></div>
 
                 <!-- Font settings -->
@@ -1416,7 +1418,7 @@
                 ? `${mon.getDate()}–${sun.getDate()} ${PL_MONTHS_SHORT[sun.getMonth()]} ${sun.getFullYear()}`
                 : `${mon.getDate()} ${PL_MONTHS_SHORT[mon.getMonth()]} – ${sun.getDate()} ${PL_MONTHS_SHORT[sun.getMonth()]} ${sun.getFullYear()}`;
             const DAY_SHORT = ['Nd', 'Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb'];
-            const grid = dyn.clientWidth >= 420;
+            const grid = true, narrow = dyn.clientWidth < 420;
             let rows = '';
             for (let i = 0; i < 7; i++) {
                 const d = new Date(mon); d.setDate(mon.getDate() + i);
@@ -1426,9 +1428,9 @@
                 if (grid) {
                     rows += `<button type="button" class="wk-col ${isToday ? 'today' : ''}" onclick="openDayModal('${key}')">
                         <div class="wk-h"><span class="block font-bold ${wkend ? 'text-red-400' : 'text-theme-secondary'}" style="font-size:.72rem">${DAY_SHORT[d.getDay()]}</span><span class="block mono-digits font-extrabold ${isToday ? 'text-theme-accent' : 'text-theme-primary'}" style="font-size:1.4rem;font-size:clamp(1.1rem,2.6vw,1.8rem)">${d.getDate()}</span></div>
-                        ${t ? `<div class="wk-shift" style="background:rgba(${t.rgb},.18)"><span class="wk-letter" style="color:${t.hex}">${t.letter}</span><span class="wk-sub" style="color:${t.hex}">${e.h ? esc(e.h) : t.name}</span></div>` : ''}
-                        ${h ? `<div class="wk-hol-t"><i class="wk-hol ${h.t === 'l' ? 'l' : ''}"></i>${esc(h.pl)}</div>` : ''}
-                        ${e.n ? `<div class="wk-note"><b>!</b> ${esc(e.n)}</div>` : ''}
+                        ${t ? `<div class="wk-shift" style="background:rgba(${t.rgb},.18)"><span class="wk-letter" style="color:${t.hex}">${t.letter}</span>${narrow ? '' : `<span class="wk-sub" style="color:${t.hex}">${e.h ? esc(e.h) : t.name}</span>`}</div>` : ''}
+                        ${h ? `<div class="wk-hol-t"><i class="wk-hol ${h.t === 'l' ? 'l' : ''}" style="margin-right:${narrow ? 0 : '.3rem'}"></i>${narrow ? '' : esc(h.pl)}</div>` : ''}
+                        ${e.n ? `<div class="wk-note"><b>!</b>${narrow ? '' : ' ' + esc(e.n)}</div>` : ''}
                     </button>`;
                     continue;
                 }
@@ -2591,6 +2593,30 @@
         }
         window.__fpReady = true;
 
+        function renderBackupUI() {
+            const el = document.getElementById('bk-box'); if (!el) return;
+            el.innerHTML = `<div class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">Kopia ustawień</div>
+                <div class="text-[11px] text-zinc-500 mb-2">Zapisz przed odinstalowaniem aplikacji: skopiuj kod i wklej go po ponownej instalacji.</div>
+                <textarea id="bk-text" rows="2" class="w-full rounded-lg bg-black border border-zinc-800 text-[11px] text-zinc-300 p-2" placeholder="Tu pojawi się kod kopii albo wklej kod do przywrócenia"></textarea>
+                <div class="flex gap-2 mt-2"><button onclick="bkMake()" class="px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-200 font-bold text-sm">Utwórz i skopiuj</button><button onclick="bkRestore()" class="px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-200 font-bold text-sm">Przywróć z kodu</button></div>`;
+        }
+        function bkMake() {
+            const o = {}; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (/^sb_|^standby/.test(k)) o[k] = localStorage.getItem(k); } } catch (e) {}
+            const txt = 'STANDBY1:' + btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+            const ta = document.getElementById('bk-text'); ta.value = txt; ta.focus(); ta.select();
+            let ok = false; try { ok = document.execCommand('copy'); } catch (e) {}
+            showToast(ok ? 'Skopiowano kod kopii.' : 'Zaznaczono kod – skopiuj go ręcznie.');
+        }
+        function bkRestore() {
+            const v = (document.getElementById('bk-text').value || '').trim();
+            try {
+                if (v.indexOf('STANDBY1:') !== 0) throw new Error('zły kod');
+                const o = JSON.parse(decodeURIComponent(escape(atob(v.slice(9)))));
+                for (const k in o) localStorage.setItem(k, o[k]);
+                showToast('Przywrócono. Uruchamiam ponownie…'); setTimeout(() => location.reload(), 900);
+            } catch (e) { showToast('Nieprawidłowy kod kopii.'); }
+        }
+
         /* ====================================================================
            WYGASZACZ (animacje) + CZUJNIK ŚWIATŁA / JASNOŚĆ AUTOMATYCZNA
            ==================================================================== */
@@ -3593,6 +3619,7 @@
 
         function renderConfigModal() {
             syncFontControls();
+            renderBackupUI();
             renderSsConfig();
             const list = document.getElementById('config-widgets-list');
             document.getElementById('active-count-badge').textContent = `${state.activeWidgets.length} / 8`;

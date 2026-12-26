@@ -66,6 +66,20 @@ jobs:
           print(p.read_text()[:800])
           PY
 
+      - name: Wymuś stały klucz w Gradle (signingConfigs.debug)
+        run: |
+          cp native/debug.keystore android/app/standby.keystore
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path('android/app/build.gradle')
+          s = p.read_text()
+          blk = "android {\n    signingConfigs {\n        debug {\n            storeFile file('standby.keystore')\n            storePassword 'android'\n            keyAlias 'androiddebugkey'\n            keyPassword 'android'\n        }\n    }"
+          if 'standby.keystore' not in s:
+              s = s.replace('android {', blk, 1)
+              p.write_text(s)
+          print(p.read_text()[:900])
+          PY
+
       - name: Sync web assets
         run: npx cap sync android
 
@@ -74,6 +88,13 @@ jobs:
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+
+      - name: Sprawdź podpis APK (musi być stały klucz)
+        run: |
+          WANT=$(keytool -list -v -keystore native/debug.keystore -storepass android | grep 'SHA256:' | head -1 | sed 's/.*SHA256: *//')
+          GOT=$(keytool -printcert -jarfile android/app/build/outputs/apk/debug/app-debug.apk | grep 'SHA256:' | head -1 | sed 's/.*SHA256: *//')
+          echo "oczekiwany: $WANT"; echo "w APK:      $GOT"
+          test "$WANT" = "$GOT"
 
       - uses: actions/upload-artifact@v4
         with:
