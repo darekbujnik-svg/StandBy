@@ -432,6 +432,7 @@
         <button onclick="openConfigModal()" class="w-10 h-10 rounded-full bg-theme-accent text-black font-bold text-base flex items-center justify-center active:scale-95 transition" title="Konfiguracja">⚙</button>
         <button onclick="toggleNightMode()" id="btn-night" class="w-10 h-10 rounded-full bg-black/60 border border-zinc-800 text-zinc-300 text-sm flex items-center justify-center hover:text-red-400 transition" title="Tryb nocny (czerwony filtr)">🌙</button>
         <button onclick="toggleOled()" id="btn-oled" class="w-10 h-10 rounded-full bg-black/60 border border-emerald-900/60 text-emerald-400 text-sm flex items-center justify-center transition" title="Ochrona przed wypalaniem OLED">🛡</button>
+        <button onclick="openCmdModal()" class="w-10 h-10 rounded-full bg-black/60 border border-zinc-800 text-zinc-300 text-sm flex items-center justify-center hover:text-white transition" title="Polecenia">💬</button>
         <button onclick="toggleFullscreen()" class="w-10 h-10 rounded-full bg-black/60 border border-zinc-800 text-zinc-300 text-sm flex items-center justify-center hover:text-white transition" title="Pełny ekran">⛶</button>
     </nav>
 
@@ -542,6 +543,30 @@
 
             <div class="p-4 border-t border-zinc-800 flex justify-end">
                 <button onclick="closeConfigModal()" class="px-5 py-2.5 rounded-xl bg-theme-accent text-black font-bold text-sm">Gotowe</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- persistent media element for local video (kept outside the grid so playback survives re-renders) -->
+    <div id="md-holder" style="position:fixed;z-index:30;display:none;border-radius:.75rem;overflow:hidden;background:#000"></div>
+
+    <!-- COMMAND MODAL -->
+    <div id="cmd-modal" class="fixed inset-0 z-[60] bg-black/85 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-zinc-950 border border-zinc-800 rounded-3xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+            <div class="flex items-center justify-between px-5 py-4 border-b border-zinc-800">
+                <div>
+                    <h2 class="text-white font-bold text-lg">Polecenia</h2>
+                    <p class="text-zinc-400 text-xs">Pisz po polsku (możesz dyktować z klawiatury). Wpisz „pomoc”, żeby zobaczyć przykłady.</p>
+                </div>
+                <button onclick="closeCmdModal()" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-300 hover:text-white font-bold flex items-center justify-center">✕</button>
+            </div>
+            <div id="cmd-log" class="p-4 overflow-y-auto space-y-2 no-scrollbar flex-1 min-h-[120px]"></div>
+            <div class="px-4 pb-2 flex flex-wrap gap-1.5" id="cmd-chips"></div>
+            <div class="p-3 border-t border-zinc-800 flex gap-2">
+                <input id="cmd-input" type="text" autocomplete="off" enterkeyhint="send" placeholder="np. wolne od 28 do 30 grudnia"
+                    class="flex-1 bg-black border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-zinc-500"
+                    onkeydown="if(event.key==='Enter'){submitCmd();}">
+                <button onclick="submitCmd()" class="px-4 py-2.5 rounded-xl bg-theme-accent text-black font-bold text-sm">Wyślij</button>
             </div>
         </div>
     </div>
@@ -803,6 +828,7 @@
             layoutWeather();
             layoutCalendar();
             applyFontScale();
+            positionMedia();
         }
 
         function moveWidget(index, dir) {
@@ -951,10 +977,13 @@
                     return getAiHTML();
 
                 case 'media': {
-                    const apps = ['Radio', 'Spotify', 'VLC', 'YouTube', 'System'];
+                    const apps = ['Radio', 'Pliki', 'YouTube', 'Spotify'];
+                    if (apps.indexOf(state.mediaApp) < 0) state.mediaApp = 'Radio';
                     const tabs = `<div class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1.5 border-b border-theme">
                             ${apps.map(a => `<button onclick="setMediaApp('${a}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition ${state.mediaApp===a ? 'bg-theme-accent text-black' : 'bg-zinc-900 text-zinc-400 border border-zinc-800'}">${a}</button>`).join('')}
                         </div>`;
+                    if (state.mediaApp === 'Pliki') return getFilesHTML(tabs);
+                    if (state.mediaApp === 'Spotify') return getSpotifyHTML(tabs);
                     if (state.mediaApp === 'YouTube') {
                         return `
                     <div class="w-full h-full flex flex-col justify-between p-1 gap-2">
@@ -2041,7 +2070,7 @@
         }
         function syncNativePanels() {
             if (!window.StandByNative) return;
-            const modalOpen = ['config-modal', 'places-modal', 'day-modal'].some(id => {
+            const modalOpen = ['config-modal', 'places-modal', 'day-modal', 'cmd-modal'].some(id => {
                 const m = document.getElementById(id);
                 return m && !m.classList.contains('hidden');
             });
@@ -2244,6 +2273,408 @@
                 }
                 prevFrameData = new Uint8ClampedArray(frame);
             }, 400);
+        }
+
+        /* === ODTWARZACZ PLIKÓW Z URZĄDZENIA (audio/wideo) === */
+        const fpEl = document.createElement('video');
+        fpEl.setAttribute('playsinline', ''); fpEl.preload = 'none';
+        fpEl.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000;display:block';
+        fpEl.volume = radioAudio.volume;
+        let fp = { files: [], idx: -1, playing: false, status: '', video: false };
+        function fpUI() {
+            const tg = document.getElementById('fp-toggle'), st = document.getElementById('fp-status');
+            if (tg) tg.textContent = fp.playing ? '❚❚' : '▶';
+            if (st) st.textContent = fp.status;
+        }
+        fpEl.addEventListener('playing', () => { fp.playing = true; fp.status = 'Gra'; radioAudio.pause(); fpUI(); });
+        fpEl.addEventListener('pause', () => { fp.playing = false; fp.status = 'Pauza'; fpUI(); });
+        fpEl.addEventListener('waiting', () => { fp.status = 'Buforowanie…'; fpUI(); });
+        fpEl.addEventListener('error', () => { fp.playing = false; fp.status = 'Nie można odtworzyć tego pliku'; fpUI(); });
+        fpEl.addEventListener('ended', () => { if (fp.idx + 1 < fp.files.length) fpPlay(fp.idx + 1); });
+        fpEl.addEventListener('timeupdate', () => {
+            const sk = document.getElementById('fp-seek'), tt = document.getElementById('fp-time');
+            if (sk && fpEl.duration && document.activeElement !== sk) sk.value = Math.round(fpEl.currentTime / fpEl.duration * 1000);
+            if (tt) tt.textContent = fpFmt(fpEl.currentTime) + ' / ' + fpFmt(fpEl.duration);
+        });
+        radioAudio.addEventListener('playing', () => { if (!fpEl.paused) fpEl.pause(); });
+        function fpFmt(sec) { if (!isFinite(sec)) return '0:00'; sec = Math.floor(sec); return Math.floor(sec / 60) + ':' + pad2(sec % 60); }
+        function fpPick(input) {
+            const list = [].slice.call(input.files || []);
+            if (!list.length) return;
+            const start = fp.files.length;
+            list.forEach(f => fp.files.push({ name: f.name.replace(/\.[^.]+$/, ''), url: URL.createObjectURL(f), video: (f.type || '').indexOf('video') === 0 }));
+            input.value = '';
+            fpPlay(start);
+        }
+        function fpPlay(i) {
+            const f = fp.files[i];
+            if (!f) return;
+            fp.idx = i; fp.video = f.video; fp.status = 'Ładowanie…';
+            radioAudio.pause();
+            fpEl.src = f.url;
+            const pr = fpEl.play(); if (pr && pr.catch) pr.catch(() => { fp.status = 'Dotknij ▶, aby odtworzyć'; fpUI(); });
+            renderGrid();
+        }
+        function fpToggle() {
+            if (fp.playing) { fpEl.pause(); return; }
+            if (fp.idx >= 0) { const pr = fpEl.play(); if (pr && pr.catch) pr.catch(() => {}); return; }
+            if (fp.files.length) fpPlay(0);
+        }
+        function fpStep(d) { if (fp.files.length) fpPlay((fp.idx + d + fp.files.length) % fp.files.length); }
+        function fpSeek(v) { if (fpEl.duration) fpEl.currentTime = fpEl.duration * v / 1000; }
+        function openExternal(url) { window.location.href = url; }
+        function openSearch(kind) {
+            const q = encodeURIComponent((document.getElementById('md-q') || {}).value || '');
+            openExternal({ sp: 'https://open.spotify.com/search/', ytm: 'https://music.youtube.com/search?q=' }[kind] + q);
+        }
+        function positionMedia() {
+            if (!window.__fpReady) return;
+            const holder = document.getElementById('md-holder');
+            if (!holder.contains(fpEl)) holder.appendChild(fpEl);
+            const slot = document.getElementById('fp-video-slot');
+            if (slot && fp.video && fp.idx >= 0) {
+                const r = slot.getBoundingClientRect();
+                holder.style.left = r.left + 'px'; holder.style.top = r.top + 'px';
+                holder.style.width = r.width + 'px'; holder.style.height = r.height + 'px';
+                holder.style.display = 'block';
+            } else holder.style.display = 'none';
+        }
+        window.addEventListener('resize', () => setTimeout(positionMedia, 200));
+        function getFilesHTML(tabs) {
+            const list = fp.files.map((f, i) => `<button onclick="fpPlay(${i})" class="w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-bold truncate ${i === fp.idx ? 'bg-theme-accent text-black' : 'bg-zinc-900 text-zinc-300 border border-zinc-800'}">${f.video ? '🎬' : '🎵'} ${esc(f.name)}</button>`).join('');
+            const showVid = fp.video && fp.idx >= 0;
+            return `
+            <div class="w-full h-full flex flex-col p-1 gap-2 min-h-0">
+                ${tabs}
+                <div class="flex items-center gap-2 shrink-0">
+                    <label class="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-bold text-theme-primary cursor-pointer shrink-0">📁 Wybierz pliki<input type="file" accept="audio/*,video/*" multiple class="hidden" onchange="fpPick(this)"></label>
+                    <div class="min-w-0 flex-1"><div class="font-bold text-theme-primary truncate text-xs">${esc(fp.idx >= 0 ? fp.files[fp.idx].name : 'Brak pliku')}</div><div id="fp-status" class="text-theme-secondary text-[11px] truncate">${esc(fp.status || 'Muzyka lub filmy z pamięci urządzenia')}</div></div>
+                </div>
+                <div class="flex items-center justify-center gap-4 shrink-0">
+                    <button onclick="fpStep(-1)" class="w-10 h-10 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-200">⏮</button>
+                    <button id="fp-toggle" onclick="fpToggle()" class="w-14 h-14 rounded-full bg-theme-accent text-black font-extrabold text-xl flex items-center justify-center active:scale-95 transition">${fp.playing ? '❚❚' : '▶'}</button>
+                    <button onclick="fpStep(1)" class="w-10 h-10 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-200">⏭</button>
+                </div>
+                <div class="flex items-center gap-2 text-[10px] text-theme-secondary shrink-0"><input id="fp-seek" type="range" min="0" max="1000" value="0" oninput="fpSeek(this.value)" class="flex-1"><span id="fp-time" class="mono-digits">0:00 / 0:00</span></div>
+                <div id="fp-video-slot" class="${showVid ? 'flex-1' : 'hidden'} min-h-[80px] rounded-xl bg-black"></div>
+                <div class="${showVid ? 'hidden' : 'flex-1'} min-h-0 overflow-y-auto no-scrollbar space-y-1">${list || '<div class="text-theme-secondary text-xs text-center py-3">Wybierz pliki, aby je odtworzyć</div>'}</div>
+            </div>`;
+        }
+        function getSpotifyHTML(tabs) {
+            return `
+            <div class="w-full h-full flex flex-col p-1 gap-2 min-h-0">
+                ${tabs}
+                <div class="flex-1 min-h-0 flex flex-col justify-center gap-2">
+                    <input id="md-q" type="text" placeholder="Szukaj w Spotify…" class="w-full bg-black border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-zinc-500" onkeydown="if(event.key==='Enter')openSearch('sp')">
+                    <button onclick="openSearch('sp')" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm">🎵 Szukaj w Spotify</button>
+                    <button onclick="openExternal('https://open.spotify.com/')" class="w-full py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-theme-primary font-bold text-xs">Otwórz Spotify</button>
+                    <div class="text-[10px] text-theme-secondary text-center">Otworzy się aplikacja Spotify (jeśli jest zainstalowana) lub przeglądarka.</div>
+                </div>
+            </div>`;
+        }
+        window.__fpReady = true;
+
+        /* === COMMANDS: administracja aplikacją poleceniami po polsku (lokalnie, bez AI) === */
+        const norm = t => t.toLowerCase().replace(/[ąćęłńóśźż]/g, c => ({ 'ą': 'a', 'ć': 'c', 'ę': 'e', 'ł': 'l', 'ń': 'n', 'ó': 'o', 'ś': 's', 'ź': 'z', 'ż': 'z' }[c]));
+        const MONTH_STEMS = ['stycz', 'lut', 'mar', 'kwie', 'maj', 'czerw', 'lip', 'sierp', 'wrze', 'paz', 'listop', 'grud'];
+        const WD_STEMS = [['niedziel', 0], ['poniedzial', 1], ['wtor', 2], ['srod', 3], ['czwart', 4], ['piat', 5], ['sobot', 6]];
+        const monthOf = w => { for (let i = 0; i < 12; i++) if (w.indexOf(MONTH_STEMS[i]) === 0) return i; return -1; };
+        const wdOf = w => { for (const [st, n] of WD_STEMS) if (w.indexOf(st) === 0) return n; return -1; };
+        function resolveDate(day, mon, year) {
+            const now = new Date();
+            if (year == null) {
+                year = now.getFullYear();
+                const diff = (new Date(year, mon, day) - now) / 864e5;
+                if (diff < -180) year++; else if (diff > 185) year--;
+            } else if (year < 100) year += 2000;
+            const d = new Date(year, mon, day);
+            return d.getMonth() === mon && d.getDate() === day ? d : null;
+        }
+        const keyOfDate = d => dkey(d.getFullYear(), d.getMonth(), d.getDate());
+        function rangeKeys(a, b) {
+            const out = [];
+            if (!a || !b) return out;
+            const d = new Date(a.getFullYear(), a.getMonth(), a.getDate());
+            for (let i = 0; i < 400 && d <= b; i++) { out.push(keyOfDate(d)); d.setDate(d.getDate() + 1); }
+            return out;
+        }
+        function weekdayFilter(t) {
+            const set = new Set();
+            if (/\b(dni robocze|robocze|roboczych|robocz\w*)\b/.test(t)) [1, 2, 3, 4, 5].forEach(x => set.add(x));
+            if (/weekend/.test(t)) { set.add(0); set.add(6); }
+            const words = t.split(/[^a-z]+/).filter(Boolean);
+            const m = t.match(/od\s+([a-z]+)\s+do\s+([a-z]+)/);
+            if (m && wdOf(m[1]) >= 0 && wdOf(m[2]) >= 0) {
+                let a = wdOf(m[1]), b = wdOf(m[2]);
+                const order = [1, 2, 3, 4, 5, 6, 0];
+                for (let i = order.indexOf(a); ; i = (i + 1) % 7) { set.add(order[i]); if (order[i] === b) break; }
+            } else {
+                words.forEach(w => { const n = wdOf(w); if (n >= 0) set.add(n); });
+            }
+            return set.size ? set : null;
+        }
+        function parseDates(t) {
+            const now = new Date();
+            const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            let m;
+            // relative days
+            const rel = [];
+            if (/\b(dzisiaj|dzis)\b/.test(t)) rel.push(0);
+            if (/\bjutro\b/.test(t)) rel.push(1);
+            if (/\bpojutrze\b/.test(t)) rel.push(2);
+            if (/\bwczoraj\b/.test(t)) rel.push(-1);
+            if (rel.length) return rel.map(n => { const d = new Date(today); d.setDate(d.getDate() + n); return keyOfDate(d); });
+            // od 28 grudnia do 2 stycznia
+            m = t.match(/od\s+(\d{1,2})\s+([a-z]+)\s+do\s+(\d{1,2})\s+([a-z]+)(?:\s+(\d{4}))?/);
+            if (m && monthOf(m[2]) >= 0 && monthOf(m[4]) >= 0) {
+                const b = resolveDate(+m[3], monthOf(m[4]), m[5] ? +m[5] : null);
+                let a = resolveDate(+m[1], monthOf(m[2]), b ? b.getFullYear() : null);
+                if (a && b && a > b) a = resolveDate(+m[1], monthOf(m[2]), b.getFullYear() - 1);
+                return rangeKeys(a, b);
+            }
+            // od 28.12 do 02.01
+            m = t.match(/od\s+(\d{1,2})[.\/](\d{1,2})(?:[.\/](\d{2,4}))?\s+do\s+(\d{1,2})[.\/](\d{1,2})(?:[.\/](\d{2,4}))?/);
+            if (m) {
+                const b = resolveDate(+m[4], +m[5] - 1, m[6] ? +m[6] : null);
+                let a = resolveDate(+m[1], +m[2] - 1, m[3] ? +m[3] : (b ? b.getFullYear() : null));
+                if (a && b && a > b) a = resolveDate(+m[1], +m[2] - 1, b.getFullYear() - 1);
+                return rangeKeys(a, b);
+            }
+            // od 28 do 30 grudnia  |  28-30 grudnia
+            m = t.match(/(?:od\s+)?(\d{1,2})\s*(?:do|-)\s*(\d{1,2})\s+([a-z]+)(?:\s+(\d{4}))?/);
+            if (m && monthOf(m[3]) >= 0) {
+                const mon = monthOf(m[3]);
+                return rangeKeys(resolveDate(+m[1], mon, m[4] ? +m[4] : null), resolveDate(+m[2], mon, m[4] ? +m[4] : null));
+            }
+            // 28, 29 i 30 grudnia (also single day)
+            const listRe = /(\d{1,2}(?:\s*(?:,|i|oraz)\s*\d{1,2})*)\s+([a-z]+)(?:\s+(\d{4}))?/g;
+            while ((m = listRe.exec(t))) {
+                const mon = monthOf(m[2]);
+                if (mon < 0) continue;
+                const days = m[1].split(/\s*(?:,|i|oraz)\s*/).map(Number);
+                const keys = days.map(d => resolveDate(d, mon, m[3] ? +m[3] : null)).filter(Boolean).map(keyOfDate);
+                if (keys.length) return keys;
+            }
+            // 28.12(.2026)
+            const numRe = /(\d{1,2})[.\/](\d{1,2})(?:[.\/](\d{2,4}))?/g;
+            const nk = [];
+            while ((m = numRe.exec(t))) { const d = resolveDate(+m[1], +m[2] - 1, m[3] ? +m[3] : null); if (d) nk.push(keyOfDate(d)); }
+            if (nk.length) return nk;
+            // week scope
+            const wf = weekdayFilter(t);
+            m = t.match(/(tym|biezacym|przyszlym|nastepnym)\s+tygodniu/);
+            if (m) {
+                const mon = new Date(today);
+                mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7) + (/przyszlym|nastepnym/.test(m[1]) ? 7 : 0));
+                const out = [];
+                for (let i = 0; i < 7; i++) { const d = new Date(mon); d.setDate(mon.getDate() + i); if (!wf || wf.has(d.getDay())) out.push(keyOfDate(d)); }
+                return out;
+            }
+            // month scope: "cały styczeń", "poniedziałki w styczniu", "weekendy w lutym"
+            const words = t.split(/[^a-z0-9]+/).filter(Boolean);
+            const monWord = words.find(w => monthOf(w) >= 0);
+            if (monWord && (wf || /\b(caly|cala|calym|wszystkie|kazdy|kazda)\b/.test(t))) {
+                const mon = monthOf(monWord);
+                const ym = t.match(/\b(20\d\d)\b/);
+                const ref = resolveDate(15, mon, ym ? +ym[1] : null);
+                if (ref) {
+                    const dim = new Date(ref.getFullYear(), mon + 1, 0).getDate(), out = [];
+                    for (let d = 1; d <= dim; d++) { const dt = new Date(ref.getFullYear(), mon, d); if (!wf || wf.has(dt.getDay())) out.push(keyOfDate(dt)); }
+                    return out;
+                }
+            }
+            if (/caly miesiac/.test(t)) {
+                const out = [], dim = new Date(calView.y, calView.m + 1, 0).getDate();
+                for (let d = 1; d <= dim; d++) { const dt = new Date(calView.y, calView.m, d); if (!wf || wf.has(dt.getDay())) out.push(keyOfDate(dt)); }
+                return out;
+            }
+            // single weekdays -> next occurrence
+            if (wf) {
+                const out = [];
+                [...wf].forEach(n => { const d = new Date(today); d.setDate(d.getDate() + ((n - d.getDay() + 7) % 7)); out.push(keyOfDate(d)); });
+                return out.sort();
+            }
+            return [];
+        }
+        function describeKeys(keys) {
+            if (!keys.length) return '';
+            const f = k => { const [y, mo, d] = k.split('-').map(Number); return `${d} ${PL_MONTHS_SHORT[mo - 1]}`; };
+            return keys.length === 1 ? f(keys[0]) : `${f(keys[0])} – ${f(keys[keys.length - 1])} (${keys.length} dni)`;
+        }
+        function gotoKeysMonth(keys) { if (keys.length) { const [y, mo] = keys[0].split('-').map(Number); calView = { y, m: mo - 1 }; } }
+        function shiftFromText(t) {
+            if (/\bwoln\w*|\bdzien wolny|\bdni wolne/.test(t)) return 'X';
+            if (/\bwieczor\w*|\bpopoludni\w*/.test(t)) return 'W';
+            if (/\bmieszan\w*/.test(t)) return 'M';
+            if (/\bran[oa]\b|\branna\b|\bporan\w*/.test(t)) return 'R';
+            return null;
+        }
+        const WIDGET_WORDS = [['clock', /zegar/], ['calendar', /kalendarz|grafik/], ['weather', /pogod/], ['media', /media|radio|muzyk/], ['crypto', /kurs|krypto|coin|bitcoin/],
+            ['comm', /komunikator|whatsapp|zello/], ['camera', /kamer|alarm/], ['timer', /stoper|minutnik|timer/], ['ai', /asystent|\bai\b|muse|gemini|chatgpt/]];
+        function setWidgetActive(id, on) {
+            const w = ALL_WIDGETS.find(x => x.id === id);
+            const has = state.activeWidgets.includes(id);
+            if (on && has) return `Panel „${w.name}” jest już włączony.`;
+            if (!on && !has) return `Panel „${w.name}” jest już wyłączony.`;
+            if (on && state.activeWidgets.length >= 8) return 'Maksymalnie 8 paneli naraz – najpierw wyłącz któryś.';
+            if (!on && state.activeWidgets.length <= 1) return 'Musi zostać co najmniej jeden panel.';
+            if (on) state.activeWidgets.push(id); else state.activeWidgets.splice(state.activeWidgets.indexOf(id), 1);
+            saveState(); renderGrid();
+            return `${on ? 'Włączono' : 'Wyłączono'} panel „${w.name}”.`;
+        }
+        const CLOCK_WORDS = [['digital', /cyfrow/], ['sec', /sekund/], ['thin', /cienk/], ['flip', /flip/], ['neon', /neon/], ['lcd', /lcd/], ['words', /slown/], ['binary', /binarn/],
+            ['rings', /pierscien/], ['analognum', /analog\w*\s*(1|cyfr)/], ['analog', /analog/]];
+
+        function runCommand(raw) {
+            const t = norm(raw).trim();
+            if (!t) return 'Wpisz polecenie.';
+            if (/^(pomoc|help|\?)/.test(t)) return CMD_HELP;
+
+            // ---- notes: "notatka 28 grudnia: lekarz 10:00"
+            if (/notatk/.test(t)) {
+                const ci = raw.indexOf(':');
+                const datePart = ci > 0 ? t.slice(0, ci) : t;
+                const keys = parseDates(datePart);
+                const text = ci > 0 ? raw.slice(ci + 1).trim() : '';
+                if (!keys.length) return 'Nie rozpoznałem daty. Przykład: „notatka 28 grudnia: lekarz o 10:00”.';
+                if (!text) return 'Dopisz treść po dwukropku. Przykład: „notatka 28 grudnia: lekarz o 10:00”.';
+                keys.forEach(k => { const e = shifts[k] || { s: null, h: '', n: '' }; e.n = e.n ? e.n + ' • ' + text : text; shifts[k] = e; });
+                saveShifts(); gotoKeysMonth(keys); renderGrid();
+                return `Dodano notatkę: ${describeKeys(keys)}.`;
+            }
+            // ---- delete schedule entries
+            if (/\b(usun|wyczysc|skasuj|kasuj|wymaz)\w*/.test(t) && /(grafik|wpis|zmian|dzien|dni|notatk)/.test(t)) {
+                const keys = parseDates(t);
+                if (!keys.length) return 'Nie rozpoznałem dat do usunięcia. Przykład: „usuń grafik od 28 do 30 grudnia”.';
+                keys.forEach(k => delete shifts[k]);
+                saveShifts(); gotoKeysMonth(keys); renderGrid();
+                return `Usunięto wpisy: ${describeKeys(keys)}.`;
+            }
+            // ---- default hours: "godziny rano 6:00-14:00"
+            let hm = t.match(/godzin\w*\s+(.*?)\s+(\d{1,2}[:.]\d{2}\s*[-–]\s*\d{1,2}[:.]\d{2})/);
+            if (hm) {
+                const sk = shiftFromText(hm[1]);
+                if (sk) { shiftHours[sk] = hm[2].replace(/\s+/g, '').replace(/\./g, ':').replace('-', '–'); saveShifts(); return `Domyślne godziny dla „${SHIFT_TYPES[sk].name}”: ${shiftHours[sk]}.`; }
+            }
+
+            // ---- settings: clock / calendar style
+            if (/zegar/.test(t) && !/rozmiar|czcionk|tekst/.test(t) && !/(wlacz|wylacz|pokaz|ukryj|usun)\s+(widzet|panel)/.test(t)) {
+                const hit = CLOCK_WORDS.find(([id, re]) => re.test(t));
+                if (hit) { setClockStyle(hit[0]); return `Styl zegara: ${hit[0]}.`; }
+            }
+            if (/kalendarz/.test(t) && /(flip|miesiecz|siatk)/.test(t) && !shiftFromText(t)) {
+                const st = /flip/.test(t) ? 'flip' : 'monthly'; setCalendarStyle(st); return `Styl kalendarza: ${st === 'flip' ? 'Flip' : 'miesięczny'}.`;
+            }
+            let nm;
+            if ((nm = t.match(/jasnosc\w*\D*(\d{1,3})/))) { const v = Math.max(20, Math.min(100, +nm[1])); setBrightness(v); return `Jasność: ${v}%.`; }
+            if (/nocn|\bnoc\b/.test(t) && /(wlacz|wylacz|przelacz|tryb)/.test(t)) {
+                const want = /wylacz/.test(t) ? false : true;
+                if (state.nightMode !== want) toggleNightMode();
+                return `Tryb nocny: ${want ? 'włączony' : 'wyłączony'}.`;
+            }
+            if ((nm = t.match(/(czcionk\w*|tekst\w*|rozmiar\w*)\D*(\d{2,3})/))) {
+                const v = +nm[2];
+                if (/zegar/.test(t)) { setClockScale(Math.max(70, Math.min(300, v))); return `Rozmiar zegara: ${state.clockScale * 100}%.`; }
+                setFontScale(Math.max(70, Math.min(250, v))); return `Rozmiar tekstu: ${Math.round(state.fontScale * 100)}%.`;
+            }
+            if (/(fahrenheit|farenheit|°f)/.test(t)) { setTempUnit('f'); return 'Jednostki: °F.'; }
+            if (/(celsj|°c|celsius)/.test(t)) { setTempUnit('c'); return 'Jednostki: °C.'; }
+            if (/animacj/.test(t) && /pogod|tlo/.test(t)) { const on = !/wylacz|ukryj/.test(t); if (state.wxFx !== on) toggleWxFx(); return `Animacje pogody: ${on ? 'włączone' : 'wyłączone'}.`; }
+
+            // ---- radio / media
+            if ((/(radio|muzyk|stacj|\bfm\b|glosnosc)/.test(t) && !/(widzet|panel)/.test(t)) || /^(graj|odtworz|zagraj)\b/.test(t)) {
+                if ((nm = t.match(/glosnosc\w*\D*(\d{1,3})/))) { const v = Math.min(100, +nm[1]); setRadioVolume(v); fpEl.volume = v / 100; return `Głośność: ${v}%.`; }
+                if (/(wylacz|stop|zatrzymaj|pauza|zamknij)/.test(t)) { radioAudio.pause(); fpEl.pause(); return 'Zatrzymano odtwarzanie.'; }
+                if (/nastepn/.test(t)) { radioStep(1); return 'Następna stacja.'; }
+                if (/poprzedn/.test(t)) { radioStep(-1); return 'Poprzednia stacja.'; }
+                const rest = t.replace(/\b(wlacz|odtworz|zagraj|graj|pusc|radio|stacje|stacja|muzyke|muzyka)\b/g, '').replace(/\s+/g, '');
+                if (!state.activeWidgets.includes('media')) setWidgetActive('media', true);
+                state.mediaApp = 'Radio'; saveState();
+                if (rest) {
+                    const all = radioFavs.concat(radioStations);
+                    const hit = all.find(st => { const n = norm(st.name).replace(/\s+/g, ''); return n.indexOf(rest) >= 0 || rest.indexOf(n) >= 0; });
+                    if (!hit) return `Nie mam stacji „${rest}”. Dodaj ją do ulubionych (★) w panelu Media → Radio.`;
+                    let i = radioFavs.findIndex(f => f.url === hit.url);
+                    if (i >= 0) { radioGenre = 'fav'; localStorage.setItem('sb_radio_genre', 'fav'); radioStations = radioFavs.slice(); playRadioStation(i); }
+                    else { playRadioStation(radioStations.indexOf(hit)); }
+                    return `Włączam: ${hit.name}.`;
+                }
+                if (radioIdx >= 0 && radioAudio.src) { radioAudio.play().catch(() => {}); renderGrid(); }
+                else { radioGenre = 'fav'; radioStations = radioFavs.length ? radioFavs.slice() : [DEFAULT_RADIO]; playRadioStation(0); }
+                return `Włączam radio: ${(radioStations[radioIdx] || DEFAULT_RADIO).name}.`;
+            }
+            if (/youtube|yt music/.test(t) && /(otworz|wlacz|odpal|uruchom|pokaz)/.test(t)) { state.mediaApp = 'YouTube'; saveState(); if (!state.activeWidgets.includes('media')) setWidgetActive('media', true); else renderGrid(); return 'Panel Media → YouTube.'; }
+            if (/spotify/.test(t) && /(otworz|wlacz|odpal|uruchom|pokaz)/.test(t)) { openExternal('https://open.spotify.com/'); return 'Otwieram Spotify…'; }
+
+            // ---- weather place
+            if ((nm = t.match(/(?:pogoda w|pogoda dla|miejsce|przelacz na|przelacz miejsce)\s+([a-z\s-]+)/))) {
+                const q = nm[1].trim();
+                const i = places.findIndex(pl => norm(pl.name).indexOf(q) === 0 || q.indexOf(norm(pl.name)) === 0);
+                if (i >= 0) { setPlace(i); return `Pogoda: ${places[i].name}.`; }
+                return `Nie mam zapisanego miejsca „${q}”. Dodaj je w 📍 (wyszukiwanie miast).`;
+            }
+
+            // ---- timer
+            if ((nm = t.match(/minutnik\D*(\d{1,3})\s*(min|sek|s\b)?/))) {
+                const n = +nm[1], isSec = /^s/.test(nm[2] || '');
+                tm.mode = 'countdown'; tm.dur = (isSec ? n : n * 60) * 1000; tm.acc = 0; tm.done = false; tm.running = true; tm.startAt = Date.now();
+                if (!state.activeWidgets.includes('timer')) setWidgetActive('timer', true); else renderGrid();
+                return `Minutnik: ${n} ${isSec ? 's' : 'min'} – start.`;
+            }
+
+            // ---- schedule: set shift
+            const sk = shiftFromText(t);
+            if (sk) {
+                const keys = parseDates(t);
+                if (!keys.length) return 'Nie rozpoznałem dat. Przykłady: „wolne 28 grudnia”, „rano od 2 do 6 stycznia”, „wieczór w poniedziałki w styczniu”.';
+                const hr = t.match(/(\d{1,2}[:.]\d{2})\s*[-–]\s*(\d{1,2}[:.]\d{2})/);
+                keys.forEach(k => {
+                    const e = shifts[k] || {};
+                    e.s = sk;
+                    if (hr) e.h = `${hr[1].replace('.', ':')}–${hr[2].replace('.', ':')}`;
+                    else if (!e.h && shiftHours[sk]) e.h = shiftHours[sk];
+                    shifts[k] = e;
+                });
+                saveShifts(); gotoKeysMonth(keys); renderGrid();
+                return `Ustawiono „${SHIFT_TYPES[sk].name}”: ${describeKeys(keys)}.`;
+            }
+
+            // ---- widgets on/off
+            if (/(wlacz|pokaz|dodaj|wylacz|ukryj|usun|zamknij)/.test(t)) {
+                const on = /(wlacz|pokaz|dodaj)/.test(t);
+                const hit = WIDGET_WORDS.find(([id, re]) => re.test(t));
+                if (hit) return setWidgetActive(hit[0], on);
+            }
+            return 'Nie rozumiem tego polecenia. Wpisz „pomoc”, żeby zobaczyć przykłady.';
+        }
+        const CMD_HELP = 'Przykłady:\n• wolne od 28 do 30 grudnia\n• rano jutro • wieczór w piątek • mieszane 2, 3 i 4 stycznia\n• wolne wszystkie weekendy w styczniu\n• rano w przyszłym tygodniu od poniedziałku do piątku\n• notatka 28 grudnia: lekarz o 10:00\n• usuń grafik od 5 do 7 stycznia\n• godziny rano 6:00-14:00\n• włącz radio / włącz rock fm / następna stacja / wyłącz radio / głośność 50\n• zegar neon • kalendarz flip • jasność 40 • tryb nocny włącz\n• czcionka 150 • rozmiar zegara 200\n• pogoda w Krakowie • minutnik 10 minut\n• włącz panel pogoda • ukryj panel kamera';
+        const CMD_EXAMPLES = ['wolne jutro', 'włącz radio', 'zegar neon', 'czcionka 150', 'pomoc'];
+        let cmdLog = [];
+        function renderCmdLog() {
+            const el = document.getElementById('cmd-log');
+            el.innerHTML = cmdLog.length ? cmdLog.map(m => `<div class="${m.me ? 'text-right' : ''}"><div class="inline-block max-w-[92%] text-left rounded-2xl px-3 py-2 text-sm whitespace-pre-line ${m.me ? 'bg-theme-accent text-black font-semibold' : 'bg-zinc-900 text-zinc-200 border border-zinc-800'}">${esc(m.text)}</div></div>`).join('')
+                : '<div class="text-zinc-500 text-sm">Np. „wolne od 28 do 30 grudnia”, „włącz radio”, „zegar neon”. Wpisz „pomoc”, żeby zobaczyć więcej.</div>';
+            el.scrollTop = el.scrollHeight;
+        }
+        function openCmdModal() {
+            document.getElementById('cmd-chips').innerHTML = CMD_EXAMPLES.map(c => `<button onclick="document.getElementById('cmd-input').value='${c}';submitCmd()" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-zinc-900 border border-zinc-800 text-zinc-300">${c}</button>`).join('');
+            renderCmdLog();
+            const m = document.getElementById('cmd-modal');
+            m.classList.remove('hidden'); m.classList.add('flex');
+            setTimeout(() => document.getElementById('cmd-input').focus(), 50);
+        }
+        function closeCmdModal() { const m = document.getElementById('cmd-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
+        function submitCmd() {
+            const inp = document.getElementById('cmd-input');
+            const text = inp.value.trim();
+            if (!text) return;
+            inp.value = '';
+            cmdLog.push({ me: true, text });
+            let reply;
+            try { reply = runCommand(text); } catch (e) { reply = 'Błąd polecenia: ' + e.message; }
+            cmdLog.push({ me: false, text: reply });
+            if (cmdLog.length > 40) cmdLog = cmdLog.slice(-40);
+            renderCmdLog();
         }
 
         /* === AI LAUNCHER (Gemini, ChatGPT, Muse, ...) === */
@@ -2516,7 +2947,7 @@
             document.body.classList.add('controls-visible');
             clearTimeout(hideDockTimer);
             hideDockTimer = setTimeout(() => {
-                if (document.getElementById('config-modal').classList.contains('hidden') && document.getElementById('places-modal').classList.contains('hidden') && document.getElementById('day-modal').classList.contains('hidden')) {
+                if (document.getElementById('config-modal').classList.contains('hidden') && document.getElementById('places-modal').classList.contains('hidden') && document.getElementById('day-modal').classList.contains('hidden') && document.getElementById('cmd-modal').classList.contains('hidden')) {
                     document.getElementById('controls-dock').classList.add('dock-faded');
                     document.body.classList.remove('controls-visible');
                 }
