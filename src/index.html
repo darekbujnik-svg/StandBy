@@ -993,7 +993,6 @@
                         </div>
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-[10px] text-theme-secondary">Wideo gra w natywnym panelu. Logowanie Google w WebView bywa blokowane.</span>
-                            <a href="https://www.youtube.com/" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-red-600 text-white whitespace-nowrap">Otwórz YouTube ↗</a>
                         </div>
                     </div>`;
                     }
@@ -1121,7 +1120,6 @@
                             ${panelHTML('jexi', 'https://muse.ai/', 'Jexi')}
                         </div>
                         <div class="flex gap-2">
-                            <a href="https://muse.ai/" target="_blank" rel="noopener" class="flex-1 py-1.5 rounded-xl text-xs font-bold text-center bg-zinc-800 text-zinc-100 border border-zinc-700">Otwórz Jexi</a>
                             <button onclick="reloadPanel('jexi')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400 border border-zinc-800">↻</button>
                         </div>
                         <div class="text-[10px] text-center text-theme-secondary">Panel natywny w aplikacji, bez ramki.</div>
@@ -1134,7 +1132,6 @@
                     <div class="w-full h-full flex flex-col justify-between p-1 gap-2">
                         <div class="flex items-center justify-between">
                             <span class="text-theme-accent font-bold text-xs uppercase tracking-wider">🧩 Aplikacja / strona</span>
-                            <a href="${esc(appUrl)}" target="_blank" rel="noopener" class="text-[11px] font-bold text-zinc-300 border border-zinc-700 rounded-full px-2.5 py-1">Otwórz ↗</a>
                         </div>
                         <div class="flex gap-1 overflow-x-auto no-scrollbar">
                             ${presets.map(p => `<button onclick="setAppUrl('${p[1]}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${appUrl === p[1] ? 'bg-theme-accent text-black' : 'bg-zinc-900 text-zinc-400 border border-zinc-800'}">${p[0]}</button>`).join('')}
@@ -2322,10 +2319,11 @@
         }
         function fpStep(d) { if (fp.files.length) fpPlay((fp.idx + d + fp.files.length) % fp.files.length); }
         function fpSeek(v) { if (fpEl.duration) fpEl.currentTime = fpEl.duration * v / 1000; }
-        function openExternal(url) { window.location.href = url; }
-        function openSearch(kind) {
-            const q = encodeURIComponent((document.getElementById('md-q') || {}).value || '');
-            openExternal({ sp: 'https://open.spotify.com/search/', ytm: 'https://music.youtube.com/search?q=' }[kind] + q);
+        let spUrl = 'https://open.spotify.com/';
+        function spSearch() {
+            const q = ((document.getElementById('md-q') || {}).value || '').trim();
+            spUrl = q ? 'https://open.spotify.com/search/' + encodeURIComponent(q) : 'https://open.spotify.com/';
+            renderGrid();
         }
         function positionMedia() {
             if (!window.__fpReady) return;
@@ -2362,14 +2360,14 @@
         }
         function getSpotifyHTML(tabs) {
             return `
-            <div class="w-full h-full flex flex-col p-1 gap-2 min-h-0">
+            <div class="w-full h-full flex flex-col p-1 gap-1.5 min-h-0">
                 ${tabs}
-                <div class="flex-1 min-h-0 flex flex-col justify-center gap-2">
-                    <input id="md-q" type="text" placeholder="Szukaj w Spotify…" class="w-full bg-black border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-zinc-500" onkeydown="if(event.key==='Enter')openSearch('sp')">
-                    <button onclick="openSearch('sp')" class="w-full py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm">🎵 Szukaj w Spotify</button>
-                    <button onclick="openExternal('https://open.spotify.com/')" class="w-full py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-theme-primary font-bold text-xs">Otwórz Spotify</button>
-                    <div class="text-[10px] text-theme-secondary text-center">Otworzy się aplikacja Spotify (jeśli jest zainstalowana) lub przeglądarka.</div>
+                <div class="flex gap-1.5 shrink-0">
+                    <input id="md-q" type="text" placeholder="Szukaj w Spotify…" class="flex-1 min-w-0 bg-black border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-white outline-none focus:border-zinc-500" onkeydown="if(event.key==='Enter')spSearch()">
+                    <button onclick="spSearch()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">Szukaj</button>
+                    <button onclick="reloadPanel('sp')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400 border border-zinc-800">↻</button>
                 </div>
+                <div class="relative flex-1 min-h-0 bg-black rounded-xl overflow-hidden border border-zinc-800">${panelHTML('sp', spUrl, 'Spotify')}</div>
             </div>`;
         }
         window.__fpReady = true;
@@ -2604,7 +2602,7 @@
                 return `Włączam radio: ${(radioStations[radioIdx] || DEFAULT_RADIO).name}.`;
             }
             if (/youtube|yt music/.test(t) && /(otworz|wlacz|odpal|uruchom|pokaz)/.test(t)) { state.mediaApp = 'YouTube'; saveState(); if (!state.activeWidgets.includes('media')) setWidgetActive('media', true); else renderGrid(); return 'Panel Media → YouTube.'; }
-            if (/spotify/.test(t) && /(otworz|wlacz|odpal|uruchom|pokaz)/.test(t)) { openExternal('https://open.spotify.com/'); return 'Otwieram Spotify…'; }
+            if (/spotify/.test(t) && /(otworz|wlacz|odpal|uruchom|pokaz)/.test(t)) { state.mediaApp = 'Spotify'; saveState(); if (!state.activeWidgets.includes('media')) setWidgetActive('media', true); else renderGrid(); return 'Panel Media → Spotify.'; }
 
             // ---- weather place
             if ((nm = t.match(/(?:pogoda w|pogoda dla|miejsce|przelacz na|przelacz miejsce)\s+([a-z\s-]+)/))) {
@@ -2689,6 +2687,7 @@
             { name: 'Perplexity', icon: '🔎', url: 'https://www.perplexity.ai/', note: 'Wyszukiwarka AI ze źródłami' },
             { name: 'Copilot', icon: '🪟', url: 'https://copilot.microsoft.com/', note: 'Asystent Microsoft' }
         ];
+        let aiOpen = -1;
         function openAi(i) {
             const a = AI_APPS[i];
             if (!a) return;
@@ -2696,9 +2695,23 @@
             if (q && q.trim() && navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(q.trim()).then(() => showToast('Skopiowano polecenie – wklej je w ' + a.name), () => {});
             }
-            window.location.href = a.url;
+            aiOpen = i;
+            renderGrid();
         }
+        function closeAi() { aiOpen = -1; renderGrid(); }
         function getAiHTML() {
+            if (aiOpen >= 0 && AI_APPS[aiOpen]) {
+                const a = AI_APPS[aiOpen];
+                return `
+                <div class="w-full h-full flex flex-col p-1 gap-1.5 min-h-0">
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button onclick="closeAi()" class="px-3 py-1 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-200 border border-zinc-700">← Asystenci</button>
+                        <span class="flex-1 min-w-0 truncate font-bold text-theme-primary text-xs">${a.icon} ${esc(a.name)}</span>
+                        <button onclick="reloadPanel('ai')" class="px-3 py-1 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400 border border-zinc-800">↻</button>
+                    </div>
+                    <div class="relative flex-1 min-h-0 bg-black rounded-xl overflow-hidden border border-zinc-800">${panelHTML('ai', a.url, a.name)}</div>
+                </div>`;
+            }
             const tiles = AI_APPS.map((a, i) => `
                 <button onclick="openAi(${i})" class="text-left rounded-xl bg-zinc-900/70 border border-zinc-800 px-2.5 py-2 active:scale-95 transition flex items-center gap-2 min-w-0">
                     <span class="text-2xl leading-none shrink-0">${a.icon}</span>
