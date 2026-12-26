@@ -1975,8 +1975,6 @@
         }
 
         /* === MEDIA & COMM === */
-        function setMediaApp(app) { state.mediaApp = app; saveState(); renderGrid(); if (app === 'Radio') loadRadioStations(false); }
-        function toggleMediaPlay() { state.mediaPlaying = !state.mediaPlaying; renderGrid(); }
         function setCommTab(tab) { state.commTab = tab; renderGrid(); }
         /* Natywny panel WebView (Android): strona jako top-level, bez iframe.
            W przeglądarce fallback do iframe. */
@@ -2015,128 +2013,6 @@
             localStorage.setItem('sb_app_url', url);
             renderGrid();
             syncNativePanels();
-        }
-
-        /* === RADIO (katalog Radio Browser, jak w Muzyce Jexi) === */
-        const RADIO_GENRES = [['Ulubione', 'fav'], ['Wszystkie', ''], ['Rock', 'rock'], ['Metal', 'metal'], ['Pop', 'pop'], ['Jazz', 'jazz'], ['Blues', 'blues'], ['Klasyczna', 'classical'], ['Elektroniczna', 'electronic'], ['Dance', 'dance'], ['Folk / Celtic', 'folk'], ['Lata 80.', '80s'], ['Lata 90.', '90s'], ['Hiszpańska', 'spanish'], ['Polska', 'polish'], ['Wiadomości', 'news']];
-        const RADIO_MIRRORS = ['https://de1.api.radio-browser.info', 'https://de2.api.radio-browser.info', 'https://nl1.api.radio-browser.info', 'https://at1.api.radio-browser.info'];
-        let radioGenre = localStorage.getItem('sb_radio_genre') || 'rock';
-        const OLD_RADIO_URL = 'https://rockfm-cope.flumotion.com/playlist.m3u8';
-        // MP3 96 kbps (bezpośredni strumień; HLS .m3u8 grał tylko reklamę). Dalsze adresy to zapasowe.
-        const DEFAULT_RADIO = { name: 'Rock FM España', url: 'https://rockfm-cope-rrcast.flumotion.com/cope/rockfm-low.mp3', sub: 'Spain · rock',
-            alts: ['http://flucast31-h-cloud.flumotion.com/cope/rockfm-low.mp3', 'https://rockfm.cope.stream.flumotion.com/cope/rockfm/playlist.m3u8'] };
-        let radioStations = [DEFAULT_RADIO];
-        let radioIdx = 0;
-        let radioPlaying = false;
-        let radioStatus = '';
-        let radioFavs = [];
-        try { radioFavs = JSON.parse(localStorage.getItem('sb_radio_favs')) || []; } catch (e) { radioFavs = []; }
-        if (localStorage.getItem('sb_radio_default_v') !== '2') {
-            localStorage.setItem('sb_radio_default_v', '2');
-            radioFavs = radioFavs.filter(f => f.url !== OLD_RADIO_URL && f.url !== DEFAULT_RADIO.url);
-            radioFavs.unshift(DEFAULT_RADIO);
-            localStorage.setItem('sb_radio_favs', JSON.stringify(radioFavs));
-        }
-        const radioAudio = new Audio();
-        radioAudio.preload = 'none';
-        radioAudio.volume = Number(localStorage.getItem('sb_radio_volume') || 80) / 100;
-        radioAudio.addEventListener('playing', () => { radioPlaying = true; radioStatus = 'Gra'; renderGrid(); setTimeout(() => { if (radioPlaying) radioRetries = 0; }, 8000); });
-        radioAudio.addEventListener('pause', () => { radioPlaying = false; renderGrid(); });
-        let radioTry = 0, radioRetries = 0;
-        function radioUrls(st) { return [st.url].concat(st.alts || []); }
-        function radioFailover(why) {
-            const st = radioStations[radioIdx];
-            if (!st) return;
-            const urls = radioUrls(st);
-            if (radioTry + 1 < urls.length) {
-                radioTry++; radioStatus = 'Próbuję zapasowy adres (' + (radioTry + 1) + '/' + urls.length + ')…'; renderGrid();
-                radioAudio.src = urls[radioTry]; radioAudio.play().catch(() => {});
-            } else if (radioRetries < 2) {
-                radioRetries++; radioTry = 0; radioStatus = 'Łączę ponownie…'; renderGrid();
-                radioAudio.src = urls[0]; radioAudio.play().catch(() => {});
-            } else { radioPlaying = false; radioStatus = 'Stacja nie odpowiada, spróbuj innej'; renderGrid(); }
-        }
-        radioAudio.addEventListener('error', () => { if (radioAudio.src) radioFailover('error'); });
-        // transmisja na żywo nie powinna się kończyć (po reklamie strumień bywa zamykany) → połącz ponownie
-        radioAudio.addEventListener('ended', () => { radioFailover('ended'); });
-
-        async function loadRadioStations(force) {
-            if (radioGenre === 'fav') {
-                radioStations = radioFavs.slice();
-                radioStatus = radioStations.length ? '' : 'Brak ulubionych, dodaj gwiazdką ★';
-                renderGrid();
-                return;
-            }
-            if (radioStations.length && !force) return;
-            radioStatus = 'Ładuję stacje…';
-            renderGrid();
-            const path = radioGenre
-                ? '/json/stations/search?tag=' + encodeURIComponent(radioGenre) + '&order=clickcount&reverse=true&hidebroken=true&limit=60'
-                : '/json/stations/topvote/60?hidebroken=true';
-            for (const base of RADIO_MIRRORS) {
-                try {
-                    const resp = await fetch(base + path);
-                    if (!resp.ok) continue;
-                    const arr = await resp.json();
-                    const list = arr.map(s => ({
-                        name: String(s.name || '').trim(),
-                        url: s.url_resolved || s.url || '',
-                        sub: [s.country, String(s.tags || '').split(',').slice(0, 3).join(', ')].filter(Boolean).join(' · ')
-                    })).filter(s => s.name && s.url);
-                    const https = list.filter(s => s.url.startsWith('https://'));
-                    radioStations = (https.length >= 5 ? https : list).slice(0, 50);
-                    if (radioGenre === 'rock' && !radioStations.some(x => x.url === DEFAULT_RADIO.url)) radioStations.unshift(DEFAULT_RADIO);
-                    if (radioStations.length) { radioStatus = ''; renderGrid(); return; }
-                } catch (e) { /* następne lustro */ }
-            }
-            radioStatus = 'Nie udało się pobrać stacji';
-            renderGrid();
-        }
-        function setRadioGenre(genre) {
-            radioGenre = genre;
-            localStorage.setItem('sb_radio_genre', genre);
-            radioStations = [];
-            radioIdx = -1;
-            loadRadioStations(true);
-        }
-        function playRadioStation(idx) {
-            const st = radioStations[idx];
-            if (!st) return;
-            radioIdx = idx;
-            radioStatus = 'Łączę…';
-            radioTry = 0; radioRetries = 0;
-            radioAudio.src = st.url;
-            radioAudio.play().catch(() => { radioStatus = 'Nie udało się odtworzyć stacji'; renderGrid(); });
-            renderGrid();
-        }
-        function toggleRadio() {
-            if (!radioStations.length) { loadRadioStations(true); return; }
-            if (radioPlaying) { radioAudio.pause(); return; }
-            if (radioIdx >= 0 && radioAudio.src) { radioAudio.play().catch(() => {}); return; }
-            playRadioStation(0);
-        }
-        function radioStep(dir) {
-            if (!radioStations.length) return;
-            const next = ((radioIdx < 0 ? 0 : radioIdx + dir) + radioStations.length) % radioStations.length;
-            playRadioStation(next);
-        }
-        function setRadioVolume(v) {
-            radioAudio.volume = Number(v) / 100;
-            localStorage.setItem('sb_radio_volume', String(v));
-        }
-        function playFavRadio(i) {
-            radioGenre = 'fav';
-            localStorage.setItem('sb_radio_genre', 'fav');
-            radioStations = radioFavs.slice();
-            playRadioStation(i);
-        }
-        function toggleRadioFav() {
-            const st = radioStations[radioIdx];
-            if (!st) return;
-            const i = radioFavs.findIndex(f => f.url === st.url);
-            if (i >= 0) radioFavs.splice(i, 1); else radioFavs.push(st);
-            localStorage.setItem('sb_radio_favs', JSON.stringify(radioFavs));
-            renderGrid();
         }
 
         /* === CAMERA & MOTION ALARM === */
@@ -2268,62 +2144,168 @@
         fetch('version.json?' + Date.now()).then(r => r.json()).then(v => { upd.local = v; renderUpdateUI(); }).catch(() => { upd.local = { sha: '', time: '' }; renderUpdateUI(); });
         setTimeout(() => { if (navigator.onLine) checkUpdate(false); }, 4000);
 
-        /* === ODTWARZACZ PLIKÓW Z URZĄDZENIA (audio/wideo) === */
-        const fpEl = document.createElement('video');
-        fpEl.setAttribute('playsinline', ''); fpEl.preload = 'none';
-        fpEl.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000;display:block';
-        fpEl.volume = radioAudio.volume;
-        let fp = { files: [], idx: -1, playing: false, status: '', video: false };
-        function fpUI() {
-            const tg = document.getElementById('fp-toggle'), st = document.getElementById('fp-status');
-            if (tg) tg.textContent = fp.playing ? '❚❚' : '▶';
-            if (st) st.textContent = fp.status;
+        /* ====================================================================
+           MEDIA v2 – jeden silnik odtwarzania (radio + pliki), YouTube w panelu,
+           Spotify/YouTube przez zainstalowane aplikacje.
+           ==================================================================== */
+        const MD_APPS = [['Radio', '📻', 'Radio'], ['Pliki', '📁', 'Pliki'], ['YouTube', '▶', 'YouTube'], ['Spotify', '🎧', 'Spotify']];
+        const MD_MIRRORS = ['https://de1.api.radio-browser.info', 'https://de2.api.radio-browser.info', 'https://nl1.api.radio-browser.info', 'https://at1.api.radio-browser.info'];
+        const STATION_DEFAULTS = [
+            { name: 'Rock FM', sub: 'Hiszpania · rock', urls: ['https://rockfm-cope-rrcast.flumotion.com/cope/rockfm-low.mp3', 'http://flucast31-h-cloud.flumotion.com/cope/rockfm-low.mp3', 'https://rockfm.cope.stream.flumotion.com/cope/rockfm/playlist.m3u8'] },
+            { name: 'Cadena COPE', sub: 'Hiszpania · informacje', urls: ['http://195.55.74.205/cope/net1-low.mp3'] },
+            { name: 'Cadena SER', sub: 'Hiszpania · informacje', urls: ['http://19993.live.streamtheworld.com/CADENASERAAC.aac'] },
+            { name: 'Onda Cero', sub: 'Hiszpania · informacje', urls: ['http://icecast-streaming.nice264.com/ondacero'] },
+            { name: 'RNE Radio Nacional', sub: 'Hiszpania · informacje', urls: ['http://rtve-mp3-tunein.flumotion.com/rtve/rtve-rne-tunein.mp3'] }
+        ];
+        function loadStations() {
+            try { const a = JSON.parse(localStorage.getItem('sb_stations2') || 'null'); if (Array.isArray(a) && a.length) return a; } catch (e) {}
+            return JSON.parse(JSON.stringify(STATION_DEFAULTS));
         }
-        fpEl.addEventListener('playing', () => { fp.playing = true; fp.status = 'Gra'; radioAudio.pause(); fpUI(); });
-        fpEl.addEventListener('pause', () => { fp.playing = false; fp.status = 'Pauza'; fpUI(); });
-        fpEl.addEventListener('waiting', () => { fp.status = 'Buforowanie…'; fpUI(); });
-        fpEl.addEventListener('error', () => { fp.playing = false; fp.status = 'Nie można odtworzyć tego pliku'; fpUI(); });
-        fpEl.addEventListener('ended', () => { if (fp.idx + 1 < fp.files.length) fpPlay(fp.idx + 1); });
-        fpEl.addEventListener('timeupdate', () => {
-            const sk = document.getElementById('fp-seek'), tt = document.getElementById('fp-time');
-            if (sk && fpEl.duration && document.activeElement !== sk) sk.value = Math.round(fpEl.currentTime / fpEl.duration * 1000);
-            if (tt) tt.textContent = fpFmt(fpEl.currentTime) + ' / ' + fpFmt(fpEl.duration);
+        function saveStations() { try { localStorage.setItem('sb_stations2', JSON.stringify(pl.stations)); localStorage.setItem('sb_st_idx', String(pl.idx)); } catch (e) {} }
+
+        // jeden element <video> gra i radio, i pliki audio/wideo (żyje poza siatką – przetrwa renderGrid)
+        const mEl = document.createElement('video');
+        mEl.setAttribute('playsinline', ''); mEl.preload = 'none';
+        mEl.style.cssText = 'width:100%;height:100%;object-fit:contain;background:#000;display:block';
+        const pl = {
+            src: 'radio', stations: loadStations(), idx: 0, tryN: 0, retries: 0,
+            files: [], fileIdx: -1, video: false, playing: false, status: '', title: '',
+            vol: Number(localStorage.getItem('sb_volume2') || 80), view: 'list', search: { q: '', state: 'idle', res: [] }
+        };
+        pl.idx = Math.min(Number(localStorage.getItem('sb_st_idx') || 0), pl.stations.length - 1);
+        mEl.volume = pl.vol / 100;
+        let ytUrl = 'https://www.youtube.com/';
+
+        function mdRefresh() {
+            const g = id => document.getElementById(id);
+            if (g('md-toggle')) g('md-toggle').textContent = pl.playing ? '❚❚' : '▶';
+            if (g('md-status')) g('md-status').textContent = pl.status || 'Gotowe';
+            if (g('md-title')) g('md-title').textContent = mdTitle();
+            if (g('md-eq')) g('md-eq').className = 'eq-bars' + (pl.playing ? ' eq-on' : '');
+            if (g('md-disc')) g('md-disc').className = 'w-16 h-16 sm:w-20 sm:h-20 rounded-full shrink-0 flex items-center justify-center shadow-xl' + (pl.playing ? ' disc-spin' : '');
+        }
+        function mdTitle() {
+            if (pl.src === 'file') return pl.fileIdx >= 0 && pl.files[pl.fileIdx] ? pl.files[pl.fileIdx].name : 'Brak pliku';
+            const st = pl.stations[pl.idx]; return st ? st.name : 'Radio';
+        }
+        function mdSession() {
+            if (!('mediaSession' in navigator)) return;
+            try {
+                navigator.mediaSession.metadata = new MediaMetadata({ title: mdTitle(), artist: 'StandBy' });
+                navigator.mediaSession.setActionHandler('play', function () { mdToggle(); });
+                navigator.mediaSession.setActionHandler('pause', function () { mEl.pause(); });
+                navigator.mediaSession.setActionHandler('nexttrack', function () { mdStep(1); });
+                navigator.mediaSession.setActionHandler('previoustrack', function () { mdStep(-1); });
+            } catch (e) {}
+        }
+        function mdGo() {
+            const pr = mEl.play();
+            if (pr && pr.catch) pr.catch(function (e) { if (e && e.name === 'NotAllowedError') { pl.status = 'Dotknij ▶'; mdRefresh(); } });
+        }
+        mEl.addEventListener('playing', () => { pl.playing = true; pl.status = pl.src === 'radio' ? 'Na żywo' : 'Gra'; mdRefresh(); setTimeout(() => { if (pl.playing) pl.retries = 0; }, 8000); });
+        mEl.addEventListener('pause', () => { if (pl.playing && !mEl.ended && !mEl.error) { pl.playing = false; pl.status = 'Pauza'; mdRefresh(); } });
+        mEl.addEventListener('waiting', () => { pl.status = 'Buforowanie…'; mdRefresh(); });
+        mEl.addEventListener('error', () => { if (mEl.getAttribute('src')) mdFail(); });
+        mEl.addEventListener('ended', () => { if (pl.src === 'radio') mdFail(); else if (pl.fileIdx + 1 < pl.files.length) filePlay(pl.fileIdx + 1); else { pl.playing = false; pl.status = 'Koniec'; mdRefresh(); } });
+        mEl.addEventListener('timeupdate', () => {
+            if (pl.src !== 'file') return;
+            const sk = document.getElementById('md-seek'), tt = document.getElementById('md-time');
+            if (sk && mEl.duration && document.activeElement !== sk) sk.value = Math.round(mEl.currentTime / mEl.duration * 1000);
+            if (tt) tt.textContent = mdFmt(mEl.currentTime) + ' / ' + mdFmt(mEl.duration);
         });
-        radioAudio.addEventListener('playing', () => { if (!fpEl.paused) fpEl.pause(); });
-        function fpFmt(sec) { if (!isFinite(sec)) return '0:00'; sec = Math.floor(sec); return Math.floor(sec / 60) + ':' + pad2(sec % 60); }
-        function fpPick(input) {
+        function mdFmt(sec) { if (!isFinite(sec)) return '0:00'; sec = Math.floor(sec); return Math.floor(sec / 60) + ':' + pad2(sec % 60); }
+        // radio na żywo nie powinno się kończyć (po reklamie serwer często zamyka strumień) → następny adres / ponowne połączenie
+        function mdFail() {
+            if (pl.src === 'radio') {
+                const st = pl.stations[pl.idx];
+                if (!st) return;
+                if (pl.tryN + 1 < st.urls.length) { radioPlay(pl.idx, pl.tryN + 1, true); return; }
+                if (pl.retries < 2) { pl.retries++; radioPlay(pl.idx, 0, true); return; }
+                pl.playing = false; pl.status = 'Stacja nie odpowiada – wybierz inną';
+            } else { pl.playing = false; pl.status = 'Nie można odtworzyć tego pliku'; }
+            mdRefresh();
+        }
+
+        // ---- radio
+        function radioPlay(i, n, keepRetries) {
+            const st = pl.stations[i];
+            if (!st) return;
+            pl.src = 'radio'; pl.idx = i; pl.tryN = n || 0; pl.video = false;
+            if (!keepRetries) pl.retries = 0;
+            pl.status = pl.tryN ? 'Zapasowy adres ' + (pl.tryN + 1) + '/' + st.urls.length + '…' : 'Łączę…';
+            mEl.src = st.urls[pl.tryN];
+            mdGo(); saveStations(); mdSession();
+            if (!keepRetries && !n) renderGrid(); else mdRefresh();
+        }
+        function stRemove(i) {
+            if (pl.stations.length <= 1) { showToast('Zostaw przynajmniej jedną stację'); return; }
+            pl.stations.splice(i, 1);
+            if (pl.idx >= pl.stations.length) pl.idx = 0; else if (i < pl.idx) pl.idx--;
+            saveStations(); renderGrid();
+        }
+        function stReset() { pl.stations = JSON.parse(JSON.stringify(STATION_DEFAULTS)); pl.idx = 0; saveStations(); renderGrid(); }
+        function stView(v) { pl.view = v; renderGrid(); if (v === 'search') setTimeout(() => { const e = document.getElementById('st-q'); if (e) e.focus(); }, 50); }
+        function stSearch() {
+            const q = ((document.getElementById('st-q') || {}).value || '').trim();
+            if (!q) return;
+            pl.search = { q, state: 'loading', res: [] }; renderGrid();
+            const path = '/json/stations/byname/' + encodeURIComponent(q) + '?hidebroken=true&order=clickcount&reverse=true&limit=25';
+            let i = 0;
+            const next = () => {
+                if (i >= MD_MIRRORS.length) { pl.search.state = 'error'; renderGrid(); return; }
+                fetch(MD_MIRRORS[i++] + path).then(r => { if (!r.ok) throw 0; return r.json(); }).then(arr => {
+                    pl.search.res = arr.map(x => ({ name: String(x.name || '').trim(), sub: [x.country, String(x.tags || '').split(',').slice(0, 2).join(', ')].filter(Boolean).join(' · '), urls: [x.url_resolved || x.url] }))
+                        .filter(x => x.name && x.urls[0]);
+                    pl.search.state = 'done'; renderGrid();
+                }).catch(next);
+            };
+            next();
+        }
+        function stAdd(i) {
+            const r = pl.search.res[i];
+            if (!r) return;
+            if (!pl.stations.some(x => x.urls[0] === r.urls[0])) pl.stations.push(r);
+            saveStations(); showToast('Dodano: ' + r.name); renderGrid();
+        }
+
+        // ---- pliki z urządzenia
+        function filePick(input) {
             const list = [].slice.call(input.files || []);
             if (!list.length) return;
-            const start = fp.files.length;
-            list.forEach(f => fp.files.push({ name: f.name.replace(/\.[^.]+$/, ''), url: URL.createObjectURL(f), video: (f.type || '').indexOf('video') === 0 }));
+            const start = pl.files.length;
+            list.forEach(f => pl.files.push({ name: f.name.replace(/\.[^.]+$/, ''), url: URL.createObjectURL(f), video: (f.type || '').indexOf('video') === 0 }));
             input.value = '';
-            fpPlay(start);
+            filePlay(start);
         }
-        function fpPlay(i) {
-            const f = fp.files[i];
+        function filePlay(i) {
+            const f = pl.files[i];
             if (!f) return;
-            fp.idx = i; fp.video = f.video; fp.status = 'Ładowanie…';
-            radioAudio.pause();
-            fpEl.src = f.url;
-            const pr = fpEl.play(); if (pr && pr.catch) pr.catch(() => { fp.status = 'Dotknij ▶, aby odtworzyć'; fpUI(); });
-            renderGrid();
+            pl.src = 'file'; pl.fileIdx = i; pl.video = f.video; pl.status = 'Ładuję…';
+            mEl.src = f.url; mdGo(); mdSession(); renderGrid();
         }
-        function fpToggle() {
-            if (fp.playing) { fpEl.pause(); return; }
-            if (fp.idx >= 0) { const pr = fpEl.play(); if (pr && pr.catch) pr.catch(() => {}); return; }
-            if (fp.files.length) fpPlay(0);
+        function fileSeek(v) { if (mEl.duration) mEl.currentTime = mEl.duration * v / 1000; }
+
+        // ---- sterowanie wspólne
+        function mdToggle() {
+            if (pl.playing) { mEl.pause(); return; }
+            if (mEl.getAttribute('src') && ((pl.src === 'radio' && pl.status !== 'Stacja nie odpowiada – wybierz inną') || pl.src === 'file')) { mdGo(); return; }
+            if (state.mediaApp === 'Pliki' && pl.files.length) filePlay(Math.max(0, pl.fileIdx));
+            else radioPlay(pl.idx);
         }
-        function fpStep(d) { if (fp.files.length) fpPlay((fp.idx + d + fp.files.length) % fp.files.length); }
-        function fpSeek(v) { if (fpEl.duration) fpEl.currentTime = fpEl.duration * v / 1000; }
-        let spUrl = 'https://open.spotify.com/';
-        let ytUrl = 'https://www.youtube.com/';
-        function webSearch(kind) {
+        function mdStep(d) {
+            if (state.mediaApp === 'Pliki' && pl.files.length) filePlay((pl.fileIdx + d + pl.files.length) % pl.files.length);
+            else radioPlay((pl.idx + d + pl.stations.length) % pl.stations.length);
+        }
+        function mdStop() { mEl.pause(); }
+        function setVol(v) { pl.vol = Math.max(0, Math.min(100, Number(v))); mEl.volume = pl.vol / 100; try { localStorage.setItem('sb_volume2', String(pl.vol)); } catch (e) {} }
+        function setMediaApp(app) { state.mediaApp = app; saveState(); renderGrid(); }
+
+        // ---- YouTube / Spotify
+        function webSearch() {
             const q = ((document.getElementById('md-q') || {}).value || '').trim();
-            if (kind === 'sp') spUrl = q ? 'https://open.spotify.com/search/' + encodeURIComponent(q) : 'https://open.spotify.com/';
-            else ytUrl = q ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) : 'https://www.youtube.com/';
+            ytUrl = q ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) : 'https://www.youtube.com/';
             renderGrid();
         }
-        // Instalowane aplikacje: Android rozwiąże odnośnik do apki YouTube / Spotify (jeśli jest zainstalowana).
         function openInApp(kind) {
             const q = ((document.getElementById('md-q') || {}).value || '').trim();
             if (window.StandByNative && StandByNative.openApp) {
@@ -2331,12 +2313,15 @@
                 else StandByNative.openApp('com.google.android.youtube', q ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) : '');
             } else showToast('Otwieranie aplikacji działa tylko w zainstalowanym APK.');
         }
+
+        // ---- wideo z pliku wisi nad slotem w panelu
         function positionMedia() {
             if (!window.__fpReady) return;
             const holder = document.getElementById('md-holder');
-            if (!holder.contains(fpEl)) holder.appendChild(fpEl);
-            const slot = document.getElementById('fp-video-slot');
-            if (slot && fp.video && fp.idx >= 0) {
+            if (!holder) return;
+            if (!holder.contains(mEl)) holder.appendChild(mEl);
+            const slot = document.getElementById('md-video-slot');
+            if (slot && pl.src === 'file' && pl.video) {
                 const r = slot.getBoundingClientRect();
                 holder.style.left = r.left + 'px'; holder.style.top = r.top + 'px';
                 holder.style.width = r.width + 'px'; holder.style.height = r.height + 'px';
@@ -2344,98 +2329,78 @@
             } else holder.style.display = 'none';
         }
         window.addEventListener('resize', () => setTimeout(positionMedia, 200));
-        function setVol(v) { setRadioVolume(v); fpEl.volume = Number(v) / 100; }
-        function mdTabs() {
-            const items = [['Radio', '📻', 'Radio'], ['Pliki', '📁', 'Pliki'], ['YouTube', '▶', 'YouTube'], ['Spotify', '🎧', 'Spotify']];
-            return `<div class="flex gap-1 shrink-0 p-1 rounded-2xl bg-zinc-900/80 border border-zinc-800">${items.map(i => `
-                <button onclick="setMediaApp('${i[0]}')" class="flex-1 min-w-0 py-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition ${state.mediaApp === i[0] ? 'bg-theme-accent text-black shadow' : 'text-zinc-400'}"><span>${i[1]}</span><span class="truncate">${i[2]}</span></button>`).join('')}</div>`;
-        }
+
+        // ---- widok
         const MD_CARD = 'background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(14,165,233,.10));border:1px solid rgba(255,255,255,.08)';
-        function eqBars(on) { return `<div class="eq-bars ${on ? 'eq-on' : ''}">${'<span></span>'.repeat(18)}</div>`; }
-        function disc(icon, on) {
-            return `<div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full shrink-0 flex items-center justify-center shadow-xl ${on ? 'disc-spin' : ''}" style="background:conic-gradient(from 0deg,#0ea5e9,var(--accent-color),#a78bfa,#0ea5e9);padding:3px"><div class="w-full h-full rounded-full bg-zinc-950 flex items-center justify-center text-2xl sm:text-3xl">${icon}</div></div>`;
+        const mdBtn = (onclick, label) => `<button onclick="${onclick}" class="w-11 h-11 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-200 text-base flex items-center justify-center active:scale-90 transition shadow-lg shrink-0">${label}</button>`;
+        function mdTabsHTML() {
+            return `<div class="flex gap-1 shrink-0 p-1 rounded-2xl bg-zinc-900/80 border border-zinc-800">${MD_APPS.map(a => `
+                <button onclick="setMediaApp('${a[0]}')" class="flex-1 min-w-0 py-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition ${state.mediaApp === a[0] ? 'bg-theme-accent text-black shadow' : 'text-zinc-400'}"><span>${a[1]}</span><span class="truncate">${a[2]}</span></button>`).join('')}</div>`;
         }
-        function bigPlay(onclick, playing) {
-            return `<button onclick="${onclick}" class="w-16 h-16 rounded-full text-black font-extrabold text-2xl flex items-center justify-center active:scale-95 transition shadow-2xl ring-4 ring-white/10 shrink-0" style="background:linear-gradient(145deg,var(--accent-color),#0ea5e9)">${playing ? '❚❚' : '▶'}</button>`;
+        function mdNowCard(icon, sub) {
+            return `<div class="flex rounded-2xl p-3 gap-3 items-center shrink-0" style="${MD_CARD}">
+                <div id="md-disc" class="w-16 h-16 sm:w-20 sm:h-20 rounded-full shrink-0 flex items-center justify-center shadow-xl ${pl.playing ? 'disc-spin' : ''}" style="background:conic-gradient(from 0deg,#0ea5e9,var(--accent-color),#a78bfa,#0ea5e9);padding:3px"><div class="w-full h-full rounded-full bg-zinc-950 flex items-center justify-center text-2xl sm:text-3xl">${icon}</div></div>
+                <div class="min-w-0 flex-1">
+                    <div id="md-title" class="font-extrabold text-theme-primary truncate text-base sm:text-lg leading-tight">${esc(mdTitle())}</div>
+                    <div id="md-status" class="text-theme-secondary text-xs truncate mb-1.5">${esc(pl.status || sub)}</div>
+                    <div id="md-eq" class="eq-bars ${pl.playing ? 'eq-on' : ''}">${'<span></span>'.repeat(18)}</div>
+                </div></div>`;
         }
-        const roundBtn = (onclick, label) => `<button onclick="${onclick}" class="w-11 h-11 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-200 text-base flex items-center justify-center active:scale-90 transition shadow-lg shrink-0">${label}</button>`;
+        function mdControls(step) {
+            return `<div class="flex items-center justify-center gap-4 shrink-0">${mdBtn(step + '(-1)', '⏮')}
+                <button onclick="mdToggle()" class="w-16 h-16 rounded-full text-black font-extrabold text-2xl flex items-center justify-center active:scale-95 transition shadow-2xl ring-4 ring-white/10 shrink-0" style="background:linear-gradient(145deg,var(--accent-color),#0ea5e9)"><span id="md-toggle">${pl.playing ? '❚❚' : '▶'}</span></button>
+                ${mdBtn(step + '(1)', '⏭')}</div>`;
+        }
+        const mdVolume = () => `<div class="flex items-center gap-2 text-sm text-theme-secondary shrink-0">🔈<input type="range" min="0" max="100" value="${pl.vol}" oninput="setVol(this.value)" class="flex-1">🔊</div>`;
 
         function getRadioHTML() {
-            const st = radioStations[radioIdx] || (radioPlaying ? DEFAULT_RADIO : null);
-            const fav = st && radioFavs.some(f => f.url === st.url);
-            const vol = Math.round(radioAudio.volume * 100);
-            const favs = radioFavs.map((f, i) => `<button onclick="playFavRadio(${i})" class="px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 ${st && st.url === f.url ? 'bg-yellow-400 text-black' : 'bg-zinc-900 text-yellow-300 border border-yellow-900/60'}">★ ${esc(f.name)}</button>`).join('');
-            const list = radioStations.length ? radioStations.map((x, i) => `<button onclick="playRadioStation(${i})" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 ${i === radioIdx ? 'bg-theme-accent text-black' : 'bg-zinc-900/70 text-zinc-200 border border-zinc-800'}"><span class="truncate flex-1">${esc(x.name)}</span><span class="text-[10px] font-normal opacity-70 truncate max-w-[40%]">${esc(x.sub || '')}</span></button>`).join('')
-                : `<div class="text-theme-secondary text-xs text-center py-3">${esc(radioStatus || 'Wybierz gatunek')}</div>`;
-            return `
-            <div class="flex rounded-2xl p-3 gap-3 items-center shrink-0" style="${MD_CARD}">
-                ${disc('📻', radioPlaying)}
-                <div class="min-w-0 flex-1">
-                    <div class="font-extrabold text-theme-primary truncate text-base sm:text-lg leading-tight">${st ? esc(st.name) : 'Radio internetowe'}</div>
-                    <div class="text-theme-secondary text-xs truncate mb-1.5">${esc(radioStatus || (st ? st.sub : 'Wybierz stację'))}</div>
-                    ${eqBars(radioPlaying)}
-                </div>
-                <button onclick="toggleRadioFav()" class="text-2xl self-start ${fav ? 'text-yellow-400' : 'text-zinc-500'}" title="Ulubiona stacja">${fav ? '★' : '☆'}</button>
-            </div>
-            <div class="flex items-center justify-center gap-4 shrink-0">
-                ${roundBtn('radioStep(-1)', '⏮')}${bigPlay('toggleRadio()', radioPlaying)}${roundBtn('radioStep(1)', '⏭')}
-            </div>
-            <div class="flex items-center gap-2 text-sm text-theme-secondary shrink-0">🔈<input type="range" min="0" max="100" value="${vol}" oninput="setVol(this.value)" class="flex-1">🔊</div>
-            ${radioFavs.length ? `<div class="flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">${favs}</div>` : ''}
-            <div class="flex gap-1.5 shrink-0">
-                <select onchange="setRadioGenre(this.value)" class="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-xl px-2 py-1.5 text-xs font-bold text-zinc-100">
-                    ${RADIO_GENRES.map(g => `<option value="${g[1]}" ${radioGenre === g[1] ? 'selected' : ''}>${g[0]}</option>`).join('')}
-                </select>
-                <button onclick="loadRadioStations(true)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-300 border border-zinc-800" title="Odśwież listę">↻</button>
-            </div>
-            <div class="flex-1 min-h-[60px] overflow-y-auto no-scrollbar space-y-1">${list}</div>`;
-        }
-        function getFilesBody() {
-            const f = fp.idx >= 0 ? fp.files[fp.idx] : null;
-            const showVid = fp.video && fp.idx >= 0;
-            const list = fp.files.map((x, i) => `<button onclick="fpPlay(${i})" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold truncate ${i === fp.idx ? 'bg-theme-accent text-black' : 'bg-zinc-900/70 text-zinc-200 border border-zinc-800'}">${x.video ? '🎬' : '🎵'} ${esc(x.name)}</button>`).join('');
-            return `
-            <div class="flex rounded-2xl p-3 gap-3 items-center shrink-0" style="${MD_CARD}">
-                ${disc(f && f.video ? '🎬' : '🎵', fp.playing)}
-                <div class="min-w-0 flex-1">
-                    <div class="font-extrabold text-theme-primary truncate text-base sm:text-lg leading-tight">${esc(f ? f.name : 'Brak pliku')}</div>
-                    <div id="fp-status" class="text-theme-secondary text-xs truncate mb-1.5">${esc(fp.status || 'Muzyka i filmy z pamięci urządzenia')}</div>
-                    ${eqBars(fp.playing)}
-                </div>
-            </div>
-            <div class="flex items-center gap-2 text-[10px] text-theme-secondary shrink-0"><input id="fp-seek" type="range" min="0" max="1000" value="0" oninput="fpSeek(this.value)" class="flex-1"><span id="fp-time" class="mono-digits">0:00 / 0:00</span></div>
-            <div class="flex items-center justify-center gap-4 shrink-0">
-                ${roundBtn('fpStep(-1)', '⏮')}<button id="fp-toggle-wrap" onclick="fpToggle()" class="w-16 h-16 rounded-full text-black font-extrabold text-2xl flex items-center justify-center active:scale-95 transition shadow-2xl ring-4 ring-white/10 shrink-0" style="background:linear-gradient(145deg,var(--accent-color),#0ea5e9)"><span id="fp-toggle">${fp.playing ? '❚❚' : '▶'}</span></button>${roundBtn('fpStep(1)', '⏭')}
-            </div>
-            <label class="shrink-0 text-center px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-bold text-theme-primary cursor-pointer">📁 Wybierz pliki z urządzenia<input type="file" accept="audio/*,video/*" multiple class="hidden" onchange="fpPick(this)"></label>
-            <div id="fp-video-slot" class="${showVid ? 'flex-1' : 'hidden'} min-h-[90px] rounded-xl bg-black"></div>
-            <div class="${showVid ? 'hidden' : 'flex-1'} min-h-[40px] overflow-y-auto no-scrollbar space-y-1">${list || '<div class="text-theme-secondary text-xs text-center py-3">Brak plików — wybierz muzykę lub film</div>'}</div>`;
-        }
-        function getWebBody(kind) {
-            const sp = kind === 'sp';
-            if (sp) {
-                return `
-                <div class="flex-1 min-h-0 flex flex-col justify-center gap-3 rounded-2xl p-4" style="${MD_CARD}">
-                    <div class="text-center text-4xl">🎧</div>
-                    <div class="text-center font-extrabold text-theme-primary">Spotify</div>
-                    <input id="md-q" type="text" placeholder="Szukaj w Spotify…" class="w-full bg-black border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-zinc-500" onkeydown="if(event.key==='Enter')openInApp('sp')">
-                    <button onclick="openInApp('sp')" class="py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-sm active:scale-95 transition">▶ Otwórz w aplikacji Spotify</button>
-                    <div class="text-[11px] text-center text-theme-secondary">Spotify nie pozwala na odtwarzanie w osadzonym oknie, więc uruchamiam zainstalowaną aplikację (z wyszukiwaniem, jeśli wpiszesz frazę).</div>
-                </div>`;
+            let lower;
+            if (pl.view === 'search') {
+                const sr = pl.search;
+                const res = sr.state === 'loading' ? '<div class="text-theme-secondary text-xs text-center py-4">Szukam…</div>'
+                    : sr.state === 'error' ? '<div class="text-red-400 text-xs text-center py-4">Nie udało się połączyć z katalogiem stacji.</div>'
+                    : sr.state === 'done' && !sr.res.length ? '<div class="text-theme-secondary text-xs text-center py-4">Nic nie znaleziono.</div>'
+                    : sr.res.map((x, i) => `<div class="flex items-center gap-1.5"><div class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-zinc-900/70 border border-zinc-800"><div class="text-xs font-bold text-zinc-100 truncate">${esc(x.name)}</div><div class="text-[10px] text-zinc-500 truncate">${esc(x.sub)}</div></div><button onclick="stAdd(${i})" class="w-9 h-9 rounded-xl bg-theme-accent text-black font-extrabold shrink-0">+</button></div>`).join('');
+                lower = `<div class="flex gap-1.5 shrink-0"><button onclick="stView('list')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-200 border border-zinc-700">←</button>
+                    <input id="st-q" type="text" value="${esc(sr.q)}" placeholder="Nazwa stacji…" class="flex-1 min-w-0 bg-black border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-white outline-none focus:border-zinc-500" onkeydown="if(event.key==='Enter')stSearch()">
+                    <button onclick="stSearch()" class="px-3 py-1.5 rounded-xl bg-theme-accent text-black font-bold text-xs">Szukaj</button></div>
+                    <div class="flex-1 min-h-[60px] overflow-y-auto no-scrollbar space-y-1">${res}</div>`;
+            } else {
+                const list = pl.stations.map((x, i) => `<div class="flex items-center gap-1.5"><button onclick="radioPlay(${i})" class="flex-1 min-w-0 text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 ${i === pl.idx && pl.src === 'radio' ? 'bg-theme-accent text-black' : 'bg-zinc-900/70 text-zinc-200 border border-zinc-800'}"><span class="truncate flex-1">${esc(x.name)}</span><span class="text-[10px] font-normal opacity-70 truncate max-w-[45%]">${esc(x.sub || '')}</span></button><button onclick="stRemove(${i})" class="w-8 h-8 rounded-lg text-zinc-500 hover:text-red-400 text-xs shrink-0" title="Usuń z listy">✕</button></div>`).join('');
+                lower = `<div class="flex gap-1.5 shrink-0"><button onclick="stView('search')" class="flex-1 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-200 border border-zinc-700">🔍 Znajdź i dodaj stację</button><button onclick="stReset()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400 border border-zinc-800" title="Przywróć domyślne">↺</button></div>
+                    <div class="flex-1 min-h-[60px] overflow-y-auto no-scrollbar space-y-1">${list}</div>`;
             }
-            return `
-            <div class="flex gap-1.5 shrink-0">
-                <input id="md-q" type="text" placeholder="Szukaj w YouTube…" class="flex-1 min-w-0 bg-black border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-white outline-none focus:border-zinc-500" onkeydown="if(event.key==='Enter')webSearch('yt')">
-                <button onclick="webSearch('yt')" class="px-3 py-1.5 rounded-xl text-white font-bold text-xs bg-red-600">Szukaj</button>
-                <button onclick="reloadPanel('yt')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400 border border-zinc-800">↻</button>
-            </div>
-            <div class="relative flex-1 min-h-[80px] bg-black rounded-xl overflow-hidden border border-zinc-800">${panelHTML('yt', ytUrl, 'YouTube')}</div>
-            <button onclick="openInApp('yt')" class="shrink-0 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-theme-primary font-bold text-xs">📱 Otwórz w aplikacji YouTube</button>`;
+            return mdNowCard('📻', 'Wybierz stację') + mdControls('mdStep') + mdVolume() + lower;
+        }
+        function getFilesHTML() {
+            const showVid = pl.src === 'file' && pl.video;
+            const list = pl.files.map((x, i) => `<button onclick="filePlay(${i})" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold truncate ${i === pl.fileIdx ? 'bg-theme-accent text-black' : 'bg-zinc-900/70 text-zinc-200 border border-zinc-800'}">${x.video ? '🎬' : '🎵'} ${esc(x.name)}</button>`).join('');
+            return mdNowCard(showVid ? '🎬' : '🎵', 'Muzyka i filmy z urządzenia') +
+                `<div class="flex items-center gap-2 text-[10px] text-theme-secondary shrink-0"><input id="md-seek" type="range" min="0" max="1000" value="0" oninput="fileSeek(this.value)" class="flex-1"><span id="md-time" class="mono-digits">0:00 / 0:00</span></div>` +
+                mdControls('mdStep') + mdVolume() +
+                `<label class="shrink-0 text-center px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-bold text-theme-primary cursor-pointer">📁 Wybierz pliki z urządzenia<input type="file" accept="audio/*,video/*" multiple class="hidden" onchange="filePick(this)"></label>
+                <div id="md-video-slot" class="${showVid ? 'flex-1' : 'hidden'} min-h-[90px] rounded-xl bg-black"></div>
+                <div class="${showVid ? 'hidden' : 'flex-1'} min-h-[40px] overflow-y-auto no-scrollbar space-y-1">${list || '<div class="text-theme-secondary text-xs text-center py-3">Brak plików – wybierz muzykę lub film</div>'}</div>`;
+        }
+        function getYouTubeHTML() {
+            return `<div class="flex gap-1.5 shrink-0">
+                <input id="md-q" type="text" placeholder="Szukaj w YouTube…" class="flex-1 min-w-0 bg-black border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-white outline-none focus:border-zinc-500" onkeydown="if(event.key==='Enter')webSearch()">
+                <button onclick="webSearch()" class="px-3 py-1.5 rounded-xl text-white font-bold text-xs bg-red-600">Szukaj</button>
+                <button onclick="reloadPanel('yt')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400 border border-zinc-800">↻</button></div>
+                <div class="relative flex-1 min-h-[80px] bg-black rounded-xl overflow-hidden border border-zinc-800">${panelHTML('yt', ytUrl, 'YouTube')}</div>
+                <button onclick="openInApp('yt')" class="shrink-0 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-theme-primary font-bold text-xs">📱 Otwórz w aplikacji YouTube</button>`;
+        }
+        function getSpotifyHTML() {
+            return `<div class="flex-1 min-h-0 flex flex-col justify-center gap-3 rounded-2xl p-4" style="${MD_CARD}">
+                <div class="text-center text-4xl">🎧</div><div class="text-center font-extrabold text-theme-primary">Spotify</div>
+                <input id="md-q" type="text" placeholder="Szukaj w Spotify…" class="w-full bg-black border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-zinc-500" onkeydown="if(event.key==='Enter')openInApp('sp')">
+                <button onclick="openInApp('sp')" class="py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-sm active:scale-95 transition">▶ Otwórz w aplikacji Spotify</button>
+                <div class="text-[11px] text-center text-theme-secondary">Spotify nie gra w osadzonym oknie – uruchamiam zainstalowaną aplikację (z wyszukiwaniem, jeśli wpiszesz frazę).</div></div>`;
         }
         function getMediaHTML() {
-            if (['Radio', 'Pliki', 'YouTube', 'Spotify'].indexOf(state.mediaApp) < 0) state.mediaApp = 'Radio';
-            const body = state.mediaApp === 'Radio' ? getRadioHTML() : state.mediaApp === 'Pliki' ? getFilesBody() : getWebBody(state.mediaApp === 'Spotify' ? 'sp' : 'yt');
-            return `<div class="w-full h-full flex flex-col gap-2 p-1 min-h-0">${mdTabs()}${body}</div>`;
+            if (!MD_APPS.some(a => a[0] === state.mediaApp)) state.mediaApp = 'Radio';
+            const body = { Radio: getRadioHTML, Pliki: getFilesHTML, YouTube: getYouTubeHTML, Spotify: getSpotifyHTML }[state.mediaApp]();
+            return `<div class="w-full h-full flex flex-col gap-2 p-1 min-h-0">${mdTabsHTML()}${body}</div>`;
         }
         window.__fpReady = true;
 
@@ -2653,25 +2618,20 @@
 
             // ---- radio / media
             if ((/(radio|muzyk|stacj|\bfm\b|glosnosc)/.test(t) && !/(widzet|panel)/.test(t)) || /^(graj|odtworz|zagraj)\b/.test(t)) {
-                if ((nm = t.match(/glosnosc\w*\D*(\d{1,3})/))) { const v = Math.min(100, +nm[1]); setVol(v); return `Głośność: ${v}%.`; }
-                if (/(wylacz|stop|zatrzymaj|pauza|zamknij)/.test(t)) { radioAudio.pause(); fpEl.pause(); return 'Zatrzymano odtwarzanie.'; }
-                if (/nastepn/.test(t)) { radioStep(1); return 'Następna stacja.'; }
-                if (/poprzedn/.test(t)) { radioStep(-1); return 'Poprzednia stacja.'; }
+                if ((nm = t.match(/glosnosc\w*\D*(\d{1,3})/))) { setVol(Math.min(100, +nm[1])); renderGrid(); return `Głośność: ${pl.vol}%.`; }
+                if (/(wylacz|stop|zatrzymaj|pauza|zamknij)/.test(t)) { mdStop(); return 'Zatrzymano odtwarzanie.'; }
+                if (/nastepn/.test(t)) { state.mediaApp = 'Radio'; mdStep(1); return `Radio: ${pl.stations[pl.idx].name}.`; }
+                if (/poprzedn/.test(t)) { state.mediaApp = 'Radio'; mdStep(-1); return `Radio: ${pl.stations[pl.idx].name}.`; }
                 const rest = t.replace(/\b(wlacz|odtworz|zagraj|graj|pusc|radio|stacje|stacja|muzyke|muzyka)\b/g, '').replace(/\s+/g, '');
                 if (!state.activeWidgets.includes('media')) setWidgetActive('media', true);
                 state.mediaApp = 'Radio'; saveState();
+                let i = pl.idx;
                 if (rest) {
-                    const all = radioFavs.concat(radioStations);
-                    const hit = all.find(st => { const n = norm(st.name).replace(/\s+/g, ''); return n.indexOf(rest) >= 0 || rest.indexOf(n) >= 0; });
-                    if (!hit) return `Nie mam stacji „${rest}”. Dodaj ją do ulubionych (★) w panelu Media → Radio.`;
-                    let i = radioFavs.findIndex(f => f.url === hit.url);
-                    if (i >= 0) { radioGenre = 'fav'; localStorage.setItem('sb_radio_genre', 'fav'); radioStations = radioFavs.slice(); playRadioStation(i); }
-                    else { playRadioStation(radioStations.indexOf(hit)); }
-                    return `Włączam: ${hit.name}.`;
+                    i = pl.stations.findIndex(st => { const n = norm(st.name).replace(/\s+/g, ''); return n.indexOf(rest) >= 0 || rest.indexOf(n) >= 0; });
+                    if (i < 0) return `Nie mam stacji „${rest}”. Dodaj ją w panelu Media → Radio → Znajdź i dodaj stację.`;
                 }
-                if (radioIdx >= 0 && radioAudio.src) { radioAudio.play().catch(() => {}); renderGrid(); }
-                else { radioGenre = 'fav'; radioStations = radioFavs.length ? radioFavs.slice() : [DEFAULT_RADIO]; playRadioStation(0); }
-                return `Włączam radio: ${(radioStations[radioIdx] || DEFAULT_RADIO).name}.`;
+                radioPlay(i);
+                return `Włączam: ${pl.stations[i].name}.`;
             }
             if (/youtube|yt music/.test(t) && /(otworz|wlacz|odpal|uruchom|pokaz)/.test(t)) { state.mediaApp = 'YouTube'; saveState(); if (!state.activeWidgets.includes('media')) setWidgetActive('media', true); else renderGrid(); return 'Panel Media → YouTube.'; }
             if (/spotify/.test(t) && /(otworz|wlacz|odpal|uruchom|pokaz)/.test(t)) { state.mediaApp = 'Spotify'; saveState(); if (!state.activeWidgets.includes('media')) setWidgetActive('media', true); else renderGrid(); return 'Panel Media → Spotify.'; }
@@ -3083,7 +3043,6 @@
             document.body.classList.toggle('night-mode', state.nightMode);
             setBrightness(state.brightness);
             renderGrid();
-            if (state.activeWidgets.includes('media') && state.mediaApp === 'Radio') loadRadioStations(false);
             startOledShift();
             fetchWeather();
             fetchCrypto();
