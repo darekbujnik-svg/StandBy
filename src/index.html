@@ -2021,24 +2021,44 @@
         const RADIO_GENRES = [['Ulubione', 'fav'], ['Wszystkie', ''], ['Rock', 'rock'], ['Metal', 'metal'], ['Pop', 'pop'], ['Jazz', 'jazz'], ['Blues', 'blues'], ['Klasyczna', 'classical'], ['Elektroniczna', 'electronic'], ['Dance', 'dance'], ['Folk / Celtic', 'folk'], ['Lata 80.', '80s'], ['Lata 90.', '90s'], ['Hiszpańska', 'spanish'], ['Polska', 'polish'], ['Wiadomości', 'news']];
         const RADIO_MIRRORS = ['https://de1.api.radio-browser.info', 'https://de2.api.radio-browser.info', 'https://nl1.api.radio-browser.info', 'https://at1.api.radio-browser.info'];
         let radioGenre = localStorage.getItem('sb_radio_genre') || 'rock';
-        const DEFAULT_RADIO = { name: 'Rock FM España', url: 'https://rockfm-cope.flumotion.com/playlist.m3u8', sub: 'Spain · rock' };
+        const OLD_RADIO_URL = 'https://rockfm-cope.flumotion.com/playlist.m3u8';
+        // MP3 96 kbps (bezpośredni strumień; HLS .m3u8 grał tylko reklamę). Dalsze adresy to zapasowe.
+        const DEFAULT_RADIO = { name: 'Rock FM España', url: 'https://rockfm-cope-rrcast.flumotion.com/cope/rockfm-low.mp3', sub: 'Spain · rock',
+            alts: ['http://flucast31-h-cloud.flumotion.com/cope/rockfm-low.mp3', 'https://rockfm.cope.stream.flumotion.com/cope/rockfm/playlist.m3u8'] };
         let radioStations = [DEFAULT_RADIO];
         let radioIdx = 0;
         let radioPlaying = false;
         let radioStatus = '';
         let radioFavs = [];
         try { radioFavs = JSON.parse(localStorage.getItem('sb_radio_favs')) || []; } catch (e) { radioFavs = []; }
-        if (localStorage.getItem('sb_radio_default_v') !== '1') {
-            localStorage.setItem('sb_radio_default_v', '1');
-            if (!radioFavs.some(f => f.url === DEFAULT_RADIO.url)) radioFavs.unshift(DEFAULT_RADIO);
+        if (localStorage.getItem('sb_radio_default_v') !== '2') {
+            localStorage.setItem('sb_radio_default_v', '2');
+            radioFavs = radioFavs.filter(f => f.url !== OLD_RADIO_URL && f.url !== DEFAULT_RADIO.url);
+            radioFavs.unshift(DEFAULT_RADIO);
             localStorage.setItem('sb_radio_favs', JSON.stringify(radioFavs));
         }
         const radioAudio = new Audio();
         radioAudio.preload = 'none';
         radioAudio.volume = Number(localStorage.getItem('sb_radio_volume') || 80) / 100;
-        radioAudio.addEventListener('playing', () => { radioPlaying = true; radioStatus = 'Gra'; renderGrid(); });
+        radioAudio.addEventListener('playing', () => { radioPlaying = true; radioStatus = 'Gra'; renderGrid(); setTimeout(() => { if (radioPlaying) radioRetries = 0; }, 8000); });
         radioAudio.addEventListener('pause', () => { radioPlaying = false; renderGrid(); });
-        radioAudio.addEventListener('error', () => { if (radioAudio.src) { radioPlaying = false; radioStatus = 'Stacja nie odpowiada, spróbuj innej'; renderGrid(); } });
+        let radioTry = 0, radioRetries = 0;
+        function radioUrls(st) { return [st.url].concat(st.alts || []); }
+        function radioFailover(why) {
+            const st = radioStations[radioIdx];
+            if (!st) return;
+            const urls = radioUrls(st);
+            if (radioTry + 1 < urls.length) {
+                radioTry++; radioStatus = 'Próbuję zapasowy adres (' + (radioTry + 1) + '/' + urls.length + ')…'; renderGrid();
+                radioAudio.src = urls[radioTry]; radioAudio.play().catch(() => {});
+            } else if (radioRetries < 2) {
+                radioRetries++; radioTry = 0; radioStatus = 'Łączę ponownie…'; renderGrid();
+                radioAudio.src = urls[0]; radioAudio.play().catch(() => {});
+            } else { radioPlaying = false; radioStatus = 'Stacja nie odpowiada, spróbuj innej'; renderGrid(); }
+        }
+        radioAudio.addEventListener('error', () => { if (radioAudio.src) radioFailover('error'); });
+        // transmisja na żywo nie powinna się kończyć (po reklamie strumień bywa zamykany) → połącz ponownie
+        radioAudio.addEventListener('ended', () => { radioFailover('ended'); });
 
         async function loadRadioStations(force) {
             if (radioGenre === 'fav') {
@@ -2084,6 +2104,7 @@
             if (!st) return;
             radioIdx = idx;
             radioStatus = 'Łączę…';
+            radioTry = 0; radioRetries = 0;
             radioAudio.src = st.url;
             radioAudio.play().catch(() => { radioStatus = 'Nie udało się odtworzyć stacji'; renderGrid(); });
             renderGrid();
@@ -2305,10 +2326,10 @@
         // Instalowane aplikacje: Android rozwiąże odnośnik do apki YouTube / Spotify (jeśli jest zainstalowana).
         function openInApp(kind) {
             const q = ((document.getElementById('md-q') || {}).value || '').trim();
-            let url;
-            if (kind === 'sp') url = q ? 'spotify:search:' + encodeURIComponent(q) : 'spotify:';
-            else url = q ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) : 'https://www.youtube.com/';
-            window.location.href = url;
+            if (window.StandByNative && StandByNative.openApp) {
+                if (kind === 'sp') StandByNative.openApp('com.spotify.music', q ? 'spotify:search:' + encodeURIComponent(q) : '');
+                else StandByNative.openApp('com.google.android.youtube', q ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) : '');
+            } else showToast('Otwieranie aplikacji działa tylko w zainstalowanym APK.');
         }
         function positionMedia() {
             if (!window.__fpReady) return;
@@ -2392,15 +2413,24 @@
         }
         function getWebBody(kind) {
             const sp = kind === 'sp';
-            const url = sp ? spUrl : ytUrl;
+            if (sp) {
+                return `
+                <div class="flex-1 min-h-0 flex flex-col justify-center gap-3 rounded-2xl p-4" style="${MD_CARD}">
+                    <div class="text-center text-4xl">🎧</div>
+                    <div class="text-center font-extrabold text-theme-primary">Spotify</div>
+                    <input id="md-q" type="text" placeholder="Szukaj w Spotify…" class="w-full bg-black border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white outline-none focus:border-zinc-500" onkeydown="if(event.key==='Enter')openInApp('sp')">
+                    <button onclick="openInApp('sp')" class="py-3 rounded-xl bg-emerald-600 text-white font-extrabold text-sm active:scale-95 transition">▶ Otwórz w aplikacji Spotify</button>
+                    <div class="text-[11px] text-center text-theme-secondary">Spotify nie pozwala na odtwarzanie w osadzonym oknie, więc uruchamiam zainstalowaną aplikację (z wyszukiwaniem, jeśli wpiszesz frazę).</div>
+                </div>`;
+            }
             return `
             <div class="flex gap-1.5 shrink-0">
-                <input id="md-q" type="text" placeholder="${sp ? 'Szukaj w Spotify…' : 'Szukaj w YouTube…'}" class="flex-1 min-w-0 bg-black border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-white outline-none focus:border-zinc-500" onkeydown="if(event.key==='Enter')webSearch('${kind}')">
-                <button onclick="webSearch('${kind}')" class="px-3 py-1.5 rounded-xl text-white font-bold text-xs ${sp ? 'bg-emerald-600' : 'bg-red-600'}">Szukaj</button>
-                <button onclick="reloadPanel('${kind}')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400 border border-zinc-800">↻</button>
+                <input id="md-q" type="text" placeholder="Szukaj w YouTube…" class="flex-1 min-w-0 bg-black border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-white outline-none focus:border-zinc-500" onkeydown="if(event.key==='Enter')webSearch('yt')">
+                <button onclick="webSearch('yt')" class="px-3 py-1.5 rounded-xl text-white font-bold text-xs bg-red-600">Szukaj</button>
+                <button onclick="reloadPanel('yt')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400 border border-zinc-800">↻</button>
             </div>
-            <div class="relative flex-1 min-h-[80px] bg-black rounded-xl overflow-hidden border border-zinc-800">${panelHTML(kind, url, sp ? 'Spotify' : 'YouTube')}</div>
-            <button onclick="openInApp('${kind}')" class="shrink-0 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-theme-primary font-bold text-xs">📱 Otwórz w aplikacji ${sp ? 'Spotify' : 'YouTube'}</button>`;
+            <div class="relative flex-1 min-h-[80px] bg-black rounded-xl overflow-hidden border border-zinc-800">${panelHTML('yt', ytUrl, 'YouTube')}</div>
+            <button onclick="openInApp('yt')" class="shrink-0 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-theme-primary font-bold text-xs">📱 Otwórz w aplikacji YouTube</button>`;
         }
         function getMediaHTML() {
             if (['Radio', 'Pliki', 'YouTube', 'Spotify'].indexOf(state.mediaApp) < 0) state.mediaApp = 'Radio';

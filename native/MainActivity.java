@@ -40,6 +40,7 @@ import java.util.Set;
 public class MainActivity extends BridgeActivity {
     private final Map<String, WebView> panels = new HashMap<>();
     private final Map<String, String> panelUrls = new HashMap<>();
+    private final Map<String, String> panelRects = new HashMap<>();
     private ValueCallback<Uri[]> fileCallback;
     private static final int FILE_CHOOSER = 4711;
 
@@ -172,13 +173,22 @@ public class MainActivity extends BridgeActivity {
                     decor.addView(wv, new FrameLayout.LayoutParams(10, 10));
                 }
                 float d = getResources().getDisplayMetrics().density;
-                FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
-                        Math.max(1, Math.round(w * d)), Math.max(1, Math.round(h * d)));
-                lp.leftMargin = Math.round(x * d);
-                lp.topMargin = Math.round(y * d);
-                wv.setLayoutParams(lp);
-                wv.setVisibility(android.view.View.VISIBLE);
-                wv.bringToFront();
+                String rect = Math.round(x * d) + "," + Math.round(y * d) + "," + Math.round(w * d) + "," + Math.round(h * d);
+                boolean visible = wv.getVisibility() == android.view.View.VISIBLE;
+                // Nie ruszamy panelu, jeśli nic się nie zmieniło – bringToFront/setLayoutParams co 400 ms
+                // odtwarzało powierzchnię wideo i zatrzymywało YouTube po ~1 s.
+                if (!(visible && rect.equals(panelRects.get(id)))) {
+                    FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                            Math.max(1, Math.round(w * d)), Math.max(1, Math.round(h * d)));
+                    lp.leftMargin = Math.round(x * d);
+                    lp.topMargin = Math.round(y * d);
+                    wv.setLayoutParams(lp);
+                    panelRects.put(id, rect);
+                    if (!visible) {
+                        wv.setVisibility(android.view.View.VISIBLE);
+                        wv.bringToFront();
+                    }
+                }
                 if (!url.equals(panelUrls.get(id))) {
                     panelUrls.put(id, url);
                     wv.loadUrl(url);
@@ -250,6 +260,34 @@ public class MainActivity extends BridgeActivity {
                     js("window.onUpdateState && onUpdateState('error','" + m + "')");
                 }
             } }).start();
+        }
+
+
+        @JavascriptInterface
+        public void openApp(final String pkg, final String uri) {
+            runOnUiThread(new Runnable() { public void run() {
+                try {
+                    Intent i;
+                    if (uri != null && !uri.isEmpty()) {
+                        i = new Intent(Intent.ACTION_VIEW, Uri.parse(uri));
+                        i.setPackage(pkg);
+                    } else {
+                        i = getPackageManager().getLaunchIntentForPackage(pkg);
+                    }
+                    if (i == null) throw new Exception("brak aplikacji");
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (Exception e) {
+                    try {
+                        Intent l = getPackageManager().getLaunchIntentForPackage(pkg);
+                        if (l == null) throw new Exception("brak");
+                        l.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        startActivity(l);
+                    } catch (Exception e2) {
+                        js("showToast('Nie znaleziono zainstalowanej aplikacji')");
+                    }
+                }
+            } });
         }
 
         @JavascriptInterface
