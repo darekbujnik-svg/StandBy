@@ -976,89 +976,8 @@
                 case 'ai':
                     return getAiHTML();
 
-                case 'media': {
-                    const apps = ['Radio', 'Pliki', 'YouTube', 'Spotify'];
-                    if (apps.indexOf(state.mediaApp) < 0) state.mediaApp = 'Radio';
-                    const tabs = `<div class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1.5 border-b border-theme">
-                            ${apps.map(a => `<button onclick="setMediaApp('${a}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap transition ${state.mediaApp===a ? 'bg-theme-accent text-black' : 'bg-zinc-900 text-zinc-400 border border-zinc-800'}">${a}</button>`).join('')}
-                        </div>`;
-                    if (state.mediaApp === 'Pliki') return getFilesHTML(tabs);
-                    if (state.mediaApp === 'Spotify') return getSpotifyHTML(tabs);
-                    if (state.mediaApp === 'YouTube') {
-                        return `
-                    <div class="w-full h-full flex flex-col justify-between p-1 gap-2">
-                        ${tabs}
-                        <div class="relative flex-1 min-h-0 bg-black rounded-xl overflow-hidden border border-zinc-800">
-                            ${panelHTML('yt', 'https://www.youtube.com/', 'YouTube')}
-                        </div>
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-[10px] text-theme-secondary">Wideo gra w natywnym panelu. Logowanie Google w WebView bywa blokowane.</span>
-                        </div>
-                    </div>`;
-                    }
-                    if (state.mediaApp === 'Radio') {
-                        const st = radioStations[radioIdx];
-                        const fav = st && radioFavs.some(f => f.url === st.url);
-                        return `
-                    <div class="w-full h-full flex flex-col justify-between p-1 gap-2">
-                        ${tabs}
-                        <div class="flex gap-1">
-                            <button onclick="setRadioGenre('fav')" class="px-3 py-1.5 rounded-xl text-xs font-bold whitespace-nowrap ${radioGenre==='fav' ? 'bg-yellow-400 text-black' : 'bg-zinc-900 text-yellow-400 border border-zinc-800'}">★ Ulubione (${radioFavs.length})</button>
-                            <select onchange="setRadioGenre(this.value)" class="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-xl px-2 py-1.5 text-xs font-bold text-zinc-100">
-                                ${RADIO_GENRES.filter(g => g[1] !== 'fav').map(g => `<option value="${g[1]}" ${radioGenre===g[1] ? 'selected' : ''}>${g[0]}</option>`).join('')}
-                            </select>
-                            <button onclick="loadRadioStations(true)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400 border border-zinc-800" title="Odśwież listę">↻</button>
-                        </div>
-                        ${radioFavs.length ? `<div class="flex gap-1 overflow-x-auto no-scrollbar">${radioFavs.map((f, i) => `<button onclick="playFavRadio(${i})" class="px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap bg-zinc-900 text-yellow-300 border border-yellow-900/60">★ ${esc(f.name)}</button>`).join('')}</div>` : ''}
-                        <select onchange="playRadioStation(Number(this.value))" class="w-full bg-zinc-900 border border-zinc-800 rounded-xl px-2 py-1.5 text-xs text-zinc-100">
-                            ${radioStations.length ? radioStations.map((x, i) => `<option value="${i}" ${i===radioIdx ? 'selected' : ''}>${esc(x.name)}</option>`).join('') : `<option>${esc(radioStatus || 'Wybierz gatunek')}</option>`}
-                        </select>
-                        <div class="flex items-center gap-3 my-auto min-w-0">
-                            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-2xl shrink-0">📻</div>
-                            <div class="min-w-0">
-                                <div class="font-bold text-theme-primary truncate text-sm sm:text-base">${st ? esc(st.name) : 'Radio internetowe'}</div>
-                                <div class="text-theme-secondary text-xs truncate">${esc(radioStatus || (st ? st.sub : 'Stacje z katalogu Radio Browser'))}</div>
-                            </div>
-                            <button onclick="toggleRadioFav()" class="ml-auto text-xl ${fav ? 'text-yellow-400' : 'text-zinc-500'}" title="Ulubiona stacja">${fav ? '★' : '☆'}</button>
-                        </div>
-                        <div class="flex flex-col gap-1 ${radioPlaying ? 'vu-on' : ''}" title="VU">
-                            <div class="flex items-center gap-1.5"><span class="text-[9px] font-bold text-theme-secondary w-3">L</span><div class="vu-track flex-1"><div class="vu-fill vu-l"></div></div></div>
-                            <div class="flex items-center gap-1.5"><span class="text-[9px] font-bold text-theme-secondary w-3">R</span><div class="vu-track flex-1"><div class="vu-fill vu-r"></div></div></div>
-                        </div>
-                        <div class="flex items-center gap-2 text-[10px] text-theme-secondary">
-                            <span>🔈</span>
-                            <input type="range" min="0" max="100" value="${Math.round(radioAudio.volume * 100)}" oninput="setRadioVolume(this.value)" class="flex-1">
-                            <span>🔊</span>
-                        </div>
-                        <div class="flex items-center justify-center gap-4">
-                            <button onclick="radioStep(-1)" class="w-11 h-11 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-200 text-base flex items-center justify-center active:scale-90 transition shadow-lg" title="Poprzednia stacja">⏮</button>
-                            <button onclick="toggleRadio()" class="w-16 h-16 rounded-full text-black font-extrabold text-2xl flex items-center justify-center active:scale-95 transition shadow-2xl ring-4 ring-white/10" style="background:linear-gradient(145deg,var(--accent-color),#0ea5e9)" title="${radioPlaying ? 'Pauza' : 'Graj'}">${radioPlaying ? '❚❚' : '▶'}</button>
-                            <button onclick="radioStep(1)" class="w-11 h-11 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-200 text-base flex items-center justify-center active:scale-90 transition shadow-lg" title="Następna stacja">⏭</button>
-                        </div>
-                    </div>`;
-                    }
-                    return `
-                    <div class="w-full h-full flex flex-col justify-between p-1">
-                        ${tabs}
-                        <div class="flex items-center gap-3 my-auto">
-                            <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-zinc-800 border border-zinc-700 flex items-center justify-center text-2xl shrink-0">🎵</div>
-                            <div class="min-w-0">
-                                <div class="font-bold text-theme-primary truncate text-sm sm:text-base">${state.mediaPlaying ? 'Odtwarzanie: ' + state.mediaApp : 'Brak aktywnego utworu'}</div>
-                                <div class="text-theme-secondary text-xs truncate">Gotowe pod Android MediaSession (.apk)</div>
-                            </div>
-                        </div>
-                        <div>
-                            <div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden mb-3">
-                                <div class="h-full bg-theme-accent ${state.mediaPlaying ? 'w-2/3' : 'w-1/4'} transition-all duration-500"></div>
-                            </div>
-                            <div class="flex items-center justify-center gap-5">
-                                <button onclick="showToast('Poprzedni utwór ('+state.mediaApp+')')" class="text-xl text-theme-secondary hover:text-theme-primary">⏮</button>
-                                <button onclick="toggleMediaPlay()" class="w-12 h-12 rounded-full bg-theme-accent text-black font-extrabold text-lg flex items-center justify-center active:scale-95 transition">${state.mediaPlaying ? '❚❚' : '▶'}</button>
-                                <button onclick="showToast('Następny utwór ('+state.mediaApp+')')" class="text-xl text-theme-secondary hover:text-theme-primary">⏭</button>
-                            </div>
-                        </div>
-                    </div>`;
-                }
+                case 'media':
+                    return getMediaHTML();
 
                 case 'crypto':
                     return `
@@ -2320,10 +2239,20 @@
         function fpStep(d) { if (fp.files.length) fpPlay((fp.idx + d + fp.files.length) % fp.files.length); }
         function fpSeek(v) { if (fpEl.duration) fpEl.currentTime = fpEl.duration * v / 1000; }
         let spUrl = 'https://open.spotify.com/';
-        function spSearch() {
+        let ytUrl = 'https://www.youtube.com/';
+        function webSearch(kind) {
             const q = ((document.getElementById('md-q') || {}).value || '').trim();
-            spUrl = q ? 'https://open.spotify.com/search/' + encodeURIComponent(q) : 'https://open.spotify.com/';
+            if (kind === 'sp') spUrl = q ? 'https://open.spotify.com/search/' + encodeURIComponent(q) : 'https://open.spotify.com/';
+            else ytUrl = q ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) : 'https://www.youtube.com/';
             renderGrid();
+        }
+        // Instalowane aplikacje: Android rozwiąże odnośnik do apki YouTube / Spotify (jeśli jest zainstalowana).
+        function openInApp(kind) {
+            const q = ((document.getElementById('md-q') || {}).value || '').trim();
+            let url;
+            if (kind === 'sp') url = q ? 'spotify:search:' + encodeURIComponent(q) : 'spotify:';
+            else url = q ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) : 'https://www.youtube.com/';
+            window.location.href = url;
         }
         function positionMedia() {
             if (!window.__fpReady) return;
@@ -2338,37 +2267,89 @@
             } else holder.style.display = 'none';
         }
         window.addEventListener('resize', () => setTimeout(positionMedia, 200));
-        function getFilesHTML(tabs) {
-            const list = fp.files.map((f, i) => `<button onclick="fpPlay(${i})" class="w-full text-left px-2.5 py-1.5 rounded-xl text-xs font-bold truncate ${i === fp.idx ? 'bg-theme-accent text-black' : 'bg-zinc-900 text-zinc-300 border border-zinc-800'}">${f.video ? '🎬' : '🎵'} ${esc(f.name)}</button>`).join('');
-            const showVid = fp.video && fp.idx >= 0;
-            return `
-            <div class="w-full h-full flex flex-col p-1 gap-2 min-h-0">
-                ${tabs}
-                <div class="flex items-center gap-2 shrink-0">
-                    <label class="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 text-xs font-bold text-theme-primary cursor-pointer shrink-0">📁 Wybierz pliki<input type="file" accept="audio/*,video/*" multiple class="hidden" onchange="fpPick(this)"></label>
-                    <div class="min-w-0 flex-1"><div class="font-bold text-theme-primary truncate text-xs">${esc(fp.idx >= 0 ? fp.files[fp.idx].name : 'Brak pliku')}</div><div id="fp-status" class="text-theme-secondary text-[11px] truncate">${esc(fp.status || 'Muzyka lub filmy z pamięci urządzenia')}</div></div>
-                </div>
-                <div class="flex items-center justify-center gap-4 shrink-0">
-                    <button onclick="fpStep(-1)" class="w-10 h-10 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-200">⏮</button>
-                    <button id="fp-toggle" onclick="fpToggle()" class="w-14 h-14 rounded-full bg-theme-accent text-black font-extrabold text-xl flex items-center justify-center active:scale-95 transition">${fp.playing ? '❚❚' : '▶'}</button>
-                    <button onclick="fpStep(1)" class="w-10 h-10 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-200">⏭</button>
-                </div>
-                <div class="flex items-center gap-2 text-[10px] text-theme-secondary shrink-0"><input id="fp-seek" type="range" min="0" max="1000" value="0" oninput="fpSeek(this.value)" class="flex-1"><span id="fp-time" class="mono-digits">0:00 / 0:00</span></div>
-                <div id="fp-video-slot" class="${showVid ? 'flex-1' : 'hidden'} min-h-[80px] rounded-xl bg-black"></div>
-                <div class="${showVid ? 'hidden' : 'flex-1'} min-h-0 overflow-y-auto no-scrollbar space-y-1">${list || '<div class="text-theme-secondary text-xs text-center py-3">Wybierz pliki, aby je odtworzyć</div>'}</div>
-            </div>`;
+        function setVol(v) { setRadioVolume(v); fpEl.volume = Number(v) / 100; }
+        function mdTabs() {
+            const items = [['Radio', '📻', 'Radio'], ['Pliki', '📁', 'Pliki'], ['YouTube', '▶', 'YouTube'], ['Spotify', '🎧', 'Spotify']];
+            return `<div class="flex gap-1 shrink-0 p-1 rounded-2xl bg-zinc-900/80 border border-zinc-800">${items.map(i => `
+                <button onclick="setMediaApp('${i[0]}')" class="flex-1 min-w-0 py-1.5 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 transition ${state.mediaApp === i[0] ? 'bg-theme-accent text-black shadow' : 'text-zinc-400'}"><span>${i[1]}</span><span class="truncate">${i[2]}</span></button>`).join('')}</div>`;
         }
-        function getSpotifyHTML(tabs) {
+        const MD_CARD = 'background:linear-gradient(135deg,rgba(255,255,255,.07),rgba(14,165,233,.10));border:1px solid rgba(255,255,255,.08)';
+        function eqBars(on) { return `<div class="eq-bars ${on ? 'eq-on' : ''}">${'<span></span>'.repeat(18)}</div>`; }
+        function disc(icon, on) {
+            return `<div class="w-16 h-16 sm:w-20 sm:h-20 rounded-full shrink-0 flex items-center justify-center shadow-xl ${on ? 'disc-spin' : ''}" style="background:conic-gradient(from 0deg,#0ea5e9,var(--accent-color),#a78bfa,#0ea5e9);padding:3px"><div class="w-full h-full rounded-full bg-zinc-950 flex items-center justify-center text-2xl sm:text-3xl">${icon}</div></div>`;
+        }
+        function bigPlay(onclick, playing) {
+            return `<button onclick="${onclick}" class="w-16 h-16 rounded-full text-black font-extrabold text-2xl flex items-center justify-center active:scale-95 transition shadow-2xl ring-4 ring-white/10 shrink-0" style="background:linear-gradient(145deg,var(--accent-color),#0ea5e9)">${playing ? '❚❚' : '▶'}</button>`;
+        }
+        const roundBtn = (onclick, label) => `<button onclick="${onclick}" class="w-11 h-11 rounded-full bg-zinc-900 border border-zinc-700 text-zinc-200 text-base flex items-center justify-center active:scale-90 transition shadow-lg shrink-0">${label}</button>`;
+
+        function getRadioHTML() {
+            const st = radioStations[radioIdx] || (radioPlaying ? DEFAULT_RADIO : null);
+            const fav = st && radioFavs.some(f => f.url === st.url);
+            const vol = Math.round(radioAudio.volume * 100);
+            const favs = radioFavs.map((f, i) => `<button onclick="playFavRadio(${i})" class="px-3 py-1 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 ${st && st.url === f.url ? 'bg-yellow-400 text-black' : 'bg-zinc-900 text-yellow-300 border border-yellow-900/60'}">★ ${esc(f.name)}</button>`).join('');
+            const list = radioStations.length ? radioStations.map((x, i) => `<button onclick="playRadioStation(${i})" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 ${i === radioIdx ? 'bg-theme-accent text-black' : 'bg-zinc-900/70 text-zinc-200 border border-zinc-800'}"><span class="truncate flex-1">${esc(x.name)}</span><span class="text-[10px] font-normal opacity-70 truncate max-w-[40%]">${esc(x.sub || '')}</span></button>`).join('')
+                : `<div class="text-theme-secondary text-xs text-center py-3">${esc(radioStatus || 'Wybierz gatunek')}</div>`;
             return `
-            <div class="w-full h-full flex flex-col p-1 gap-1.5 min-h-0">
-                ${tabs}
-                <div class="flex gap-1.5 shrink-0">
-                    <input id="md-q" type="text" placeholder="Szukaj w Spotify…" class="flex-1 min-w-0 bg-black border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-white outline-none focus:border-zinc-500" onkeydown="if(event.key==='Enter')spSearch()">
-                    <button onclick="spSearch()" class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white font-bold text-xs">Szukaj</button>
-                    <button onclick="reloadPanel('sp')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400 border border-zinc-800">↻</button>
+            <div class="flex rounded-2xl p-3 gap-3 items-center shrink-0" style="${MD_CARD}">
+                ${disc('📻', radioPlaying)}
+                <div class="min-w-0 flex-1">
+                    <div class="font-extrabold text-theme-primary truncate text-base sm:text-lg leading-tight">${st ? esc(st.name) : 'Radio internetowe'}</div>
+                    <div class="text-theme-secondary text-xs truncate mb-1.5">${esc(radioStatus || (st ? st.sub : 'Wybierz stację'))}</div>
+                    ${eqBars(radioPlaying)}
                 </div>
-                <div class="relative flex-1 min-h-0 bg-black rounded-xl overflow-hidden border border-zinc-800">${panelHTML('sp', spUrl, 'Spotify')}</div>
-            </div>`;
+                <button onclick="toggleRadioFav()" class="text-2xl self-start ${fav ? 'text-yellow-400' : 'text-zinc-500'}" title="Ulubiona stacja">${fav ? '★' : '☆'}</button>
+            </div>
+            <div class="flex items-center justify-center gap-4 shrink-0">
+                ${roundBtn('radioStep(-1)', '⏮')}${bigPlay('toggleRadio()', radioPlaying)}${roundBtn('radioStep(1)', '⏭')}
+            </div>
+            <div class="flex items-center gap-2 text-sm text-theme-secondary shrink-0">🔈<input type="range" min="0" max="100" value="${vol}" oninput="setVol(this.value)" class="flex-1">🔊</div>
+            ${radioFavs.length ? `<div class="flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">${favs}</div>` : ''}
+            <div class="flex gap-1.5 shrink-0">
+                <select onchange="setRadioGenre(this.value)" class="flex-1 min-w-0 bg-zinc-900 border border-zinc-800 rounded-xl px-2 py-1.5 text-xs font-bold text-zinc-100">
+                    ${RADIO_GENRES.map(g => `<option value="${g[1]}" ${radioGenre === g[1] ? 'selected' : ''}>${g[0]}</option>`).join('')}
+                </select>
+                <button onclick="loadRadioStations(true)" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-300 border border-zinc-800" title="Odśwież listę">↻</button>
+            </div>
+            <div class="flex-1 min-h-[60px] overflow-y-auto no-scrollbar space-y-1">${list}</div>`;
+        }
+        function getFilesBody() {
+            const f = fp.idx >= 0 ? fp.files[fp.idx] : null;
+            const showVid = fp.video && fp.idx >= 0;
+            const list = fp.files.map((x, i) => `<button onclick="fpPlay(${i})" class="w-full text-left px-3 py-2 rounded-xl text-xs font-bold truncate ${i === fp.idx ? 'bg-theme-accent text-black' : 'bg-zinc-900/70 text-zinc-200 border border-zinc-800'}">${x.video ? '🎬' : '🎵'} ${esc(x.name)}</button>`).join('');
+            return `
+            <div class="flex rounded-2xl p-3 gap-3 items-center shrink-0" style="${MD_CARD}">
+                ${disc(f && f.video ? '🎬' : '🎵', fp.playing)}
+                <div class="min-w-0 flex-1">
+                    <div class="font-extrabold text-theme-primary truncate text-base sm:text-lg leading-tight">${esc(f ? f.name : 'Brak pliku')}</div>
+                    <div id="fp-status" class="text-theme-secondary text-xs truncate mb-1.5">${esc(fp.status || 'Muzyka i filmy z pamięci urządzenia')}</div>
+                    ${eqBars(fp.playing)}
+                </div>
+            </div>
+            <div class="flex items-center gap-2 text-[10px] text-theme-secondary shrink-0"><input id="fp-seek" type="range" min="0" max="1000" value="0" oninput="fpSeek(this.value)" class="flex-1"><span id="fp-time" class="mono-digits">0:00 / 0:00</span></div>
+            <div class="flex items-center justify-center gap-4 shrink-0">
+                ${roundBtn('fpStep(-1)', '⏮')}<button id="fp-toggle-wrap" onclick="fpToggle()" class="w-16 h-16 rounded-full text-black font-extrabold text-2xl flex items-center justify-center active:scale-95 transition shadow-2xl ring-4 ring-white/10 shrink-0" style="background:linear-gradient(145deg,var(--accent-color),#0ea5e9)"><span id="fp-toggle">${fp.playing ? '❚❚' : '▶'}</span></button>${roundBtn('fpStep(1)', '⏭')}
+            </div>
+            <label class="shrink-0 text-center px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-xs font-bold text-theme-primary cursor-pointer">📁 Wybierz pliki z urządzenia<input type="file" accept="audio/*,video/*" multiple class="hidden" onchange="fpPick(this)"></label>
+            <div id="fp-video-slot" class="${showVid ? 'flex-1' : 'hidden'} min-h-[90px] rounded-xl bg-black"></div>
+            <div class="${showVid ? 'hidden' : 'flex-1'} min-h-[40px] overflow-y-auto no-scrollbar space-y-1">${list || '<div class="text-theme-secondary text-xs text-center py-3">Brak plików — wybierz muzykę lub film</div>'}</div>`;
+        }
+        function getWebBody(kind) {
+            const sp = kind === 'sp';
+            const url = sp ? spUrl : ytUrl;
+            return `
+            <div class="flex gap-1.5 shrink-0">
+                <input id="md-q" type="text" placeholder="${sp ? 'Szukaj w Spotify…' : 'Szukaj w YouTube…'}" class="flex-1 min-w-0 bg-black border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-white outline-none focus:border-zinc-500" onkeydown="if(event.key==='Enter')webSearch('${kind}')">
+                <button onclick="webSearch('${kind}')" class="px-3 py-1.5 rounded-xl text-white font-bold text-xs ${sp ? 'bg-emerald-600' : 'bg-red-600'}">Szukaj</button>
+                <button onclick="reloadPanel('${kind}')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400 border border-zinc-800">↻</button>
+            </div>
+            <div class="relative flex-1 min-h-[80px] bg-black rounded-xl overflow-hidden border border-zinc-800">${panelHTML(kind, url, sp ? 'Spotify' : 'YouTube')}</div>
+            <button onclick="openInApp('${kind}')" class="shrink-0 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-theme-primary font-bold text-xs">📱 Otwórz w aplikacji ${sp ? 'Spotify' : 'YouTube'}</button>`;
+        }
+        function getMediaHTML() {
+            if (['Radio', 'Pliki', 'YouTube', 'Spotify'].indexOf(state.mediaApp) < 0) state.mediaApp = 'Radio';
+            const body = state.mediaApp === 'Radio' ? getRadioHTML() : state.mediaApp === 'Pliki' ? getFilesBody() : getWebBody(state.mediaApp === 'Spotify' ? 'sp' : 'yt');
+            return `<div class="w-full h-full flex flex-col gap-2 p-1 min-h-0">${mdTabs()}${body}</div>`;
         }
         window.__fpReady = true;
 
@@ -2581,7 +2562,7 @@
 
             // ---- radio / media
             if ((/(radio|muzyk|stacj|\bfm\b|glosnosc)/.test(t) && !/(widzet|panel)/.test(t)) || /^(graj|odtworz|zagraj)\b/.test(t)) {
-                if ((nm = t.match(/glosnosc\w*\D*(\d{1,3})/))) { const v = Math.min(100, +nm[1]); setRadioVolume(v); fpEl.volume = v / 100; return `Głośność: ${v}%.`; }
+                if ((nm = t.match(/glosnosc\w*\D*(\d{1,3})/))) { const v = Math.min(100, +nm[1]); setVol(v); return `Głośność: ${v}%.`; }
                 if (/(wylacz|stop|zatrzymaj|pauza|zamknij)/.test(t)) { radioAudio.pause(); fpEl.pause(); return 'Zatrzymano odtwarzanie.'; }
                 if (/nastepn/.test(t)) { radioStep(1); return 'Następna stacja.'; }
                 if (/poprzedn/.test(t)) { radioStep(-1); return 'Poprzednia stacja.'; }
