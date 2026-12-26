@@ -441,14 +441,31 @@
         .nx-halo { position: absolute; left: -45%; right: -45%; top: -12%; bottom: -5%; background: radial-gradient(ellipse at 50% 50%, rgba(255,120,20,.32), rgba(255,90,0,0) 68%); pointer-events: none; }
         .nx-glass { position: relative; height: 1.38em; border-radius: .42em .42em .1em .1em; background: radial-gradient(ellipse at 50% 40%, rgba(70,28,8,.65), rgba(14,6,2,.92) 78%); border: 1px solid rgba(255,230,200,.28); box-shadow: inset 0 0 .35em rgba(255,255,255,.16), inset -.12em 0 .2em rgba(0,0,0,.55), 0 .1em .3em rgba(0,0,0,.8); overflow: hidden; }
         .nx-mesh { position: absolute; top: 0; left: 0; right: 0; bottom: 0; z-index: 3; opacity: .55; background: repeating-linear-gradient(45deg, rgba(200,150,90,.22) 0, rgba(200,150,90,.22) 1px, transparent 1px, transparent 4px), repeating-linear-gradient(-45deg, rgba(200,150,90,.22) 0, rgba(200,150,90,.22) 1px, transparent 1px, transparent 4px); }
-        .nx-digits span { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; font-size: 1em; font-weight: 300; line-height: 1; color: rgba(150,80,35,.32); transition: color .15s, text-shadow .15s; }
-        .nx-digits span.on { z-index: 2; color: #ffc27a; text-shadow: 0 0 .05em #fff2cc, 0 0 .16em #ff9a2e, 0 0 .45em rgba(255,92,0,.85); }
+        .nx-digits { position: absolute; z-index: 2; left: 12%; right: 12%; top: 11%; bottom: 9%; }
+        .nx-digits svg { width: 100%; height: 100%; display: block; overflow: visible; }
+        .nx-g path { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+        .nx-g .w0 { stroke: #8a6446; stroke-width: 1.15; opacity: .62; }
+        .nx-g .w1 { stroke: #ffd9a0; stroke-width: 1.3; opacity: 0; }
+        .nx-g .w2 { stroke: #fff6e0; stroke-width: .7; opacity: 0; }
+        .nx-g .g1 { stroke: #ff8a2a; stroke-width: 3.8; opacity: 0; }
+        .nx-g .g2 { stroke: #ff5a00; stroke-width: 7; opacity: 0; }
+        .nx-g .g3 { stroke: #ff3d00; stroke-width: 17; opacity: 0; }
+        .nx-g.on .w0 { opacity: 0; }
+        .nx-g.on .w1 { opacity: 1; }
+        .nx-g.on .w2 { opacity: .95; }
+        .nx-g.on .g1 { opacity: .8; }
+        .nx-g.on .g2 { opacity: .4; }
+        .nx-g.on .g3 { opacity: .17; }
+        .nx-flick { animation: nxf 2.7s infinite; }
+        .nx-tube:nth-child(2) .nx-flick { animation-duration: 3.4s; } .nx-tube:nth-child(3) .nx-flick { animation-duration: 2.3s; } .nx-tube:nth-child(4) .nx-flick { animation-duration: 3.9s; }
+        @keyframes nxf { 0% { opacity: 1; } 8% { opacity: .93; } 11% { opacity: 1; } 47% { opacity: .96; } 52% { opacity: 1; } 78% { opacity: .94; } 82% { opacity: 1; } 100% { opacity: 1; } }
+        .nx-haze { position: absolute; z-index: 1; left: 0; right: 0; top: 0; bottom: 0; background: radial-gradient(ellipse at 50% 46%, rgba(255,120,30,.42), rgba(255,80,0,.12) 55%, rgba(255,80,0,0) 78%); }
         .nx-hl { position: absolute; z-index: 4; left: 10%; top: 5%; width: 16%; height: 62%; border-radius: .3em; background: linear-gradient(180deg, rgba(255,255,255,.34), rgba(255,255,255,0)); }
         .nx-hl2 { position: absolute; z-index: 4; right: 12%; top: 12%; width: 6%; height: 40%; border-radius: .3em; background: linear-gradient(180deg, rgba(255,255,255,.14), rgba(255,255,255,0)); }
         .nx-base { position: relative; margin: 0 8%; height: .17em; background: linear-gradient(#b9954f, #5d4322); border-radius: 0 0 .08em .08em; box-shadow: 0 .06em .1em rgba(0,0,0,.7); }
         .nx-pins { margin: 0 14%; height: .16em; background-image: radial-gradient(circle at 50% 40%, #d8b66a 0, #d8b66a 28%, transparent 32%); background-size: 16.6% 100%; background-repeat: repeat-x; }
-        .nx-dot { display: block; width: .1em; height: .1em; border-radius: 50%; background: #ffc27a; box-shadow: 0 0 .06em #fff2cc, 0 0 .22em #ff8a1f, 0 0 .5em rgba(255,92,0,.7); margin: .14em 0; }
-        body.night-mode .nx-digits span.on { color: #c2410c; text-shadow: 0 0 .1em #9a3412; }
+        .nx-dot { display: block; width: .115em; height: .115em; border-radius: 50%; background: #ffc27a; box-shadow: 0 0 .06em #fff2cc, 0 0 .22em #ff8a1f, 0 0 .5em rgba(255,92,0,.7); margin: .14em 0; }
+        body.night-mode .nx-g.on .w1 { stroke: #e08a4a; } body.night-mode .nx-g.on .w2 { stroke: #f0b080; } body.night-mode .nx-haze { opacity: .5; }
         body.night-mode .nx-halo { opacity: .35; }
         /* === VU METERS
         .cal-nav { width: 1.75rem; height: 1.75rem; flex-shrink: 0; border-radius: .5rem; background: rgba(39,39,42,.8); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: .85rem; }
@@ -939,7 +956,9 @@
                         </div>`;
                     }
                     if (state.clockStyle === 'nixie') {
-                        const tube = '<div class="nx-tube"><div class="nx-halo"></div><div class="nx-glass"><div class="nx-mesh"></div><div class="nx-digits">' + [0,1,2,3,4,5,6,7,8,9].map(d => '<span style="transform:scale(' + (0.9 + d * 0.006).toFixed(3) + ')">' + d + '</span>').join('') + '</div><div class="nx-hl"></div><div class="nx-hl2"></div></div><div class="nx-base"></div><div class="nx-pins"></div></div>';
+                        const NXP = ['M20 4C6 4 5 18 5 32C5 46 6 60 20 60C34 60 35 46 35 32C35 18 34 4 20 4Z', 'M9 18L22 5L22 60', 'M7 16C8 7 14 4 20 4C30 4 34 12 33 21C32 31 19 42 7 60L34 60', 'M7 11C13 3 28 3 31 14C33 24 22 30 16 31C27 32 34 39 33 48C31 62 12 62 6 54', 'M29 60L29 4L5 42L36 42', 'M32 5L11 5L8 30C14 25 24 25 29 30C36 38 33 56 20 59C13 60 8 57 5 52', 'M30 9C22 2 8 8 7 30C6 50 10 60 21 60C33 60 35 44 28 36C20 28 8 34 7 42', 'M5 5L35 5L16 60', 'M20 4C8 4 8 28 20 30C32 32 34 58 20 60C8 60 6 34 20 30C32 28 32 4 20 4Z', 'M30 9C22 2 8 8 7 30C6 50 10 60 21 60C33 60 35 44 28 36C20 28 8 34 7 42'];
+                        const nxg = NXP.map((d, i) => { const sc = (0.9 + i * 0.011).toFixed(3), tx = ((i % 3) - 1) * 0.35, rot = i === 9 ? ' rotate(180 20 32)' : ''; const pp = '<path class="g3" d="' + d + '"/><path class="g2" d="' + d + '"/><path class="g1" d="' + d + '"/><path class="w0" d="' + d + '"/><path class="w1" d="' + d + '"/><path class="w2" d="' + d + '"/>'; return '<g class="nx-g" transform="translate(' + (20 - 20 * sc + tx).toFixed(2) + ' ' + (32 - 32 * sc).toFixed(2) + ') scale(' + sc + ')"><g transform="' + rot.trim() + '">' + pp + '</g></g>'; }).join('');
+                        const tube = '<div class="nx-tube"><div class="nx-halo"></div><div class="nx-glass"><div class="nx-haze nx-flick"></div><div class="nx-mesh"></div><div class="nx-digits nx-flick"><svg viewBox="0 0 40 64" preserveAspectRatio="xMidYMid meet">' + nxg + '</svg></div><div class="nx-hl"></div><div class="nx-hl2"></div></div><div class="nx-base"></div><div class="nx-pins"></div></div>';
                         return `
                         <div class="w-full h-full flex flex-col items-center justify-center p-2 gap-2">
                             <div class="nx-wrap" style="padding:.55em .7em .6em;font-size: clamp(2.6rem, 10vw, 8.5rem);">
@@ -1246,8 +1265,8 @@
                 for (let i = 0; i < tubes.length && i < 4; i++) {
                     if (tubes[i].getAttribute('data-v') === tt.charAt(i)) continue;
                     tubes[i].setAttribute('data-v', tt.charAt(i));
-                    const sp = tubes[i].querySelectorAll('.nx-digits span');
-                    for (let k = 0; k < sp.length; k++) sp[k].className = String(k) === tt.charAt(i) ? 'on' : '';
+                    const sp = tubes[i].querySelectorAll('.nx-g');
+                    for (let k = 0; k < sp.length; k++) { const on = String(k) === tt.charAt(i); sp[k].setAttribute('class', on ? 'nx-g on' : 'nx-g'); if (on) sp[k].parentNode.appendChild(sp[k]); }
                 }
             }
             const bar = document.getElementById('clk-bar');
