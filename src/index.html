@@ -278,6 +278,12 @@
         #dock-handle { cursor: grab; touch-action: none; }
         #dock-handle:active { cursor: grabbing; }
 
+        .md-radio{display:flex;flex-direction:row;gap:10px;flex:1 1 auto;min-height:0}
+        .md-left{display:flex;flex-direction:column;gap:8px;flex:1 1 52%;min-width:0;min-height:0}
+        .md-right{display:flex;flex-direction:column;gap:8px;flex:0 0 44%;min-width:0;min-height:0}
+        .md-radio.md-narrow{flex-direction:column}
+        .md-radio.md-narrow .md-right{flex:1 1 auto}
+        .md-radio.md-iconly .md-name,.md-radio.md-iconly .md-rm{display:none}
         /* === VU METERS (jak w Muzyce Jexi, lekka animacja CSS) === */
         .vu-track { position: relative; height: 10px; border-radius: 4px; overflow: hidden;
             background: repeating-linear-gradient(90deg, rgba(63,63,70,.55) 0 6px, transparent 6px 8px); }
@@ -405,7 +411,28 @@
         body.night-mode .cal-badge { filter: grayscale(1) sepia(1) saturate(4) hue-rotate(-35deg); }
         .cal-hol { position: absolute; top: 3px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: #ef4444; }
         .cal-hol.l { background: #e879f9; }
-        .cal-note { position: absolute; bottom: 3px; right: 4px; width: 5px; height: 5px; border-radius: 50%; background: #e2e8f0; }
+        .cal-note { position: absolute; bottom: 1px; right: 3px; font-style: normal; font-weight: 800; font-size: .85rem; font-size: clamp(.65rem, 1.2vw, 1rem); line-height: 1; color: #fbbf24; }
+        body.night-mode .cal-note { color: #b45309; }
+        .wk-row { display: flex; align-items: center; gap: .5rem; flex: 1 1 0; min-height: 0; padding: 0 .5rem; border-radius: .75rem; border: 1px solid rgba(255,255,255,.07); background: rgba(255,255,255,.03); text-align: left; width: 100%; }
+        .wk-row.today { border-color: var(--accent-color); background: rgba(255,255,255,.08); }
+        .wk-day { flex: 0 0 3.6rem; line-height: 1.05; }
+        .wk-hol { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: #ef4444; margin-right: .3rem; }
+        .wk-hol.l { background: #d946ef; }
+        .retro-sheet { position: relative; width: 100%; max-width: 330px; height: 100%; max-height: 440px; background: #f3e9d2; color: #2b2118; border-radius: .6rem; box-shadow: 0 6px 0 #cdbf9f, 0 10px 18px rgba(0,0,0,.5); display: flex; flex-direction: column; overflow: hidden; font-family: Georgia, 'Times New Roman', serif; }
+        .retro-top { background: #b8321f; color: #fff3dc; text-align: center; padding: .55rem .5rem .35rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; position: relative; border-bottom: 3px dashed #7d1f12; }
+        .retro-top:before, .retro-top:after { content: ''; position: absolute; top: .3rem; width: .7rem; height: .7rem; border-radius: 50%; background: #1a1410; box-shadow: inset 0 1px 2px #000; }
+        .retro-top:before { left: 12%; } .retro-top:after { right: 12%; }
+        .retro-num { font-weight: 900; line-height: .9; color: #b8321f; text-align: center; text-shadow: 2px 2px 0 #cdbf9f; }
+        .retro-phrase { font-style: italic; text-align: center; padding: 0 .8rem; line-height: 1.25; }
+        .retro-nav { position: absolute; top: 50%; width: 2.2rem; height: 2.2rem; margin-top: -1.1rem; border-radius: 50%; background: rgba(43,33,24,.12); color: #2b2118; font-size: 1.3rem; font-weight: 800; }
+        .nx-wrap { position: relative; border-radius: 1rem; background-color: #06130d; border: 1px solid #12301f; overflow: hidden; }
+        .nx-tube { position: relative; width: .72em; height: 1.22em; border-radius: .38em .38em .1em .1em; background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(0,0,0,.55) 40%, rgba(0,0,0,.8)); border: 1px solid rgba(255,190,120,.22); display: flex; align-items: center; justify-content: center; box-shadow: inset 0 0 .35em rgba(255,120,20,.12), 0 .12em .2em rgba(0,0,0,.7); }
+        .nx-tube:after { content: ''; position: absolute; bottom: -.1em; left: 12%; right: 12%; height: .12em; border-radius: 0 0 .1em .1em; background: #8a6a3a; }
+        .nx-ghost { position: absolute; color: #ff9d3c; opacity: .07; }
+        .nx-d { color: #ffa347; text-shadow: 0 0 .12em #ff7a00, 0 0 .4em rgba(255,106,0,.65); font-weight: 400; }
+        .nx-dot { display: block; width: .09em; height: .09em; border-radius: 50%; background: #ffa347; box-shadow: 0 0 .15em #ff7a00; margin: .12em 0; }
+        body.night-mode .nx-d { color: #c2410c; text-shadow: 0 0 .1em #9a3412; }
+        /* === VU METERS
         .cal-nav { width: 1.75rem; height: 1.75rem; flex-shrink: 0; border-radius: .5rem; background: rgba(39,39,42,.8); border: 1px solid var(--border-color); color: var(--text-secondary); font-size: .85rem; }
         input[type=text], textarea { user-select: text; -webkit-user-select: text; }
 
@@ -470,6 +497,7 @@
                         <button onclick="setClockStyle('thin')" data-cstyle="thin" class="py-2 rounded-xl text-xs font-bold border transition">Cienki</button>
                         <button onclick="setClockStyle('flip')" data-cstyle="flip" class="py-2 rounded-xl text-xs font-bold border transition">Flip</button>
                         <button onclick="setClockStyle('neon')" data-cstyle="neon" class="py-2 rounded-xl text-xs font-bold border transition">Neon</button>
+                        <button onclick="setClockStyle('nixie')" data-cstyle="nixie" class="py-2 rounded-xl text-xs font-bold border transition">Lampowy (Nixie)</button>
                         <button onclick="setClockStyle('lcd')" data-cstyle="lcd" class="py-2 rounded-xl text-xs font-bold border transition">LCD</button>
                         <button onclick="setClockStyle('words')" data-cstyle="words" class="py-2 rounded-xl text-xs font-bold border transition">Słowny</button>
                         <button onclick="setClockStyle('binary')" data-cstyle="binary" class="py-2 rounded-xl text-xs font-bold border transition">Binarny</button>
@@ -496,8 +524,13 @@
                     <div class="grid grid-cols-2 gap-2" id="config-cal-styles">
                         <button onclick="setCalendarStyle('monthly')" data-calstyle="monthly" class="py-2 rounded-xl text-xs font-bold border transition">Miesięczny (siatka)</button>
                         <button onclick="setCalendarStyle('flip')" data-calstyle="flip" class="py-2 rounded-xl text-xs font-bold border transition">Kalendarz Flip</button>
+                        <button onclick="setCalendarStyle('week')" data-calstyle="week" class="py-2 rounded-xl text-xs font-bold border transition">Tygodniowy (Pn–Nd)</button>
+                        <button onclick="setCalendarStyle('retro')" data-calstyle="retro" class="py-2 rounded-xl text-xs font-bold border transition">Dzienny retro (lata 90)</button>
                     </div>
                 </div>
+
+                <!-- Screensaver / light sensor -->
+                <div id="ss-config" class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3"></div>
 
                 <!-- Font settings -->
                 <div>
@@ -547,6 +580,12 @@
                 <button onclick="closeConfigModal()" class="px-5 py-2.5 rounded-xl bg-theme-accent text-black font-bold text-sm">Gotowe</button>
             </div>
         </div>
+    </div>
+
+    <!-- screensaver overlay -->
+    <div id="ss-overlay" class="hidden" style="position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:300;background:#000" onpointerdown="ssStop('touch')">
+        <canvas id="ss-canvas" style="width:100%;height:100%;display:block"></canvas>
+        <div id="ss-clock" style="position:absolute;left:50%;top:50%;color:#fff;opacity:.55;font-family:var(--font-mono,monospace);font-size:3.2rem;font-weight:300;text-shadow:0 0 12px rgba(0,0,0,.8)"></div>
     </div>
 
     <!-- persistent media element for local video (kept outside the grid so playback survives re-renders) -->
@@ -664,11 +703,10 @@
             { id: 'media', name: 'Odtwarzacz Media', icon: '🎵' },
             { id: 'crypto', name: 'Kursy Coinów', icon: '₿' },
             { id: 'comm', name: 'Komunikator (WA / Zello)', icon: '💬' },
-            { id: 'jexi', name: 'Jexi', icon: '🫧' },
             { id: 'app', name: 'Aplikacja / strona', icon: '🧩' },
             { id: 'camera', name: 'Kamerka z alarmem', icon: '📹' },
             { id: 'timer', name: 'Stoper / Minutnik', icon: '⏱' },
-            { id: 'ai', name: 'Asystenci AI', icon: '🤖' }
+            { id: 'screensaver', name: 'Wygaszacz (animacje)', icon: '🌌' }
         ];
 
         /* === DEFAULT STATE === */
@@ -786,10 +824,12 @@
         /* === RENDER DYNAMIC GRID === */
         function renderGrid() {
             const grid = document.getElementById('widgets-grid');
+            state.activeWidgets = state.activeWidgets.filter(id => ALL_WIDGETS.some(w => w.id === id));
+            if (!state.activeWidgets.length) state.activeWidgets = ['clock'];
             const count = Math.max(1, Math.min(8, state.activeWidgets.length));
             grid.className = `layout-${count}`;
             // Ramki przeżywają przerysowanie siatki (inaczej ładowałyby się od nowa).
-            const savedFrames = ['jexi-frame', 'app-frame', 'yt-frame'].map(id => document.getElementById(id)).filter(Boolean);
+            const savedFrames = ['app-frame', 'yt-frame'].map(id => document.getElementById(id)).filter(Boolean);
             grid.innerHTML = '';
 
             state.activeWidgets.forEach((wid, idx) => {
@@ -831,6 +871,8 @@
             layoutCalendar();
             applyFontScale();
             positionMedia();
+            layoutMedia();
+            ssPanelStart();
         }
 
         function moveWidget(index, dir) {
@@ -874,6 +916,18 @@
                                 </svg>
                             </div>
                             <div id="clk-date" class="text-theme-secondary font-semibold uppercase tracking-widest" style="font-size: clamp(0.65rem, 1.3vw, 0.95rem);"></div>
+                        </div>`;
+                    }
+                    if (state.clockStyle === 'nixie') {
+                        const tube = '<div class="nx-tube" style="font-size:1em"><span class="nx-ghost" aria-hidden="true">8</span><span class="nx-d">0</span></div>';
+                        return `
+                        <div class="w-full h-full flex flex-col items-center justify-center p-2 gap-2">
+                            <div class="nx-wrap" style="background-image:url(&quot;data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cg fill='none' stroke='%231c5a3a' stroke-width='2' opacity='.55'%3E%3Cpath d='M0 30h50l20 20h60M0 80h30l15-15h70l20 20h25M20 160V120l25-25h40M100 0v35l20 20h40M60 160v-40h60l20-20h20'/%3E%3C/g%3E%3Cg fill='%231c5a3a' opacity='.6'%3E%3Ccircle cx='50' cy='30' r='4'/%3E%3Ccircle cx='130' cy='50' r='4'/%3E%3Ccircle cx='30' cy='80' r='4'/%3E%3Ccircle cx='115' cy='65' r='4'/%3E%3Ccircle cx='45' cy='95' r='4'/%3E%3Ccircle cx='85' cy='95' r='4'/%3E%3Ccircle cx='140' cy='100' r='4'/%3E%3Ccircle cx='100' cy='35' r='4'/%3E%3C/g%3E%3Cg fill='none' stroke='%232b7a50' stroke-width='1.5' opacity='.45'%3E%3Crect x='96' y='108' width='34' height='16' rx='2'/%3E%3Crect x='10' y='128' width='28' height='14' rx='2'/%3E%3C/g%3E%3Cg stroke='%232b7a50' opacity='.4'%3E%3Cpath d='M100 108v-5M106 108v-5M112 108v-5M118 108v-5M124 108v-5M100 124v5M106 124v5M112 124v5M118 124v5M124 124v5'/%3E%3C/g%3E%3C/svg%3E&quot;);background-size:120px 120px;padding:.5em .6em .7em;font-size: clamp(2.6rem, 10vw, 8.5rem);">
+                                <div id="clk-nixie" class="mono-digits flex items-center justify-center" style="gap:.14em;line-height:1">
+                                    ${tube}${tube}<div id="clk-colon" class="flex flex-col items-center justify-center transition-opacity duration-300" style="width:.2em"><i class="nx-dot"></i><i class="nx-dot"></i></div>${tube}${tube}
+                                </div>
+                            </div>
+                            <div class="flex items-center gap-3 text-theme-secondary" style="font-size: clamp(0.7rem, 1.4vw, 1.05rem);"><span id="clk-day" class="uppercase tracking-widest font-bold"></span><span id="clk-date"></span></div>
                         </div>`;
                     }
                     if (state.clockStyle === 'neon') {
@@ -975,8 +1029,8 @@
                 case 'timer':
                     return getTimerHTML();
 
-                case 'ai':
-                    return getAiHTML();
+                case 'screensaver':
+                    return getSsWidgetHTML();
 
                 case 'media':
                     return getMediaHTML();
@@ -1028,22 +1082,6 @@
                             <div class="text-[10px] text-theme-secondary mt-2">Kanał: Czuwanie</div>
                         </div>`}
                         <div class="text-[10px] text-center text-theme-secondary pt-1 border-t border-theme">Po spakowaniu do .apk podłączysz powiadomienia systemowe</div>
-                    </div>`;
-
-                case 'jexi':
-                    return `
-                    <div class="w-full h-full flex flex-col justify-between p-1 gap-2">
-                        <div class="flex items-center justify-between">
-                            <span class="text-theme-accent font-bold text-xs uppercase tracking-wider">🫧 Jexi</span>
-                            <span class="text-[10px] text-theme-secondary">${navigator.onLine ? 'online' : 'brak sieci'}</span>
-                        </div>
-                        <div class="relative flex-1 min-h-0 bg-black rounded-xl overflow-hidden border border-zinc-800">
-                            ${panelHTML('jexi', 'https://muse.ai/', 'Jexi')}
-                        </div>
-                        <div class="flex gap-2">
-                            <button onclick="reloadPanel('jexi')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400 border border-zinc-800">↻</button>
-                        </div>
-                        <div class="text-[10px] text-center text-theme-secondary">Panel natywny w aplikacji, bez ramki.</div>
                     </div>`;
 
                 case 'app': {
@@ -1181,6 +1219,12 @@
         function updateExtraClocks(now, s) {
             const sEl = document.getElementById('clk-s');
             if (sEl) sEl.textContent = String(s).padStart(2, '0');
+            const nx = document.getElementById('clk-nixie');
+            if (nx) {
+                const tt = pad2(now.getHours()) + pad2(now.getMinutes());
+                const ds = nx.querySelectorAll('.nx-d');
+                for (let i = 0; i < ds.length && i < 4; i++) if (ds[i].textContent !== tt.charAt(i)) ds[i].textContent = tt.charAt(i);
+            }
             const bar = document.getElementById('clk-bar');
             if (bar) bar.style.width = ((s + now.getMilliseconds() / 1000) / 60 * 100).toFixed(1) + '%';
             const words = document.getElementById('clk-words');
@@ -1320,7 +1364,83 @@
             return t ? `<span class="cal-badge" style="background:${t.hex}">${t.letter}</span>` : '';
         }
 
+        /* === KALENDARZ: widok tygodniowy (Pn–Nd) i dzienny retro (lata 90) === */
+        const RETRO_PHRASES = ["Dziś kawa smakuje lepiej niż jutro.", "Poniedziałek też kiedyś się skończy.", "Nie odkładaj na jutro tego, co możesz zrzucić na wtorek.", "Dobry dzień na drzemkę. Każdy jest dobry.", "Dzisiaj nic nie musisz. Prawie.", "Za oknem pogoda, w środku herbata. Układ idealny.", "Kto rano wstaje, ten się potem dziwi.", "Odkurzacz też ma prawo do urlopu.", "Dziś miał być ten dzień. Chyba jednak jutro.", "Jak coś się psuje, to dopiero w piątek po południu.", "Skarpetki do pary to luksus, nie obowiązek.", "Dzień jak co dzień, tylko z dodatkową kawą.", "Spokojnie, bateria padnie dopiero na końcu filmu.", "Najlepsze plany powstają w kolejce do kasy.", "Wszystko będzie dobrze. Albo przynajmniej śmieszne.", "Dziś pójdę na całość. Do kuchni.", "Kolejny dzień bez wygranej w totolotka. Spokojnie.", "Dzień dobry! A dla niezdecydowanych: dzień bywa.", "Jeśli jest sobota, to wszystko jest możliwe. Oprócz sprzątania.", "Piątek: oficjalnie zaczyna się weekend. Nieoficjalnie od środy.", "Praca nie zając, ale też nie wiadomo, gdzie ucieka.", "Kto pyta, ten ma wolną chwilę.", "Dziś trzeba coś zjeść. Wszystko jedno co.", "W kalendarzu pusto? Zdrowo.", "Wolny dzień to taki, w którym nic nie idzie według planu, bo nie ma planu.", "Nie pytaj, która godzina. Zegar wisi tuż obok.", "Jedno kliknięcie dzieli cię od kolejnej kawy.", "Każdy dzień ma swój urok. Ten ma przynajmniej numer.", "Dziś lodówka znów będzie otwarta bez powodu.", "Z deszczem czy bez – parasol i tak zostanie w domu.", "Dobry nastrój to wybór. Przynajmniej do obiadu.", "Czas leci, kiedy dobrze się bawisz. Dziś leci szybko.", "Piątek trzynastego to też zwykły dzień. Tylko ostrożniej.", "Śniadanie jest najważniejsze. Obiad też. Kolacja zresztą także.", "Dziś dzień jak z reklamy: wszystko świeci, nic nie działa.", "Jedna drzemka dziennie trzyma lekarza z daleka.", "Zasada dnia: co się odwlecze, to nie uciecze.", "Nie ma złej pogody, jest tylko źle dobrany kubek.", "Kiedy życie daje ci cytryny, zamów herbatę.", "Dziś zrobię wszystko. Zaraz po kawie.", "Nie wiem, co dziś będzie. Ale kalendarz wie, że jest.", "Pamiętaj: najlepszy dzień na dietę był wczoraj.", "Telefon ma 3% baterii. Tak jak ty o dziesiątej rano.", "Ciastko do kawy to nie zachcianka, to inwestycja.", "Dziś miło byłoby, gdyby wszystko poszło gładko. No i ewentualnie gładziej.", "Kto późno wstaje, ten widzi ładniejszy wschód. Ze śniadania.", "Dzisiaj pracuję nad cierpliwością. Powoli.", "Weekend za pasem. Pas jest dość długi.", "Zrób dziś jedną rzecz. Ale porządnie. Albo wcale.", "Mała rzecz, a cieszy. Zwłaszcza gdy to ciastko.", "Dziś wszystko w porządku. A jak nie, to z kawą będzie.", "Na wszystko jest czas. Prócz kolejki w sklepie.", "Jak się uśmiechasz, to się uśmiecha cały świat. Albo przynajmniej sąsiad.", "Zima, wiosna, lato, jesień – zawsze jest na co ponarzekać.", "Odpocznij chwilę. Reszta może poczekać, bo i tak się nie spieszy.", "Dzień jest długi, ale herbata dłuższa.", "Dobry plan to taki, który kończy się drzemką.", "Każdy dzień jest piękny. Niektóre po prostu mniej.", "Przeszłość ucieka, przyszłość nadchodzi, a ja dopijam kawę.", "Dzisiaj święta lenistwa – obchodzone codziennie.", "Jak coś jest na czterech literach, to najpewniej na kanapie.", "Wyjdź na spacer. Albo przynajmniej do okna.", "Uśmiech to najtańszy gadżet. Bez wymiany baterii.", "Dzień bez żartu to dzień stracony. Ten uratowany.", "Gdy nie wiesz, co robić – zrób herbatę.", "Śmiech to zdrowie. Nawet jak się śmiejesz z siebie.", "Nie przejmuj się. Wszystko i tak będzie za dwie godziny inaczej.", "Dziś będzie tak, jak będzie. Czyli różnie.", "Wiosna w kalendarzu, a śnieg w ogrodzie. Klasyka.", "Wszystko, co dobre, kończy się za szybko. Poza poniedziałkiem.", "Dzień dobry, światłu i ciepłej skarpetce.", "Kto ma pilota, ten ma władzę.", "Dobry dzień na odkrycie czegoś nowego w lodówce.", "Pamiętaj o wodzie. Czasem też o sobie.", "Dzień zaczyna się od budzika, a kończy na kanapie.", "Najlepszy czas na kawę to teraz. Zawsze teraz.", "Nawet najdłuższy dzień ma swoje zachodzące słońce.", "Jeśli ktoś mówi: trzy minuty, to zwykle znaczy dwadzieścia.", "Dzisiaj o nic nie pytaj, wszystko będzie niespodzianką.", "Wiesz, co jest dobre na wszystko? Sen. No i kawałek sernika.", "Ten dzień ma wszystko: początek, środek i koniec.", "Ambitne plany są piękne. Kanapa jeszcze piękniejsza.", "Dzień dobry! Zegarek już wie, że się spóźniasz.", "W kalendarzu zapisane? To już praktycznie zrobione.", "Kiedy nikt nie widzi, każdy tańczy w kuchni.", "Przyjemność z drobiazgów: pierwsza łyżka zupy, ostatni kęs ciasta.", "Pamiętaj: to tylko dzień. Ale za to jaki!", "Nie ma to jak dobry film na wieczór i zła decyzja na przekąskę.", "Czasem trzeba odpuścić. Zwłaszcza zmywanie.", "Niedziela: rano świeżo, wieczorem poniedziałek na horyzoncie.", "Dziś każdy może być bohaterem. Zwłaszcza ten, kto zrobił śniadanie.", "Gdyby wszystko było proste, nikt by nie pił kawy.", "Zacznij dzień z uśmiechem, skończ z herbatą.", "Jak się dobrze spać, to się dobrze wstaje. A jak się dobrze wstaje, to już nie wiadomo.", "Przyda się chwila ciszy. Najlepiej z ciastem.", "Dziś mój plan to: plan awaryjny.", "Dziwne, ale prawdziwe: to już ten dzień.", "Odkładanie spraw to też sposób na zarządzanie czasem.", "Dziś nie panikuję. Mam na to termin w piątek.", "Na dworze pochmurno, w głowie słonecznie. Albo odwrotnie.", "Człowiek bez kawy to człowiek bez planu.", "Drobny sukces dnia: wstałeś. Resztę uzupełnisz potem.", "Zawsze jest czas na jeszcze jedną herbatę.", "Jeśli coś nie wyszło, było to niespodzianką.", "Najważniejsze, żeby było wygodnie. Reszta jakoś to będzie.", "Dziś nie ma co się spieszyć. Pociąg i tak odjechał.", "Trzymaj się dziś mocno. A jak nie, to chociaż kubka.", "Dobre rzeczy przychodzą do tych, którzy nie wstają zbyt wcześnie.", "Chwila oddechu: wdech, wydech, kawa.", "Dzisiaj święto – dzień jak co dzień.", "Gdybyś dziś miał lepszy pomysł, nikt by się nie zorientował.", "Mądry dzień jest ten, w którym zjesz jeszcze kawałek ciasta.", "Po deszczu zawsze wychodzi słońce, a po słońcu sąsiad z wiertarką.", "Dziś bądź dla siebie miły. Dla kawy też.", "Mało kto wie, że kanapa ma własne zdanie.", "Są dni, kiedy wszystko się udaje. Ten też może być.", "Ciepły koc to najlepszy gadżet roku.", "Wszystko jest do zrobienia. Wystarczy to zrobić. Jutro.", "Plan na dziś: przeżyć, najlepiej z podwieczorkiem.", "Dzień jak dzień. Z dodatkiem cukru.", "Dla chcącego nic trudnego. Dla niechcącego – drzemka.", "Dziś nie ma złych decyzji. Są tylko ciekawe wymówki.", "Zwolnij tempo. Zegar też się nie spieszy, tyka równo.", "Dobry humor to rzecz zaraźliwa. Roznoś hojnie.", "Przytul dzisiaj kogoś. Albo przynajmniej poduszkę.", "Dziś pierwszy dzień reszty twojego życia. I też trochę niedzieli.", "Nie ma głupich pytań. Są późne godziny.", "Cokolwiek się dzisiaj stanie, nikt nie zauważy.", "Nawet rzeczy najmniejsze mogą zepsuć dzień. Albo go uratować.", "Jeśli wszystko wydaje się proste, to coś pominąłeś.", "Wszyscy mówią o szczęściu. A to ciastko.", "Czasem lepiej milczeć. Zwłaszcza przy ciastku.", "Dziś jedyna aktywność: oddychanie. Ale z klasą.", "Słońce wschodzi, wszystko się budzi. Poza kotem.", "Spróbuj dziś czegoś nowego. Na przykład położyć się wcześniej.", "W cieple domu najłatwiej o optymizm.", "Rób dziś swoje, a reszta niech się martwi sama.", "Pytanie dnia: czy to już obiad?", "Mały krok dla człowieka, wielki skok dla kanapy.", "Dobry dzień na dobre wiadomości. Jak będą, to dobrze.", "Wolno lubić poniedziałek. Nikt nie patrzy.", "Każdy ma swój rytm. Mój to snooze.", "Dziś żadnych zmartwień. Jutro też pusto.", "Zrób przerwę. A potem jeszcze jedną.", "Ludzie dzielą się na tych, co jedzą na śniadanie i tych, co jedzą ciastko.", "Dzisiaj lepiej zrobić jedną rzecz dobrze niż dziesięć byle jak. Ale może jednak dziesięć?", "Wszystko jest kwestią podejścia. I dobrego podjazdu.", "Kalendarz ma rację. Zawsze.", "Dzień uśmiechu zaczyna się od pierwszej kawy.", "Nie ma to jak własny kąt i ciepła herbata.", "Jest dobrze. Gdyby tylko było odrobinę lepiej.", "Dzisiaj zwolnię, zanim ktoś mnie o to poprosi.", "Na zimę zawsze mamy dość zapasów. Szczególnie ciasteczek.", "Z wiosną i optymizm odżywa. Alergia też.", "Lato to czas, kiedy nikt nie wie, gdzie są okulary.", "Jesień: pora kocy, zup i ciągłego ‘jeszcze pięć minut’.", "Czasem milczenie jest złotem, a czasem po prostu nie ma co dodać.", "Bądź dziś taki, jakim chciałbyś być. Albo przynajmniej wyspany.", "Nigdy nie jest za późno na kolejne śniadanie.", "Wieczorem wszystko wygląda lepiej. Zwłaszcza łóżko.", "Dzień bez problemów jest możliwy. Kiedyś. Jak już coś naprawimy.", "Optymista widzi pełną szklankę, a realista zaraz ją wypije.", "Kiedy pada, wszystko jest wymówką. Cudowne uczucie.", "Idź po swoje. A jak nie dasz rady, to się zamów.", "Odpowiedź na wszystko: najpierw obiad.", "W dobrym towarzystwie nawet poniedziałek jest znośny.", "Dziś trochę mniej planów, trochę więcej herbaty.", "Wszystko się układa, tylko nie wiadomo jeszcze w co.", "Niech ten dzień będzie lekki jak puch. I równie rzadko się pojawia.", "Nie bój się nowego dnia. On boi się ciebie bardziej.", "Dziś wyjątkowo nic wyjątkowego. I dobrze.", "Każdy dzień to nowa strona. Pierwsza linijka: kawa.", "Zadbaj o siebie. Resztą zajmie się czas.", "To, co ważne, jest zwykle z ciastem.", "Niech cię dziś nic nie zaskoczy. Poza dobrą wiadomością.", "Jeśli masz zły dzień, to znaczy, że masz też jutro.", "Mądrości dnia: jedna – drzemka.", "Pierwsze kroki są najtrudniejsze. Zwłaszcza z łóżka.", "Z uśmiechem do przodu. Z herbatą na wszelki wypadek.", "Dobranoc to najlepsze słowo na koniec dnia.", "Jutro będzie lepiej. A dziś jest całkiem znośnie.", "Czas to pieniądz. Ale kawa jest ważniejsza.", "Sprawy do załatwienia zawsze poczekają. Na ciebie też.", "Wszystko, co dziś ważne, zmieści się na jednej karteczce. Zgubionej.", "Nie martw się na zapas. Zapas się zmarnuje.", "Dzień jest jak szuflada: zawsze coś w nim się znajdzie.", "Oby pogoda była łaskawa, a lodówka pełna.", "Życie jest piękne. Szczególnie po kawie.", "Przekąska to też posiłek. Zwłaszcza o północy.", "Do trzech razy sztuka. Do czterech – zmywarka."];
+        let calWeekOff = 0, calDayOff = 0, calOffTimer = null;
+        function armOffReset() {
+            clearTimeout(calOffTimer);
+            calOffTimer = setTimeout(() => { if (calWeekOff || calDayOff) { calWeekOff = 0; calDayOff = 0; if (calActive()) updateCalendarUI(); } }, 90000);
+        }
+        function calWeekNav(d) { calWeekOff += d; armOffReset(); updateCalendarUI(); }
+        function calDayNav(d) { calDayOff += d; armOffReset(); updateCalendarUI(); }
+        function calOffToday() { calWeekOff = 0; calDayOff = 0; clearTimeout(calOffTimer); updateCalendarUI(); }
+        function mondayOf(off) { const n = new Date(); n.setHours(12, 0, 0, 0); n.setDate(n.getDate() - ((n.getDay() + 6) % 7) + off * 7); return n; }
+        function dayOfYear(d) { return Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(d.getFullYear(), 0, 0)) / 864e5); }
+        function entryLineHTML(key, compact) {
+            const e = shifts[key] || {}, t = SHIFT_TYPES[e.s], h = HOLIDAYS[key];
+            const parts = [];
+            if (t) parts.push(`<span class="cal-badge" style="background:${t.hex}">${t.letter}</span> <span style="color:${t.hex};font-weight:700">${t.name}${e.h ? ' ' + esc(e.h) : ''}</span>`);
+            if (h) parts.push(`<i class="wk-hol ${h.t === 'l' ? 'l' : ''}"></i>${esc(h.pl)}`);
+            if (e.n) parts.push(`<b style="color:#fbbf24">!</b> ${esc(e.n)}`);
+            return parts.join(compact ? ' · ' : '<br>');
+        }
+        function updateWeekUI() {
+            const dyn = document.getElementById('cal-dyn');
+            if (!dyn) return;
+            const mon = mondayOf(calWeekOff), sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+            const tk = todayKey();
+            const label = mon.getMonth() === sun.getMonth()
+                ? `${mon.getDate()}–${sun.getDate()} ${PL_MONTHS_SHORT[sun.getMonth()]} ${sun.getFullYear()}`
+                : `${mon.getDate()} ${PL_MONTHS_SHORT[mon.getMonth()]} – ${sun.getDate()} ${PL_MONTHS_SHORT[sun.getMonth()]} ${sun.getFullYear()}`;
+            const DAY_SHORT = ['Nd', 'Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'Sb'];
+            let rows = '';
+            for (let i = 0; i < 7; i++) {
+                const d = new Date(mon); d.setDate(mon.getDate() + i);
+                const key = dkey(d.getFullYear(), d.getMonth(), d.getDate());
+                const e = shifts[key] || {}, h = HOLIDAYS[key], t = SHIFT_TYPES[e.s];
+                const isToday = key === tk, wkend = d.getDay() === 0;
+                rows += `<button type="button" class="wk-row ${isToday ? 'today' : ''}" onclick="openDayModal('${key}')" style="${t ? `background:rgba(${t.rgb},.13)` : ''}">
+                    <span class="wk-day"><span class="block font-bold ${wkend ? 'text-red-400' : 'text-theme-secondary'}" style="font-size:.75rem">${DAY_SHORT[d.getDay()]}</span><span class="block mono-digits font-extrabold ${isToday ? 'text-theme-accent' : 'text-theme-primary'}" style="font-size:1.35rem">${d.getDate()}</span></span>
+                    <span class="flex-1 min-w-0 text-[12px] leading-tight text-theme-primary" style="overflow:hidden;text-overflow:ellipsis">${entryLineHTML(key, true) || '<span class="text-zinc-600">—</span>'}</span></button>`;
+            }
+            dyn.innerHTML = `
+                <div class="flex items-center justify-between border-b border-theme pb-1.5 shrink-0 gap-1">
+                    <button onclick="calWeekNav(-1)" class="cal-nav" title="Poprzedni tydzień">‹</button>
+                    <div class="min-w-0 flex-1 text-center text-theme-accent font-bold uppercase tracking-wider text-xs" onclick="calOffToday()">${label}</div>
+                    <button onclick="calWeekNav(1)" class="cal-nav" title="Następny tydzień">›</button>
+                    <button onclick="calOffToday()" class="bg-theme-accent text-black font-bold text-[10px] px-2 py-1 rounded-full shrink-0">DZIŚ</button>
+                </div>
+                <div class="flex flex-col flex-1 min-h-0 gap-1">${rows}</div>`;
+        }
+        function updateRetroUI() {
+            const dyn = document.getElementById('cal-dyn');
+            if (!dyn) return;
+            const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + calDayOff);
+            const key = dkey(d.getFullYear(), d.getMonth(), d.getDate());
+            const phrase = RETRO_PHRASES[(dayOfYear(d) - 1) % RETRO_PHRASES.length];
+            const h = HOLIDAYS[key];
+            const entry = entryLineHTML(key, false);
+            dyn.innerHTML = `
+                <div class="w-full h-full flex items-center justify-center p-1" style="position:relative">
+                  <div class="retro-sheet" onclick="openDayModal('${key}')">
+                    <div class="retro-top" style="font-size:clamp(.75rem,1.6vw,1.05rem)">${PL_MONTHS_NOM[d.getMonth()]} ${d.getFullYear()}</div>
+                    <div class="flex-1 min-h-0 flex flex-col items-center justify-around" style="padding:.3rem 0">
+                      <div class="retro-num" style="font-size:clamp(4rem,14vw,8.5rem)">${d.getDate()}</div>
+                      <div style="font-weight:700;letter-spacing:.2em;text-transform:uppercase;font-size:clamp(.8rem,1.8vw,1.15rem)${d.getDay() === 0 ? ';color:#b8321f' : ''}">${PL_DAYS[d.getDay()]}</div>
+                      ${h ? `<div style="background:#b8321f;color:#fff3dc;padding:.1rem .6rem;border-radius:.3rem;font-weight:700;font-size:.8rem">${esc(h.pl)}</div>` : ''}
+                      <div class="retro-phrase" style="font-size:clamp(.75rem,1.5vw,1rem)">„${esc(phrase)}”</div>
+                      <div style="font-family:system-ui,sans-serif;font-size:.78rem;text-align:center;line-height:1.35;padding:0 .6rem">${entry.replace(/color:#fbbf24/g, 'color:#b8321f').replace(/class="cal-badge"/g, 'class="cal-badge"')}</div>
+                    </div>
+                  </div>
+                  <button class="retro-nav" style="left:2px" onclick="event.stopPropagation();calDayNav(-1)" title="Poprzedni dzień">‹</button>
+                  <button class="retro-nav" style="right:2px" onclick="event.stopPropagation();calDayNav(1)" title="Następny dzień">›</button>
+                </div>`;
+        }
+
         function getCalendarHTML() {
+            if (state.calStyle === 'week' || state.calStyle === 'retro') {
+                return `<div class="cal-root"><div id="cal-dyn" class="flex flex-col h-full min-w-0 min-h-0 overflow-hidden gap-1"></div></div>`;
+            }
             if (state.calStyle === 'flip') {
                 return `
                 <div class="w-full h-full flex flex-col items-center justify-center p-2" onclick="openDayModal(todayKey())">
@@ -1454,6 +1574,8 @@
         function updateCalendarUI() {
             const now = new Date();
             const today = now.getDate(), tY = now.getFullYear(), tM = now.getMonth();
+            if (state.calStyle === 'week') { updateWeekUI(); return; }
+            if (state.calStyle === 'retro') { updateRetroUI(); return; }
 
             if (state.calStyle === 'flip') {
                 const dEl = document.getElementById('cal-flip-day');
@@ -1494,7 +1616,7 @@
                 cell.type = 'button';
                 cell.className = 'cal-day' + (isToday ? ' today' : '') + (isSunday ? ' sun' : '') + (hol ? ' hol-day' : '');
                 if (t) cell.style.background = `rgba(${t.rgb},.16)`;
-                cell.innerHTML = `<span class="cal-num">${d}</span>${t ? shiftBadgeHTML(e.s) : ''}${hol ? `<i class="cal-hol ${hol.t === 'l' ? 'l' : ''}"></i>` : ''}${e && e.n ? '<i class="cal-note"></i>' : ''}`;
+                cell.innerHTML = `<span class="cal-num">${d}</span>${t ? shiftBadgeHTML(e.s) : ''}${hol ? `<i class="cal-hol ${hol.t === 'l' ? 'l' : ''}"></i>` : ''}${e && e.n ? '<i class="cal-note">!</i>' : ''}`;
                 cell.onclick = () => calDayTap(key);
                 grid.appendChild(cell);
             }
@@ -1986,7 +2108,7 @@
         }
         function syncNativePanels() {
             if (!window.StandByNative) return;
-            const modalOpen = ['config-modal', 'places-modal', 'day-modal', 'cmd-modal'].some(id => {
+            const modalOpen = ssActive || ['config-modal', 'places-modal', 'day-modal', 'cmd-modal'].some(id => {
                 const m = document.getElementById(id);
                 return m && !m.classList.contains('hidden');
             });
@@ -2113,6 +2235,7 @@
                 <div class="flex items-center justify-between gap-2 mb-1"><span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Aktualizacja</span><span class="text-[11px] text-zinc-500">wersja ${esc(lv)}</span></div>
                 <div class="text-sm text-zinc-200 mb-2 ${updAvailable() ? 'text-theme-accent font-bold' : ''}">${esc(status || 'Naciśnij „Sprawdź”.')}</div>
                 ${upd.state === 'downloading' ? `<div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden mb-2"><div class="h-full bg-theme-accent" style="width:${upd.pct}%"></div></div>` : ''}
+                ${upd.state === 'installing' || upd.state === 'perm' || /Błąd/.test(upd.msg) ? '<div class="text-[11px] text-zinc-500 mb-2">Jeśli Android odrzuci instalację („aplikacja nie zainstalowana” / konflikt podpisu): odinstaluj StandBy i zainstaluj APK ręcznie – tylko ten jeden raz. Kolejne aktualizacje przejdą już z przycisku.</div>' : ''}
                 <div class="flex gap-2">${btn}<button onclick="checkUpdate(true)" ${busy ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-200 font-bold text-sm">↻ Sprawdź</button></div>`;
         }
         function checkUpdate(manual) {
@@ -2148,7 +2271,7 @@
            MEDIA v2 – jeden silnik odtwarzania (radio + pliki), YouTube w panelu,
            Spotify/YouTube przez zainstalowane aplikacje.
            ==================================================================== */
-        const MD_APPS = [['Radio', '📻', 'Radio'], ['Pliki', '📁', 'Pliki'], ['YouTube', '▶', 'YouTube'], ['Spotify', '🎧', 'Spotify']];
+        const MD_APPS = [['Radio', '📻', 'Radio'], ['Pliki', '📁', 'Pliki'], ['YouTube', '▶', 'YouTube'], ['Pluto', '📺', 'Pluto TV'], ['Spotify', '🎧', 'Spotify']];
         const MD_MIRRORS = ['https://de1.api.radio-browser.info', 'https://de2.api.radio-browser.info', 'https://nl1.api.radio-browser.info', 'https://at1.api.radio-browser.info'];
         const STATION_DEFAULTS = [
             { name: 'Rock FM', sub: 'Hiszpania · rock', urls: ['https://rockfm-cope-rrcast.flumotion.com/cope/rockfm-low.mp3', 'http://flucast31-h-cloud.flumotion.com/cope/rockfm-low.mp3', 'https://rockfm.cope.stream.flumotion.com/cope/rockfm/playlist.m3u8'] },
@@ -2254,7 +2377,7 @@
             const next = () => {
                 if (i >= MD_MIRRORS.length) { pl.search.state = 'error'; renderGrid(); return; }
                 fetch(MD_MIRRORS[i++] + path).then(r => { if (!r.ok) throw 0; return r.json(); }).then(arr => {
-                    pl.search.res = arr.map(x => ({ name: String(x.name || '').trim(), sub: [x.country, String(x.tags || '').split(',').slice(0, 2).join(', ')].filter(Boolean).join(' · '), urls: [x.url_resolved || x.url] }))
+                    pl.search.res = arr.map(x => ({ name: String(x.name || '').trim(), sub: [x.country, String(x.tags || '').split(',').slice(0, 2).join(', ')].filter(Boolean).join(' · '), urls: [x.url_resolved || x.url], icon: x.favicon || '' }))
                         .filter(x => x.name && x.urls[0]);
                     pl.search.state = 'done'; renderGrid();
                 }).catch(next);
@@ -2310,6 +2433,7 @@
             const q = ((document.getElementById('md-q') || {}).value || '').trim();
             if (window.StandByNative && StandByNative.openApp) {
                 if (kind === 'sp') StandByNative.openApp('com.spotify.music', q ? 'spotify:search:' + encodeURIComponent(q) : '');
+                else if (kind === 'pluto') StandByNative.openApp('tv.pluto.android', '');
                 else StandByNative.openApp('com.google.android.youtube', q ? 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q) : '');
             } else showToast('Otwieranie aplikacji działa tylko w zainstalowanym APK.');
         }
@@ -2353,24 +2477,38 @@
         }
         const mdVolume = () => `<div class="flex items-center gap-2 text-sm text-theme-secondary shrink-0">🔈<input type="range" min="0" max="100" value="${pl.vol}" oninput="setVol(this.value)" class="flex-1">🔊</div>`;
 
+        const ST_COLORS = ['#0ea5e9', '#f59e0b', '#a78bfa', '#2dd4bf', '#f472b6', '#4ade80', '#fb7185', '#facc15'];
+        function stAvatar(x, size) {
+            let h = 0; const nm = String(x.name || '?');
+            for (let i = 0; i < nm.length; i++) h = (h * 31 + nm.charCodeAt(i)) % 997;
+            const col = ST_COLORS[h % ST_COLORS.length];
+            const letter = esc(nm.replace(/[^A-Za-z0-9ĄĆĘŁŃÓŚŹŻąćęłńóśźż]/g, '').slice(0, 2).toUpperCase() || '♪');
+            const img = x.icon && /^https?:/.test(x.icon) ? `<img src="${esc(x.icon)}" alt="" loading="lazy" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#fff" onerror="this.remove()">` : '';
+            return `<span style="position:relative;display:inline-flex;align-items:center;justify-content:center;width:${size}px;height:${size}px;border-radius:50%;overflow:hidden;flex-shrink:0;background:${col};color:#0b0b0b;font-weight:800;font-size:${Math.round(size * 0.38)}px">${letter}${img}</span>`;
+        }
         function getRadioHTML() {
-            let lower;
+            const bigBtn = 'style="min-height:44px"';
+            let right;
             if (pl.view === 'search') {
                 const sr = pl.search;
                 const res = sr.state === 'loading' ? '<div class="text-theme-secondary text-xs text-center py-4">Szukam…</div>'
                     : sr.state === 'error' ? '<div class="text-red-400 text-xs text-center py-4">Nie udało się połączyć z katalogiem stacji.</div>'
                     : sr.state === 'done' && !sr.res.length ? '<div class="text-theme-secondary text-xs text-center py-4">Nic nie znaleziono.</div>'
-                    : sr.res.map((x, i) => `<div class="flex items-center gap-1.5"><div class="flex-1 min-w-0 px-3 py-1.5 rounded-xl bg-zinc-900/70 border border-zinc-800"><div class="text-xs font-bold text-zinc-100 truncate">${esc(x.name)}</div><div class="text-[10px] text-zinc-500 truncate">${esc(x.sub)}</div></div><button onclick="stAdd(${i})" class="w-9 h-9 rounded-xl bg-theme-accent text-black font-extrabold shrink-0">+</button></div>`).join('');
-                lower = `<div class="flex gap-1.5 shrink-0"><button onclick="stView('list')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-200 border border-zinc-700">←</button>
-                    <input id="st-q" type="text" value="${esc(sr.q)}" placeholder="Nazwa stacji…" class="flex-1 min-w-0 bg-black border border-zinc-800 rounded-xl px-3 py-1.5 text-xs text-white outline-none focus:border-zinc-500" onkeydown="if(event.key==='Enter')stSearch()">
-                    <button onclick="stSearch()" class="px-3 py-1.5 rounded-xl bg-theme-accent text-black font-bold text-xs">Szukaj</button></div>
-                    <div class="flex-1 min-h-[60px] overflow-y-auto no-scrollbar space-y-1">${res}</div>`;
+                    : sr.res.map((x, i) => `<div class="flex items-center gap-2 px-2 py-1.5 rounded-xl bg-zinc-900/70 border border-zinc-800" style="min-height:48px">${stAvatar(x, 34)}<div class="flex-1 min-w-0 md-name"><div class="text-xs font-bold text-zinc-100 truncate">${esc(x.name)}</div><div class="text-[10px] text-zinc-500 truncate">${esc(x.sub)}</div></div><button onclick="stAdd(${i})" class="w-10 h-10 rounded-xl bg-theme-accent text-black font-extrabold text-lg shrink-0">+</button></div>`).join('');
+                right = `<div class="flex gap-1.5 shrink-0"><button onclick="stView('list')" class="px-4 rounded-xl text-sm font-bold bg-zinc-900 text-zinc-200 border border-zinc-700" ${bigBtn}>←</button>
+                    <input id="st-q" type="text" value="${esc(sr.q)}" placeholder="Nazwa stacji…" class="flex-1 min-w-0 bg-black border border-zinc-800 rounded-xl px-3 text-sm text-white outline-none focus:border-zinc-500" ${bigBtn} onkeydown="if(event.key==='Enter')stSearch()">
+                    <button onclick="stSearch()" class="px-4 rounded-xl bg-theme-accent text-black font-bold text-sm" ${bigBtn}>🔍</button></div>
+                    <div class="flex-1 min-h-[60px] overflow-y-auto no-scrollbar space-y-1.5">${res}</div>`;
             } else {
-                const list = pl.stations.map((x, i) => `<div class="flex items-center gap-1.5"><button onclick="radioPlay(${i})" class="flex-1 min-w-0 text-left px-3 py-2 rounded-xl text-xs font-bold flex items-center gap-2 ${i === pl.idx && pl.src === 'radio' ? 'bg-theme-accent text-black' : 'bg-zinc-900/70 text-zinc-200 border border-zinc-800'}"><span class="truncate flex-1">${esc(x.name)}</span><span class="text-[10px] font-normal opacity-70 truncate max-w-[45%]">${esc(x.sub || '')}</span></button><button onclick="stRemove(${i})" class="w-8 h-8 rounded-lg text-zinc-500 hover:text-red-400 text-xs shrink-0" title="Usuń z listy">✕</button></div>`).join('');
-                lower = `<div class="flex gap-1.5 shrink-0"><button onclick="stView('search')" class="flex-1 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-200 border border-zinc-700">🔍 Znajdź i dodaj stację</button><button onclick="stReset()" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400 border border-zinc-800" title="Przywróć domyślne">↺</button></div>
-                    <div class="flex-1 min-h-[60px] overflow-y-auto no-scrollbar space-y-1">${list}</div>`;
+                const list = pl.stations.map((x, i) => {
+                    const on = i === pl.idx && pl.src === 'radio';
+                    return `<div class="flex items-center gap-1"><button onclick="radioPlay(${i})" title="${esc(x.name)}" class="flex-1 min-w-0 text-left px-2 rounded-xl flex items-center gap-2 ${on ? 'bg-theme-accent text-black' : 'bg-zinc-900/70 text-zinc-200 border border-zinc-800'}" style="min-height:50px">${stAvatar(x, 36)}<span class="md-name min-w-0 flex-1"><span class="block text-sm font-bold truncate">${esc(x.name)}</span><span class="block text-[10px] font-normal opacity-70 truncate">${esc(x.sub || '')}</span></span></button><button onclick="stRemove(${i})" class="md-rm w-9 h-10 rounded-lg text-zinc-500 text-sm shrink-0" title="Usuń z listy">✕</button></div>`;
+                }).join('');
+                right = `<div class="flex gap-1.5 shrink-0"><button onclick="stView('search')" class="flex-1 rounded-xl text-sm font-bold bg-zinc-900 text-zinc-100 border border-zinc-700 active:scale-95 transition" ${bigBtn} title="Znajdź i dodaj stację">🔍<span class="md-name"> Dodaj stację</span></button><button onclick="stReset()" class="px-4 rounded-xl text-sm font-bold bg-zinc-900 text-zinc-300 border border-zinc-800 active:scale-95 transition" ${bigBtn} title="Przywróć domyślne">↺</button></div>
+                    <div class="flex-1 min-h-[60px] overflow-y-auto no-scrollbar space-y-1.5">${list}</div>`;
             }
-            return mdNowCard('📻', 'Wybierz stację') + mdControls('mdStep') + mdVolume() + lower;
+            const left = mdNowCard('📻', 'Wybierz stację') + mdControls('mdStep') + mdVolume();
+            return `<div class="md-radio"><div class="md-left">${left}</div><div class="md-right">${right}</div></div>`;
         }
         function getFilesHTML() {
             const showVid = pl.src === 'file' && pl.video;
@@ -2390,6 +2528,13 @@
                 <div class="relative flex-1 min-h-[80px] bg-black rounded-xl overflow-hidden border border-zinc-800">${panelHTML('yt', ytUrl, 'YouTube')}</div>
                 <button onclick="openInApp('yt')" class="shrink-0 py-2 rounded-xl bg-zinc-900 border border-zinc-700 text-theme-primary font-bold text-xs">📱 Otwórz w aplikacji YouTube</button>`;
         }
+        function getPlutoHTML() {
+            return `<div class="flex gap-1.5 shrink-0">
+                <div class="flex-1 min-w-0 px-3 flex items-center text-sm font-bold text-theme-primary rounded-xl bg-zinc-900/70 border border-zinc-800" style="min-height:44px">📺 Pluto TV – kanały na żywo</div>
+                <button onclick="reloadPanel('pluto')" class="px-4 rounded-xl text-sm font-bold bg-zinc-900 text-zinc-300 border border-zinc-800" style="min-height:44px">↻</button></div>
+                <div class="relative flex-1 min-h-[80px] bg-black rounded-xl overflow-hidden border border-zinc-800">${panelHTML('pluto', 'https://pluto.tv/live-tv', 'Pluto TV')}</div>
+                <button onclick="openInApp('pluto')" class="shrink-0 py-2.5 rounded-xl bg-zinc-900 border border-zinc-700 text-theme-primary font-bold text-xs">📱 Otwórz w aplikacji Pluto TV</button>`;
+        }
         function getSpotifyHTML() {
             return `<div class="flex-1 min-h-0 flex flex-col justify-center gap-3 rounded-2xl p-4" style="${MD_CARD}">
                 <div class="text-center text-4xl">🎧</div><div class="text-center font-extrabold text-theme-primary">Spotify</div>
@@ -2399,10 +2544,313 @@
         }
         function getMediaHTML() {
             if (!MD_APPS.some(a => a[0] === state.mediaApp)) state.mediaApp = 'Radio';
-            const body = { Radio: getRadioHTML, Pliki: getFilesHTML, YouTube: getYouTubeHTML, Spotify: getSpotifyHTML }[state.mediaApp]();
+            const body = { Radio: getRadioHTML, Pliki: getFilesHTML, YouTube: getYouTubeHTML, Pluto: getPlutoHTML, Spotify: getSpotifyHTML }[state.mediaApp]();
             return `<div class="w-full h-full flex flex-col gap-2 p-1 min-h-0">${mdTabsHTML()}${body}</div>`;
         }
+        // Układ radia: kolumna stacji po prawej; przy wąskim panelu stacje pod spodem, przy bardzo wąskiej kolumnie same ikony
+        function layoutMedia() {
+            const r = document.querySelector('.md-radio');
+            if (!r) return;
+            const w = r.getBoundingClientRect().width;
+            r.classList.toggle('md-narrow', w < 460);
+            const right = r.querySelector('.md-right');
+            if (right) r.classList.toggle('md-iconly', !r.classList.contains('md-narrow') && right.getBoundingClientRect().width < 150);
+        }
         window.__fpReady = true;
+
+        /* ====================================================================
+           WYGASZACZ (animacje) + CZUJNIK ŚWIATŁA / JASNOŚĆ AUTOMATYCZNA
+           ==================================================================== */
+        const SS_THEMES_LIST = [['aquarium', '🐠', 'Akwarium'], ['cosmos', '🌌', 'Kosmos'], ['city', '🌃', 'Miasto nocą'], ['rain', '🌧', 'Deszcz na szybie'], ['matrix', '🟩', 'Matrix'], ['fire', '🔥', 'Kominek']];
+        let ssCfg = { theme: 'aquarium', idle: 0, dark: false, lux: 15, motion: false, auto: false };
+        try { const o = JSON.parse(localStorage.getItem('sb_ss') || 'null'); if (o) for (const k in o) ssCfg[k] = o[k]; } catch (e) {}
+        function ssSave() { try { localStorage.setItem('sb_ss', JSON.stringify(ssCfg)); } catch (e) {} }
+        let ssActive = false, ssRunner = null, ssPanelRunner = null, ssPanelCanvas = null;
+        let ssLastAct = Date.now(), ssLux = -1, ssLuxBase = -1, ssDarkSince = 0, ssCooldownUntil = 0, ssBright = 1;
+        let ssMotion = { stream: null, video: null, prev: null, timer: null, canvas: null };
+
+        const R = Math.random;
+        const SS_THEMES = {
+            aquarium() {
+                let fish = [], bubbles = [], weeds = [];
+                const cols = ['#fb923c', '#facc15', '#38bdf8', '#f472b6', '#a3e635', '#c084fc', '#f87171'];
+                return {
+                    init(w, h) {
+                        fish = []; bubbles = []; weeds = [];
+                        for (let i = 0; i < 8; i++) fish.push({ x: R() * w, y: h * (0.12 + R() * 0.6), v: (6 + R() * 18) * (R() < .5 ? -1 : 1), s: h * (0.035 + R() * 0.05), c: cols[i % cols.length], ph: R() * 6.28 });
+                        for (let i = 0; i < 24; i++) bubbles.push({ x: R() * w, y: R() * h, r: 1 + R() * 3, v: 10 + R() * 20, ph: R() * 6.28 });
+                        for (let i = 0; i < 9; i++) weeds.push({ x: w * (0.04 + i * 0.11 + R() * 0.04), hgt: h * (0.15 + R() * 0.2), ph: R() * 6.28 });
+                    },
+                    frame(c, w, h, t) {
+                        const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0a4d7a'); g.addColorStop(1, '#021a2e');
+                        c.fillStyle = g; c.fillRect(0, 0, w, h);
+                        c.fillStyle = 'rgba(180,230,255,.05)';
+                        for (let i = 0; i < 5; i++) { const x = w * (0.1 + i * 0.2) + Math.sin(t * 0.2 + i) * 20; c.beginPath(); c.moveTo(x, 0); c.lineTo(x + 40, 0); c.lineTo(x + 140, h); c.lineTo(x + 60, h); c.fill(); }
+                        c.fillStyle = '#c9b27a'; c.beginPath(); c.moveTo(0, h); c.lineTo(0, h * 0.94); for (let x = 0; x <= w; x += 20) c.lineTo(x, h * (0.93 + Math.sin(x * 0.03) * 0.012)); c.lineTo(w, h); c.fill();
+                        c.strokeStyle = '#2f9e5a'; c.lineWidth = Math.max(2, w * 0.006); c.lineCap = 'round';
+                        weeds.forEach(k => { c.beginPath(); c.moveTo(k.x, h * 0.95); for (let i = 1; i <= 6; i++) c.lineTo(k.x + Math.sin(t * 0.8 + k.ph + i * 0.5) * i * 4, h * 0.95 - k.hgt * i / 6); c.stroke(); });
+                        fish.forEach(f => {
+                            f.x += f.v * 0.066; if (f.v > 0 && f.x > w + f.s * 3) f.x = -f.s * 3; if (f.v < 0 && f.x < -f.s * 3) f.x = w + f.s * 3;
+                            const y = f.y + Math.sin(t * 0.8 + f.ph) * f.s * 0.8, d = f.v > 0 ? 1 : -1;
+                            c.save(); c.translate(f.x, y); c.scale(d, 1);
+                            c.fillStyle = f.c; c.beginPath(); c.ellipse(0, 0, f.s * 1.5, f.s * 0.8, 0, 0, 6.283); c.fill();
+                            c.beginPath(); c.moveTo(-f.s * 1.3, 0); c.lineTo(-f.s * 2.4, -f.s * 0.8 + Math.sin(t * 6 + f.ph) * f.s * 0.2); c.lineTo(-f.s * 2.4, f.s * 0.8 + Math.sin(t * 6 + f.ph) * f.s * 0.2); c.fill();
+                            c.fillStyle = '#fff'; c.beginPath(); c.arc(f.s * 0.8, -f.s * 0.2, f.s * 0.2, 0, 6.283); c.fill();
+                            c.fillStyle = '#000'; c.beginPath(); c.arc(f.s * 0.86, -f.s * 0.2, f.s * 0.1, 0, 6.283); c.fill();
+                            c.restore();
+                        });
+                        c.strokeStyle = 'rgba(200,240,255,.5)'; c.lineWidth = 1;
+                        bubbles.forEach(b => { b.y -= b.v * 0.066; if (b.y < -10) { b.y = h + 5; b.x = R() * w; } c.beginPath(); c.arc(b.x + Math.sin(t + b.ph) * 4, b.y, b.r, 0, 6.283); c.stroke(); });
+                    }
+                };
+            },
+            cosmos() {
+                let stars = [], shoot = null;
+                return {
+                    init(w, h) { stars = []; for (let i = 0; i < 170; i++) stars.push({ x: R() * w, y: R() * h, r: R() * 1.4 + 0.3, v: 1 + R() * 6, ph: R() * 6.28 }); },
+                    frame(c, w, h, t) {
+                        c.fillStyle = '#02020a'; c.fillRect(0, 0, w, h);
+                        let g = c.createRadialGradient(w * 0.3, h * 0.35, 0, w * 0.3, h * 0.35, w * 0.45); g.addColorStop(0, 'rgba(90,40,140,.28)'); g.addColorStop(1, 'rgba(90,40,140,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+                        g = c.createRadialGradient(w * 0.75, h * 0.7, 0, w * 0.75, h * 0.7, w * 0.4); g.addColorStop(0, 'rgba(20,90,140,.25)'); g.addColorStop(1, 'rgba(20,90,140,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+                        stars.forEach(s => { s.x -= s.v * 0.066; if (s.x < 0) { s.x = w; s.y = R() * h; } c.globalAlpha = 0.5 + 0.5 * Math.sin(t * 1.5 + s.ph); c.fillStyle = '#fff'; c.fillRect(s.x, s.y, s.r, s.r); });
+                        c.globalAlpha = 1;
+                        const pr = h * 0.17, px = w * 0.72, py = h * 0.38;
+                        g = c.createRadialGradient(px - pr * 0.4, py - pr * 0.4, pr * 0.1, px, py, pr); g.addColorStop(0, '#f5c27a'); g.addColorStop(1, '#8a4b1d');
+                        c.fillStyle = g; c.beginPath(); c.arc(px, py, pr, 0, 6.283); c.fill();
+                        c.strokeStyle = 'rgba(230,200,150,.55)'; c.lineWidth = pr * 0.08; c.beginPath(); c.ellipse(px, py, pr * 1.7, pr * 0.4, -0.35, 0, 6.283); c.stroke();
+                        if (!shoot && R() < 0.01) shoot = { x: R() * w * 0.8 + w * 0.2, y: R() * h * 0.4, l: 0 };
+                        if (shoot) { shoot.l += 1; const k = shoot.l; c.strokeStyle = 'rgba(255,255,255,' + Math.max(0, 1 - k / 14) + ')'; c.lineWidth = 2; c.beginPath(); c.moveTo(shoot.x - k * 9, shoot.y + k * 4); c.lineTo(shoot.x - k * 9 - 30, shoot.y + k * 4 + 13); c.stroke(); if (k > 14) shoot = null; }
+                    }
+                };
+            },
+            city() {
+                let bl = [], blinks = [];
+                return {
+                    init(w, h) {
+                        bl = []; let x = 0;
+                        while (x < w) { const bw = w * (0.05 + R() * 0.06), bh = h * (0.2 + R() * 0.42); const cols = Math.max(2, Math.floor(bw / 9)), rows = Math.max(3, Math.floor(bh / 11)); const win = []; for (let i = 0; i < cols * rows; i++) win.push(R() < 0.35 ? 1 : 0); bl.push({ x, w: bw, h: bh, cols, rows, win }); x += bw + 2; }
+                    },
+                    frame(c, w, h, t) {
+                        const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#050816'); g.addColorStop(0.65, '#1b1a3a'); g.addColorStop(1, '#5a2a4d'); c.fillStyle = g; c.fillRect(0, 0, w, h);
+                        c.fillStyle = '#fff'; for (let i = 0; i < 40; i++) c.fillRect((i * 97) % w, (i * 53) % (h * 0.5), 1.2, 1.2);
+                        c.fillStyle = '#f4efd8'; c.beginPath(); c.arc(w * 0.82, h * 0.18, h * 0.055, 0, 6.283); c.fill();
+                        bl.forEach((b, bi) => {
+                            c.fillStyle = '#0a0a14'; c.fillRect(b.x, h - b.h, b.w, b.h);
+                            const cw = b.w / b.cols, ch = b.h / b.rows;
+                            for (let i = 0; i < b.win.length; i++) {
+                                if (R() < 0.0008) b.win[i] = b.win[i] ? 0 : 1;
+                                if (!b.win[i]) continue;
+                                const cx = i % b.cols, cy = Math.floor(i / b.cols);
+                                c.fillStyle = (i % 7 === 0) ? '#9ad1ff' : '#ffd37a'; c.fillRect(b.x + cx * cw + cw * 0.25, h - b.h + cy * ch + ch * 0.25, cw * 0.5, ch * 0.5);
+                            }
+                        });
+                        const tall = bl.reduce((a, b) => b.h > a.h ? b : a, bl[0]);
+                        if (tall && Math.floor(t * 1.2) % 2 === 0) { c.fillStyle = '#ff2a2a'; c.beginPath(); c.arc(tall.x + tall.w / 2, h - tall.h - 4, 3, 0, 6.283); c.fill(); }
+                    }
+                };
+            },
+            rain() {
+                let drops = [], bokeh = [], streaks = [];
+                return {
+                    init(w, h) {
+                        drops = []; bokeh = []; streaks = [];
+                        for (let i = 0; i < 28; i++) bokeh.push({ x: R() * w, y: h * (0.35 + R() * 0.6), r: h * (0.02 + R() * 0.05), c: ['255,190,90', '120,180,255', '255,110,140', '150,255,190'][i % 4] });
+                        for (let i = 0; i < 40; i++) drops.push({ x: R() * w, y: R() * h, r: 2 + R() * 4, v: 0, wait: R() * 100 });
+                        for (let i = 0; i < 60; i++) streaks.push({ x: R() * w, y: R() * h, l: 8 + R() * 14, v: 160 + R() * 160 });
+                    },
+                    frame(c, w, h) {
+                        c.fillStyle = '#080b14'; c.fillRect(0, 0, w, h);
+                        bokeh.forEach(b => { const g = c.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r); g.addColorStop(0, 'rgba(' + b.c + ',.55)'); g.addColorStop(1, 'rgba(' + b.c + ',0)'); c.fillStyle = g; c.fillRect(b.x - b.r, b.y - b.r, b.r * 2, b.r * 2); });
+                        c.strokeStyle = 'rgba(190,210,255,.18)'; c.lineWidth = 1;
+                        streaks.forEach(s => { s.y += s.v * 0.066; if (s.y > h) { s.y = -s.l; s.x = R() * w; } c.beginPath(); c.moveTo(s.x, s.y); c.lineTo(s.x - 1.5, s.y + s.l); c.stroke(); });
+                        drops.forEach(d => {
+                            if (d.wait > 0) d.wait -= 1; else { d.v = Math.min(d.v + 0.4 + R() * 0.3, 6); d.y += d.v; if (R() < 0.08) { d.v = 0; d.wait = 10 + R() * 40; } }
+                            if (d.y > h + 10) { d.y = -10; d.x = R() * w; d.v = 0; d.wait = R() * 60; d.r = 2 + R() * 4; }
+                            c.strokeStyle = 'rgba(200,220,255,.12)'; c.lineWidth = d.r * 0.6; c.beginPath(); c.moveTo(d.x, d.y - d.v * 6); c.lineTo(d.x, d.y); c.stroke();
+                            c.fillStyle = 'rgba(210,225,255,.35)'; c.beginPath(); c.ellipse(d.x, d.y, d.r * 0.8, d.r, 0, 0, 6.283); c.fill();
+                            c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(d.x - d.r * 0.25, d.y - d.r * 0.3, d.r * 0.2, 0, 6.283); c.fill();
+                        });
+                    }
+                };
+            },
+            matrix() {
+                let cols = [], fs = 14, chars = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ0123456789';
+                return {
+                    init(w, h) { fs = Math.max(11, Math.round(h / 40)); cols = []; for (let i = 0; i < Math.floor(w / fs); i++) cols.push({ y: R() * h / fs, v: 0.4 + R() * 0.9 }); const c = document.createElement('canvas'); },
+                    frame(c, w, h) {
+                        c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(0, 0, w, h);
+                        c.font = fs + 'px monospace';
+                        cols.forEach((k, i) => {
+                            const ch = chars.charAt(Math.floor(R() * chars.length));
+                            c.fillStyle = '#d6ffd6'; c.fillText(ch, i * fs, k.y * fs);
+                            c.fillStyle = '#18d84a'; c.fillText(chars.charAt(Math.floor(R() * chars.length)), i * fs, (k.y - 1) * fs);
+                            k.y += k.v; if (k.y * fs > h + 40 && R() > 0.96) { k.y = 0; k.v = 0.4 + R() * 0.9; }
+                        });
+                    }
+                };
+            },
+            fire() {
+                let ps = [];
+                return {
+                    init(w, h) { ps = []; },
+                    frame(c, w, h) {
+                        c.globalCompositeOperation = 'source-over'; c.fillStyle = '#0a0503'; c.fillRect(0, 0, w, h);
+                        c.fillStyle = '#2a170c'; c.fillRect(w * 0.3, h * 0.88, w * 0.4, h * 0.06); c.fillStyle = '#1d0f07'; c.fillRect(w * 0.27, h * 0.92, w * 0.46, h * 0.06);
+                        for (let i = 0; i < 6; i++) ps.push({ x: w * (0.38 + R() * 0.24), y: h * 0.9, vx: (R() - 0.5) * 1.4, vy: -(1.5 + R() * 3) * (h / 300), l: 1, r: h * (0.03 + R() * 0.05) });
+                        c.globalCompositeOperation = 'lighter';
+                        ps = ps.filter(p => p.l > 0.02);
+                        ps.forEach(p => { p.x += p.vx + Math.sin(p.y * 0.05) * 0.6; p.y += p.vy; p.l *= 0.94; const rr = p.r * (0.4 + p.l); const a = p.l * 0.5; c.fillStyle = p.l > 0.6 ? 'rgba(255,210,90,' + a + ')' : p.l > 0.3 ? 'rgba(255,110,20,' + a + ')' : 'rgba(160,30,10,' + a + ')'; c.beginPath(); c.arc(p.x, p.y, rr, 0, 6.283); c.fill(); });
+                        c.globalCompositeOperation = 'source-over';
+                    }
+                };
+            }
+        };
+
+        function ssRun(canvas, theme, scale) {
+            const th = (SS_THEMES[theme] || SS_THEMES.aquarium)();
+            const run = { stop: false };
+            let last = 0, cw = 0, ch = 0;
+            const ctx = canvas.getContext('2d');
+            function loop(ts) {
+                if (run.stop || !document.body.contains(canvas)) return;
+                if (ts - last >= 66) {
+                    last = ts;
+                    const w = Math.max(160, Math.round(canvas.clientWidth * scale)), h = Math.max(90, Math.round(canvas.clientHeight * scale));
+                    if (w !== cw || h !== ch) { cw = w; ch = h; canvas.width = w; canvas.height = h; th.init(w, h); }
+                    th.frame(ctx, w, h, ts / 1000);
+                }
+                requestAnimationFrame(loop);
+            }
+            requestAnimationFrame(loop);
+            return run;
+        }
+        function ssPanelStart() {
+            const cv = document.getElementById('ss-panel-canvas');
+            if (ssPanelRunner && (cv !== ssPanelCanvas || !cv)) { ssPanelRunner.stop = true; ssPanelRunner = null; }
+            if (cv && !ssPanelRunner && !ssActive) { ssPanelCanvas = cv; ssPanelRunner = ssRun(cv, ssCfg.theme, 0.5); }
+        }
+        function getSsWidgetHTML() {
+            const chips = SS_THEMES_LIST.map(t => `<button onclick="ssSet('theme','${t[0]}')" class="px-2.5 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 ${ssCfg.theme === t[0] ? 'bg-theme-accent text-black' : 'bg-zinc-900 text-zinc-300 border border-zinc-800'}" style="min-height:32px">${t[1]} ${t[2]}</button>`).join('');
+            return `<div class="w-full h-full flex flex-col gap-1.5 p-1 min-h-0">
+                <canvas id="ss-panel-canvas" class="flex-1 min-h-0 w-full rounded-xl bg-black" onclick="ssStart('manual')"></canvas>
+                <div class="flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">${chips}</div>
+                <button onclick="ssStart('manual')" class="shrink-0 rounded-xl bg-zinc-900 border border-zinc-700 text-theme-primary font-bold text-xs" style="min-height:40px">⛶ Uruchom na pełnym ekranie</button></div>`;
+        }
+
+        function ssStart(why) {
+            if (ssActive) return;
+            ssActive = true;
+            const ov = document.getElementById('ss-overlay');
+            ov.classList.remove('hidden');
+            if (ssPanelRunner) { ssPanelRunner.stop = true; ssPanelRunner = null; }
+            ssRunner = ssRun(document.getElementById('ss-canvas'), ssCfg.theme, 0.5);
+            ssLuxBase = ssLux;
+            ssMoveClock(); clearInterval(ssClockTimer); ssClockTimer = setInterval(ssMoveClock, 30000);
+            try { StandByNative.keepPanels(''); } catch (e) {}
+            ssSyncSensors();
+            if (ssCfg.motion) ssMotionStart();
+        }
+        let ssClockTimer = null;
+        function ssMoveClock() {
+            const el = document.getElementById('ss-clock'), n = new Date();
+            el.textContent = pad2(n.getHours()) + ':' + pad2(n.getMinutes());
+            el.style.left = (20 + R() * 55) + '%'; el.style.top = (15 + R() * 60) + '%';
+        }
+        function ssStop(why) {
+            if (!ssActive) return;
+            ssActive = false;
+            if (ssRunner) { ssRunner.stop = true; ssRunner = null; }
+            clearInterval(ssClockTimer);
+            document.getElementById('ss-overlay').classList.add('hidden');
+            ssMotionStop();
+            ssLastAct = Date.now();
+            ssCooldownUntil = Date.now() + Math.max(ssCfg.idle || 0, 2) * 60000;
+            ssDarkSince = 0;
+            ssSyncSensors();
+            renderGrid();
+        }
+        function ssSet(k, v) {
+            ssCfg[k] = v; ssSave();
+            if (k === 'theme') { if (ssPanelRunner) { ssPanelRunner.stop = true; ssPanelRunner = null; } }
+            if (k === 'auto' && !v) { try { StandByNative.setScreenBrightness(-1); } catch (e) {} }
+            ssSyncSensors(); renderSsConfig();
+            if (state.activeWidgets.includes('screensaver')) renderGrid();
+        }
+        function ssSyncSensors() {
+            const need = ssCfg.auto || ssCfg.dark || ssActive || document.getElementById('config-modal').classList.contains('flex');
+            try { if (need) StandByNative.startLight(); else StandByNative.stopLight(); } catch (e) {}
+        }
+        window.onLux = function (lux) {
+            ssLux = lux;
+            const el = document.getElementById('ss-lux'); if (el) el.textContent = lux < 0 ? 'brak czujnika' : Math.round(lux) + ' lx';
+            if (lux < 0) return;
+            if (ssCfg.auto) {
+                const target = Math.max(0.04, Math.min(1, 0.05 + 0.95 * Math.log(1 + lux) / Math.log(1001)));
+                ssBright += (target - ssBright) * 0.6;
+                try { StandByNative.setScreenBrightness(ssBright); } catch (e) {}
+            }
+            const now = Date.now();
+            if (ssActive) {
+                if (ssLuxBase >= 0 && lux > ssLuxBase * 3 && lux - ssLuxBase > 8) ssStop('light');
+                return;
+            }
+            if (ssCfg.dark && now > ssCooldownUntil) {
+                if (lux < ssCfg.lux) { if (!ssDarkSince) ssDarkSince = now; else if (now - ssDarkSince > 20000) ssStart('dark'); }
+                else ssDarkSince = 0;
+            }
+        };
+        ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { ssLastAct = Date.now(); }, true));
+        setInterval(() => {
+            if (!ssActive && ssCfg.idle > 0 && Date.now() > ssCooldownUntil && Date.now() - ssLastAct > ssCfg.idle * 60000) ssStart('idle');
+        }, 5000);
+
+        // opcjonalne wybudzanie ruchem (kamera, tylko gdy wygaszacz jest włączony)
+        function ssMotionStart() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { showToast('Kamera niedostępna – wybudzanie ruchem wyłączone.'); return; }
+            navigator.mediaDevices.getUserMedia({ video: { width: 160, height: 120, facingMode: 'user' }, audio: false }).then(stream => {
+                if (!ssActive) { stream.getTracks().forEach(t => t.stop()); return; }
+                const v = document.createElement('video'); v.muted = true; v.setAttribute('playsinline', ''); v.srcObject = stream; v.play().catch(() => {});
+                const cv = document.createElement('canvas'); cv.width = 48; cv.height = 36;
+                ssMotion = { stream, video: v, prev: null, canvas: cv, timer: null };
+                let still = 0;
+                ssMotion.timer = setInterval(() => {
+                    try {
+                        const cx = cv.getContext('2d'); cx.drawImage(v, 0, 0, 48, 36);
+                        const f = cx.getImageData(0, 0, 48, 36).data;
+                        if (ssMotion.prev) {
+                            let d = 0; for (let i = 0; i < f.length; i += 16) d += Math.abs(f[i] - ssMotion.prev[i]);
+                            if (d / (f.length / 16) > 14) { if (++still >= 2) ssStop('motion'); } else still = 0;
+                        }
+                        ssMotion.prev = new Uint8ClampedArray(f);
+                    } catch (e) {}
+                }, 600);
+            }).catch(() => { showToast('Brak zgody na kamerę – wybudzanie ruchem nie działa.'); });
+        }
+        function ssMotionStop() {
+            clearInterval(ssMotion.timer);
+            if (ssMotion.stream) ssMotion.stream.getTracks().forEach(t => t.stop());
+            ssMotion = { stream: null, video: null, prev: null, timer: null, canvas: null };
+        }
+
+        function renderSsConfig() {
+            const el = document.getElementById('ss-config');
+            if (!el) return;
+            const sw = (k, label) => `<button onclick="ssSet('${k}', ${!ssCfg[k]})" class="flex items-center justify-between w-full py-2"><span class="text-sm text-zinc-200">${label}</span><span class="px-3 py-1 rounded-full text-xs font-bold ${ssCfg[k] ? 'bg-theme-accent text-black' : 'bg-zinc-800 text-zinc-400'}">${ssCfg[k] ? 'WŁ.' : 'WYŁ.'}</span></button>`;
+            const themes = SS_THEMES_LIST.map(t => `<button onclick="ssSet('theme','${t[0]}')" class="py-2 rounded-xl text-xs font-bold border ${ssCfg.theme === t[0] ? 'bg-theme-accent text-black border-transparent' : 'bg-black text-zinc-400 border-zinc-800'}">${t[1]} ${t[2]}</button>`).join('');
+            const idles = [[0, 'Wył.'], [1, '1'], [5, '5'], [10, '10'], [30, '30'], [60, '60']].map(o => `<button onclick="ssSet('idle',${o[0]})" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${ssCfg.idle === o[0] ? 'bg-theme-accent text-black border-transparent' : 'bg-black text-zinc-400 border-zinc-800'}">${o[1]}</button>`).join('');
+            el.innerHTML = `
+                <div class="flex items-center justify-between mb-2"><span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Wygaszacz i czujnik światła</span><span class="text-[11px] text-zinc-500">światło: <span id="ss-lux">${ssLux < 0 ? '…' : Math.round(ssLux) + ' lx'}</span></span></div>
+                <div class="grid grid-cols-2 gap-2 mb-3">${themes}</div>
+                <div class="text-xs text-zinc-400 mb-1">Włącz po bezczynności (minuty)</div>
+                <div class="flex flex-wrap gap-1.5 mb-2">${idles}</div>
+                ${sw('dark', 'Włącz, gdy robi się ciemno')}
+                ${ssCfg.dark ? `<div class="flex items-center gap-2 pb-2 text-xs text-zinc-400">próg <input type="range" min="1" max="100" value="${ssCfg.lux}" class="flex-1" oninput="ssCfg.lux=Number(this.value);document.getElementById('ss-lux-th').textContent=this.value+' lx';ssSave()" onchange="ssSave()"><span id="ss-lux-th" class="w-12 text-right">${ssCfg.lux} lx</span></div>` : ''}
+                ${sw('motion', 'Wybudź ruchem (kamera, opcjonalnie)')}
+                ${sw('auto', 'Jasność automatyczna (czujnik światła)')}
+                <button onclick="closeConfigModal();ssStart('manual')" class="w-full mt-1 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-100 font-bold text-sm">⛶ Uruchom wygaszacz teraz</button>`;
+            ssSyncSensors();
+        }
+        window.__ssReady = true;
 
         /* === COMMANDS: administracja aplikacją poleceniami po polsku (lokalnie, bez AI) === */
         const norm = t => t.toLowerCase().replace(/[ąćęłńóśźż]/g, c => ({ 'ą': 'a', 'ć': 'c', 'ę': 'e', 'ł': 'l', 'ń': 'n', 'ó': 'o', 'ś': 's', 'ź': 'z', 'ż': 'z' }[c]));
@@ -2540,7 +2988,7 @@
             return null;
         }
         const WIDGET_WORDS = [['clock', /zegar/], ['calendar', /kalendarz|grafik/], ['weather', /pogod/], ['media', /media|radio|muzyk/], ['crypto', /kurs|krypto|coin|bitcoin/],
-            ['comm', /komunikator|whatsapp|zello/], ['camera', /kamer|alarm/], ['timer', /stoper|minutnik|timer/], ['ai', /asystent|\bai\b|muse|gemini|chatgpt/]];
+            ['comm', /komunikator|whatsapp|zello/], ['camera', /kamer|alarm/], ['timer', /stoper|minutnik|timer/]];
         function setWidgetActive(id, on) {
             const w = ALL_WIDGETS.find(x => x.id === id);
             const has = state.activeWidgets.includes(id);
@@ -2552,7 +3000,7 @@
             saveState(); renderGrid();
             return `${on ? 'Włączono' : 'Wyłączono'} panel „${w.name}”.`;
         }
-        const CLOCK_WORDS = [['digital', /cyfrow/], ['sec', /sekund/], ['thin', /cienk/], ['flip', /flip/], ['neon', /neon/], ['lcd', /lcd/], ['words', /slown/], ['binary', /binarn/],
+        const CLOCK_WORDS = [['nixie', /lampow|nixie/], ['digital', /cyfrow/], ['sec', /sekund/], ['thin', /cienk/], ['flip', /flip/], ['neon', /neon/], ['lcd', /lcd/], ['words', /slown/], ['binary', /binarn/],
             ['rings', /pierscien/], ['analognum', /analog\w*\s*(1|cyfr)/], ['analog', /analog/]];
 
         function runCommand(raw) {
@@ -2564,6 +3012,12 @@
                 openConfigModal();
                 if (updAvailable() && updNative()) { doUpdate(); return 'Pobieram aktualizację…'; }
                 checkUpdate(true); return 'Sprawdzam aktualizację – wynik w Konfiguracji.';
+            }
+            if (/^wygaszacz|^wygasz/.test(t) || /(jasnosc)\w*\s+automat/.test(t)) {
+                if (/automat/.test(t)) { const on = !/wylacz/.test(t); ssSet('auto', on); return `Jasność automatyczna: ${on ? 'włączona' : 'wyłączona'}.`; }
+                const hit = [['aquarium', /akwari/], ['cosmos', /kosm/], ['city', /miast/], ['rain', /deszcz/], ['matrix', /matrix/], ['fire', /kominek|ogien|ogni/]].find(x => x[1].test(t));
+                if (hit) ssSet('theme', hit[0]);
+                ssStart('manual'); return 'Uruchamiam wygaszacz.';
             }
             // ---- notes: "notatka 28 grudnia: lekarz 10:00"
             if (/notatk/.test(t)) {
@@ -2597,8 +3051,9 @@
                 const hit = CLOCK_WORDS.find(([id, re]) => re.test(t));
                 if (hit) { setClockStyle(hit[0]); return `Styl zegara: ${hit[0]}.`; }
             }
-            if (/kalendarz/.test(t) && /(flip|miesiecz|siatk)/.test(t) && !shiftFromText(t)) {
-                const st = /flip/.test(t) ? 'flip' : 'monthly'; setCalendarStyle(st); return `Styl kalendarza: ${st === 'flip' ? 'Flip' : 'miesięczny'}.`;
+            if (/kalendarz/.test(t) && /(flip|miesiecz|siatk|tygodni|retro|dzienny|lata 90)/.test(t) && !shiftFromText(t)) {
+                const st = /flip/.test(t) ? 'flip' : /tygodni/.test(t) ? 'week' : /retro|dzienny|90/.test(t) ? 'retro' : 'monthly';
+                setCalendarStyle(st); return `Styl kalendarza: ${{ flip: 'Flip', week: 'tygodniowy', retro: 'dzienny retro', monthly: 'miesięczny' }[st]}.`;
             }
             let nm;
             if ((nm = t.match(/jasnosc\w*\D*(\d{1,3})/))) { const v = Math.max(20, Math.min(100, +nm[1])); setBrightness(v); return `Jasność: ${v}%.`; }
@@ -2633,6 +3088,7 @@
                 radioPlay(i);
                 return `Włączam: ${pl.stations[i].name}.`;
             }
+            if (/pluto/.test(t)) { state.mediaApp = 'Pluto'; saveState(); if (!state.activeWidgets.includes('media')) setWidgetActive('media', true); else renderGrid(); return 'Panel Media → Pluto TV.'; }
             if (/youtube|yt music/.test(t) && /(otworz|wlacz|odpal|uruchom|pokaz)/.test(t)) { state.mediaApp = 'YouTube'; saveState(); if (!state.activeWidgets.includes('media')) setWidgetActive('media', true); else renderGrid(); return 'Panel Media → YouTube.'; }
             if (/spotify/.test(t) && /(otworz|wlacz|odpal|uruchom|pokaz)/.test(t)) { state.mediaApp = 'Spotify'; saveState(); if (!state.activeWidgets.includes('media')) setWidgetActive('media', true); else renderGrid(); return 'Panel Media → Spotify.'; }
 
@@ -2705,56 +3161,6 @@
             cmdLog.push({ me: false, text: reply });
             if (cmdLog.length > 40) cmdLog = cmdLog.slice(-40);
             renderCmdLog();
-        }
-
-        /* === AI LAUNCHER (Gemini, ChatGPT, Muse, ...) === */
-        // Strony WWW nie mogą sterować telefonem – ten panel uruchamia aplikacje asystentów
-        // (linki https otwierają zainstalowaną aplikację, a jeśli jej nie ma – przeglądarkę).
-        const AI_APPS = [
-            { name: 'Gemini', icon: '✨', url: 'https://gemini.google.com/app', note: 'Asystent Androida • sterowanie aplikacjami na wspieranych telefonach' },
-            { name: 'ChatGPT', icon: '💬', url: 'https://chatgpt.com/', note: 'Czat • może być asystentem domyślnym' },
-            { name: 'Muse (Meta)', icon: '🪄', url: 'https://muse.ai/', note: 'Agent (poczta, kalendarz) • dostępność regionalna' },
-            { name: 'Meta AI', icon: '🌀', url: 'https://meta.ai/', note: 'Czat Meta (Muse Spark)' },
-            { name: 'Claude', icon: '🧡', url: 'https://claude.ai/', note: 'Czat • długie dokumenty' },
-            { name: 'Perplexity', icon: '🔎', url: 'https://www.perplexity.ai/', note: 'Wyszukiwarka AI ze źródłami' },
-            { name: 'Copilot', icon: '🪟', url: 'https://copilot.microsoft.com/', note: 'Asystent Microsoft' }
-        ];
-        let aiOpen = -1;
-        function openAi(i) {
-            const a = AI_APPS[i];
-            if (!a) return;
-            const q = (document.getElementById('ai-prompt') || {}).value;
-            if (q && q.trim() && navigator.clipboard && navigator.clipboard.writeText) {
-                navigator.clipboard.writeText(q.trim()).then(() => showToast('Skopiowano polecenie – wklej je w ' + a.name), () => {});
-            }
-            aiOpen = i;
-            renderGrid();
-        }
-        function closeAi() { aiOpen = -1; renderGrid(); }
-        function getAiHTML() {
-            if (aiOpen >= 0 && AI_APPS[aiOpen]) {
-                const a = AI_APPS[aiOpen];
-                return `
-                <div class="w-full h-full flex flex-col p-1 gap-1.5 min-h-0">
-                    <div class="flex items-center gap-2 shrink-0">
-                        <button onclick="closeAi()" class="px-3 py-1 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-200 border border-zinc-700">← Asystenci</button>
-                        <span class="flex-1 min-w-0 truncate font-bold text-theme-primary text-xs">${a.icon} ${esc(a.name)}</span>
-                        <button onclick="reloadPanel('ai')" class="px-3 py-1 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400 border border-zinc-800">↻</button>
-                    </div>
-                    <div class="relative flex-1 min-h-0 bg-black rounded-xl overflow-hidden border border-zinc-800">${panelHTML('ai', a.url, a.name)}</div>
-                </div>`;
-            }
-            const tiles = AI_APPS.map((a, i) => `
-                <button onclick="openAi(${i})" class="text-left rounded-xl bg-zinc-900/70 border border-zinc-800 px-2.5 py-2 active:scale-95 transition flex items-center gap-2 min-w-0">
-                    <span class="text-2xl leading-none shrink-0">${a.icon}</span>
-                    <span class="min-w-0"><span class="block font-bold text-theme-primary text-xs sm:text-sm truncate">${esc(a.name)}</span><span class="block text-theme-secondary text-[10px] leading-tight">${esc(a.note)}</span></span>
-                </button>`).join('');
-            return `
-            <div class="w-full h-full flex flex-col justify-between p-1 gap-2 min-h-0">
-                <div class="text-theme-accent font-bold text-xs uppercase tracking-wider border-b border-theme pb-1.5 shrink-0">Asystenci AI</div>
-                <div class="grid grid-cols-2 gap-1.5 flex-1 min-h-0 overflow-y-auto no-scrollbar content-start">${tiles}</div>
-                <input id="ai-prompt" type="text" autocomplete="off" placeholder="Polecenie (kopiuje do schowka)…" class="w-full shrink-0 bg-black border border-zinc-800 rounded-xl px-3 py-2 text-xs text-white outline-none focus:border-zinc-500">
-            </div>`;
         }
 
         /* === TIMER (stoper / minutnik) === */
@@ -2894,6 +3300,7 @@
 
         function renderConfigModal() {
             syncFontControls();
+            renderSsConfig();
             const list = document.getElementById('config-widgets-list');
             document.getElementById('active-count-badge').textContent = `${state.activeWidgets.length} / 8`;
             list.innerHTML = ALL_WIDGETS.map(w => {

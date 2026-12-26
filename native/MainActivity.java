@@ -12,6 +12,12 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import android.content.Context;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
@@ -41,6 +47,14 @@ public class MainActivity extends BridgeActivity {
     private final Map<String, WebView> panels = new HashMap<>();
     private final Map<String, String> panelUrls = new HashMap<>();
     private final Map<String, String> panelRects = new HashMap<>();
+    private View customView;
+    private WebChromeClient.CustomViewCallback customCb;
+    private FrameLayout customHolder;
+    private WebView customOwner;
+    private SensorManager sensorManager;
+    private SensorEventListener lightListener;
+    private long lastLuxSent = 0;
+    private float lastLux = -1;
     private ValueCallback<Uri[]> fileCallback;
     private static final int FILE_CHOOSER = 4711;
 
@@ -112,6 +126,25 @@ public class MainActivity extends BridgeActivity {
                 return true;
             }
             @Override
+            public void onShowCustomView(View view, CustomViewCallback cb) {
+                // Pełny ekran wideo tylko w obrębie panelu (nie na całym ekranie / w osobnym oknie).
+                if (customView != null) { cb.onCustomViewHidden(); return; }
+                FrameLayout decor = (FrameLayout) getWindow().getDecorView();
+                FrameLayout holder = new FrameLayout(MainActivity.this);
+                holder.setBackgroundColor(0xFF000000);
+                holder.addView(view, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+                ViewGroup.LayoutParams lp = wv.getLayoutParams();
+                FrameLayout.LayoutParams hlp = (lp instanceof FrameLayout.LayoutParams)
+                        ? new FrameLayout.LayoutParams((FrameLayout.LayoutParams) lp)
+                        : new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+                decor.addView(holder, hlp);
+                holder.bringToFront();
+                customView = view; customCb = cb; customHolder = holder; customOwner = wv;
+            }
+            @Override
+            public void onHideCustomView() { hideCustom(); }
+            @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
                                              FileChooserParams params) {
                 if (fileCallback != null) fileCallback.onReceiveValue(null);
@@ -154,6 +187,14 @@ public class MainActivity extends BridgeActivity {
         return false;
     }
 
+    private void hideCustom() {
+        if (customHolder != null) {
+            try { ((ViewGroup) customHolder.getParent()).removeView(customHolder); } catch (Exception ignored) {}
+        }
+        if (customCb != null) { try { customCb.onCustomViewHidden(); } catch (Exception ignored) {} }
+        customView = null; customCb = null; customHolder = null; customOwner = null;
+    }
+
     private void js(final String code) {
         runOnUiThread(new Runnable() { public void run() {
             try { getBridge().getWebView().evaluateJavascript(code, null); } catch (Exception ignored) {}
@@ -183,6 +224,7 @@ public class MainActivity extends BridgeActivity {
                     lp.leftMargin = Math.round(x * d);
                     lp.topMargin = Math.round(y * d);
                     wv.setLayoutParams(lp);
+                    if (customOwner == wv && customHolder != null) customHolder.setLayoutParams(new FrameLayout.LayoutParams(lp));
                     panelRects.put(id, rect);
                     if (!visible) {
                         wv.setVisibility(android.view.View.VISIBLE);
@@ -196,6 +238,62 @@ public class MainActivity extends BridgeActivity {
             } });
         }
 
+
+        @JavascriptInterface
+        public boolean hasLightSensor() {
+            try {
+                SensorManager sm = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+                return sm != null && sm.getDefaultSensor(Sensor.TYPE_LIGHT) != null;
+            } catch (Exception e) { return false; }
+        }
+
+        @JavascriptInterface
+        public void startLight() {
+            runOnUiThread(new Runnable() { public void run() {
+                try {
+                    if (lightListener != null) return;
+                    sensorManager = (SensorManager) getSystemService(Context.SENSOR_SERVICE);
+                    Sensor ls = sensorManager.getDefaultSensor(Sensor.TYPE_LIGHT);
+                    if (ls == null) { js("window.onLux && onLux(-1)"); return; }
+                    lightListener = new SensorEventListener() {
+                        public void onSensorChanged(SensorEvent ev) {
+                            float lux = ev.values[0];
+                            long now = System.currentTimeMillis();
+                            boolean big = lastLux < 0 || Math.abs(lux - lastLux) > Math.max(5f, lastLux * 0.25f);
+                            if (now - lastLuxSent > 2000 || (big && now - lastLuxSent > 400)) {
+                                lastLuxSent = now; lastLux = lux;
+                                js("window.onLux && onLux(" + lux + ")");
+                            }
+                        }
+                        public void onAccuracyChanged(Sensor sensor, int accuracy) {}
+                    };
+                    sensorManager.registerListener(lightListener, ls, SensorManager.SENSOR_DELAY_NORMAL);
+                } catch (Exception e) { js("window.onLux && onLux(-1)"); }
+            } });
+        }
+
+        @JavascriptInterface
+        public void stopLight() {
+            runOnUiThread(new Runnable() { public void run() {
+                try {
+                    if (lightListener != null && sensorManager != null) sensorManager.unregisterListener(lightListener);
+                } catch (Exception ignored) {}
+                lightListener = null; lastLux = -1;
+            } });
+        }
+
+        /** Jasność prawdziwego podświetlenia ekranu (0.01–1.0); wartość < 0 = jasność systemowa. */
+        @JavascriptInterface
+        public void setScreenBrightness(final float v) {
+            runOnUiThread(new Runnable() { public void run() {
+                try {
+                    WindowManager.LayoutParams lp = getWindow().getAttributes();
+                    lp.screenBrightness = v < 0 ? WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE : Math.max(0.01f, Math.min(1f, v));
+                    getWindow().setAttributes(lp);
+                } catch (Exception ignored) {}
+            } });
+        }
+
         @JavascriptInterface
         public void keepPanels(final String csv) {
             runOnUiThread(new Runnable() { public void run() {
@@ -206,6 +304,7 @@ public class MainActivity extends BridgeActivity {
                 for (Map.Entry<String, WebView> e : panels.entrySet()) {
                     if (!keep.contains(e.getKey())) {
                         e.getValue().setVisibility(android.view.View.GONE);
+                        if (customOwner == e.getValue()) hideCustom();
                     }
                 }
             } });
