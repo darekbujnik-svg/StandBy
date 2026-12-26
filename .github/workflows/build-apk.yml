@@ -26,6 +26,11 @@ jobs:
       - name: Install dependencies
         run: npm install
 
+      - name: Stały klucz podpisu (aktualizacje „na wierzch” bez odinstalowywania)
+        run: |
+          mkdir -p ~/.android
+          cp native/debug.keystore ~/.android/debug.keystore
+
       - name: Build web assets (local Tailwind + fonts)
         run: npm run build:web
 
@@ -34,7 +39,7 @@ jobs:
 
       - name: Add camera permission (motion alarm widget)
         run: |
-          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
 
       - name: Native fullscreen + keep screen on
         run: |
@@ -75,4 +80,5 @@ jobs:
         with:
           tag_name: latest
           name: StandBy (najnowszy APK)
+          body: "sha:${{ github.sha }}"
           files: android/app/build/outputs/apk/debug/app-debug.apk

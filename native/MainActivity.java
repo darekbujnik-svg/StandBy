@@ -3,7 +3,15 @@ package pl.twojanazwa.standby;
 import android.app.Activity;
 import android.content.Intent;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
+import android.provider.Settings;
+import androidx.core.content.FileProvider;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
@@ -145,6 +153,12 @@ public class MainActivity extends BridgeActivity {
         return false;
     }
 
+    private void js(final String code) {
+        runOnUiThread(new Runnable() { public void run() {
+            try { getBridge().getWebView().evaluateJavascript(code, null); } catch (Exception ignored) {}
+        } });
+    }
+
     public class PanelBridge {
         @JavascriptInterface
         public void showPanel(final String id, final String url,
@@ -185,6 +199,57 @@ public class MainActivity extends BridgeActivity {
                     }
                 }
             } });
+        }
+
+
+        @JavascriptInterface
+        public void installUpdate(final String url) {
+            new Thread(new Runnable() { public void run() {
+                try {
+                    if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                        runOnUiThread(new Runnable() { public void run() {
+                            try {
+                                startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                                        Uri.parse("package:" + getPackageName())));
+                            } catch (Exception ignored) {}
+                        } });
+                        js("window.onUpdateState && onUpdateState('perm','')");
+                        return;
+                    }
+                    File dir = new File(getCacheDir(), "update");
+                    dir.mkdirs();
+                    File f = new File(dir, "StandBy.apk");
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setInstanceFollowRedirects(true);
+                    c.setConnectTimeout(20000);
+                    c.setReadTimeout(30000);
+                    int total = c.getContentLength();
+                    InputStream in = c.getInputStream();
+                    FileOutputStream out = new FileOutputStream(f);
+                    byte[] buf = new byte[32768];
+                    long done = 0;
+                    int last = -1, n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                        done += n;
+                        if (total > 0) {
+                            int pct = (int) (done * 100 / total);
+                            if (pct != last) { last = pct; js("window.onUpdateProgress && onUpdateProgress(" + pct + ")"); }
+                        }
+                    }
+                    out.close();
+                    in.close();
+                    Uri uri = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
+                    Intent i = new Intent(Intent.ACTION_VIEW);
+                    i.setDataAndType(uri, "application/vnd.android.package-archive");
+                    i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                    js("window.onUpdateState && onUpdateState('installing','')");
+                } catch (Exception e) {
+                    String m = String.valueOf(e.getMessage()).replace("'", " ").replace("\n", " ");
+                    js("window.onUpdateState && onUpdateState('error','" + m + "')");
+                }
+            } }).start();
         }
 
         @JavascriptInterface

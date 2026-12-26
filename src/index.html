@@ -448,6 +448,8 @@
             </div>
 
             <div class="p-5 overflow-y-auto space-y-5 no-scrollbar">
+                <!-- Update from GitHub -->
+                <div id="upd-box" class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3"></div>
                 <!-- Active Widgets Checklist -->
                 <div>
                     <div class="flex items-center justify-between mb-2">
@@ -2191,6 +2193,60 @@
             }, 400);
         }
 
+        /* === AKTUALIZACJA Z GITHUBA (przycisk zamiast ręcznego pobierania APK) === */
+        const UPDATE_API = 'https://api.github.com/repos/darekbujnik-svg/StandBy/releases/tags/latest';
+        let upd = { local: null, remote: null, state: 'idle', msg: '', pct: 0 };
+        function updNative() { return !!(window.StandByNative && window.StandByNative.installUpdate); }
+        function updShort(v) { return v && v.sha ? v.sha.slice(0, 7) : 'dev'; }
+        function updAvailable() { return !!(upd.remote && upd.remote.sha && (!upd.local || upd.local.sha !== upd.remote.sha)); }
+        function renderUpdateUI() {
+            const el = document.getElementById('upd-box');
+            if (!el) return;
+            const lv = upd.local ? `${updShort(upd.local)}${upd.local.time ? ' • ' + upd.local.time.slice(0, 16).replace('T', ' ') : ''}` : '…';
+            let status = upd.msg || '';
+            let btn = '';
+            if (upd.state === 'checking') status = 'Sprawdzam GitHub…';
+            else if (upd.state === 'downloading') status = `Pobieram… ${upd.pct}%`;
+            else if (upd.state === 'installing') status = 'Pobrano – potwierdź instalację w oknie Androida.';
+            else if (upd.state === 'perm') status = 'Zezwól tej aplikacji na instalowanie, wróć i naciśnij „Aktualizuj” ponownie.';
+            else if (!status && upd.remote) status = updAvailable() ? 'Dostępna nowa wersja!' : 'Masz najnowszą wersję.';
+            const busy = upd.state === 'checking' || upd.state === 'downloading';
+            if (updAvailable() && !busy) btn = `<button onclick="doUpdate()" class="px-4 py-2 rounded-xl bg-theme-accent text-black font-bold text-sm">⬇ Aktualizuj</button>`;
+            el.innerHTML = `
+                <div class="flex items-center justify-between gap-2 mb-1"><span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Aktualizacja</span><span class="text-[11px] text-zinc-500">wersja ${esc(lv)}</span></div>
+                <div class="text-sm text-zinc-200 mb-2 ${updAvailable() ? 'text-theme-accent font-bold' : ''}">${esc(status || 'Naciśnij „Sprawdź”.')}</div>
+                ${upd.state === 'downloading' ? `<div class="w-full h-1.5 bg-zinc-800 rounded-full overflow-hidden mb-2"><div class="h-full bg-theme-accent" style="width:${upd.pct}%"></div></div>` : ''}
+                <div class="flex gap-2">${btn}<button onclick="checkUpdate(true)" ${busy ? 'disabled' : ''} class="px-4 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-200 font-bold text-sm">↻ Sprawdź</button></div>`;
+        }
+        function checkUpdate(manual) {
+            if (upd.state === 'downloading') return Promise.resolve();
+            upd.state = 'checking'; upd.msg = ''; renderUpdateUI();
+            return fetch(UPDATE_API, { headers: { 'Accept': 'application/vnd.github+json' } }).then(r => {
+                if (!r.ok) throw new Error('GitHub: ' + r.status);
+                return r.json();
+            }).then(j => {
+                const m = /sha:([0-9a-f]{7,40})/.exec(j.body || '');
+                const a = (j.assets || []).filter(x => /\.apk$/.test(x.name))[0];
+                upd.remote = { sha: m ? m[1] : '', url: a ? a.browser_download_url : '', size: a ? a.size : 0 };
+                upd.state = 'idle'; upd.msg = '';
+                if (!upd.remote.url) upd.msg = 'Na GitHubie nie ma pliku APK.';
+                else if (!upd.remote.sha) upd.msg = 'Nie rozpoznano wersji na GitHubie.';
+                if (updAvailable() && !manual) showToast('Dostępna aktualizacja StandBy – Konfiguracja → Aktualizuj');
+            }).catch(e => {
+                upd.state = 'idle'; upd.msg = navigator.onLine ? 'Nie udało się sprawdzić: ' + e.message : 'Brak internetu.';
+            }).then(renderUpdateUI);
+        }
+        function doUpdate() {
+            if (!updNative()) { upd.msg = 'Aktualizacja z przycisku działa tylko w zainstalowanej aplikacji (APK).'; renderUpdateUI(); return; }
+            if (!upd.remote || !upd.remote.url) { checkUpdate(true); return; }
+            upd.state = 'downloading'; upd.pct = 0; renderUpdateUI();
+            try { StandByNative.installUpdate(upd.remote.url); } catch (e) { upd.state = 'idle'; upd.msg = 'Błąd: ' + e.message; renderUpdateUI(); }
+        }
+        window.onUpdateProgress = function (pct) { upd.state = 'downloading'; upd.pct = pct; renderUpdateUI(); };
+        window.onUpdateState = function (st, msg) { upd.state = st === 'error' ? 'idle' : st; upd.msg = st === 'error' ? 'Błąd pobierania: ' + msg : ''; renderUpdateUI(); };
+        fetch('version.json?' + Date.now()).then(r => r.json()).then(v => { upd.local = v; renderUpdateUI(); }).catch(() => { upd.local = { sha: '', time: '' }; renderUpdateUI(); });
+        setTimeout(() => { if (navigator.onLine) checkUpdate(false); }, 4000);
+
         /* === ODTWARZACZ PLIKÓW Z URZĄDZENIA (audio/wideo) === */
         const fpEl = document.createElement('video');
         fpEl.setAttribute('playsinline', ''); fpEl.preload = 'none';
@@ -2509,6 +2565,11 @@
             if (!t) return 'Wpisz polecenie.';
             if (/^(pomoc|help|\?)/.test(t)) return CMD_HELP;
 
+            if (/^(aktualizuj|aktualizacja|sprawdz aktualizacj|update)/.test(t)) {
+                openConfigModal();
+                if (updAvailable() && updNative()) { doUpdate(); return 'Pobieram aktualizację…'; }
+                checkUpdate(true); return 'Sprawdzam aktualizację – wynik w Konfiguracji.';
+            }
             // ---- notes: "notatka 28 grudnia: lekarz 10:00"
             if (/notatk/.test(t)) {
                 const ci = raw.indexOf(':');
