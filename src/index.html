@@ -409,6 +409,23 @@
         .cal-day.today .cal-num { background: var(--accent-color); color: #000; border-radius: 9999px; padding: 1px 6px; }
         .cal-badge { font-size: .65rem; font-size: clamp(.5rem, .95vw, .78rem); font-weight: 800; border-radius: .3rem; padding: 1px 5px; color: #000; text-align: center; min-width: 1.2em; }
         body.night-mode .cal-badge { filter: grayscale(1) sepia(1) saturate(4) hue-rotate(-35deg); }
+        .fair { display: inline-flex; align-items: center; gap: 1px; border-radius: .3rem; padding: 1px 2px; line-height: 1; font-size: .8rem; font-size: clamp(.6rem, 1.15vw, .9rem); vertical-align: middle; }
+        .fair svg { width: 1em; height: 1em; display: block; }
+        .fair b { font-size: .75em; font-weight: 900; line-height: 1; }
+        .fair-t { background: #1b1b1d; color: #fff; border: 1px solid #4a4a50; }
+        .fair-c { background: #ececee; color: #111; border: 1px solid #ececee; }
+        body.night-mode .fair-c { background: #8a8a90; border-color: #8a8a90; }
+        .cal-fairs { position: absolute; bottom: 2px; left: 3px; display: flex; gap: 2px; }
+        .cal-take { position: absolute; top: 2px; left: 4px; font-style: normal; font-weight: 800; font-size: .6rem; font-size: clamp(.5rem, .95vw, .75rem); color: #34d399; line-height: 1; }
+        .wk-fairs { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; margin-bottom: 3px; }
+        .pend-line { font-size: 11px; color: var(--text-secondary, #a1a1aa); flex-shrink: 0; line-height: 1.3; }
+        .pend-line b { color: #34d399; font-weight: 800; }
+        #page-dots { position: fixed; bottom: 5px; left: 50%; transform: translateX(-50%); z-index: 40; display: none; gap: 8px; padding: 5px 9px; border-radius: 999px; background: rgba(0,0,0,.45); }
+        #page-dots i { display: block; width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.35); }
+        #page-dots i.on { background: var(--accent-color, #fff); }
+        @keyframes pgL { from { transform: translateX(46px); opacity: .15; } to { transform: none; opacity: 1; } }
+        @keyframes pgR { from { transform: translateX(-46px); opacity: .15; } to { transform: none; opacity: 1; } }
+        .pg-l { animation: pgL .25s ease-out; } .pg-r { animation: pgR .25s ease-out; }
         .cal-hol { position: absolute; top: 3px; right: 4px; width: 6px; height: 6px; border-radius: 50%; background: #ef4444; }
         .cal-hol.l { background: #e879f9; }
         .cal-note { position: absolute; bottom: 1px; right: 3px; font-style: normal; font-weight: 800; font-size: .85rem; font-size: clamp(.65rem, 1.2vw, 1rem); line-height: 1; color: #fbbf24; }
@@ -488,9 +505,12 @@
         <!-- Widgets are rendered dynamically here -->
     </main>
 
+    <div id="page-dots"></div>
+
     <!-- FLOATING BOTTOM CONTROL DOCK -->
     <nav id="controls-dock" class="fixed bottom-3 right-3 z-50 bg-zinc-900/85 backdrop-blur-md border border-zinc-700/70 rounded-full pl-1.5 pr-2 py-1.5 flex items-center gap-1.5 shadow-2xl">
         <span id="dock-handle" class="text-zinc-500 text-sm px-1 select-none" title="Przeciągnij pasek">⠿</span>
+        <button onclick="nextPage()" id="btn-page" class="h-10 min-w-[2.5rem] px-2 rounded-full bg-black/60 border border-zinc-700 text-zinc-200 text-xs font-bold items-center justify-center hover:text-white transition" style="display:none" title="Następna strona paneli (można też przesunąć palcem)">1/1</button>
         <button onclick="openConfigModal()" class="w-10 h-10 rounded-full bg-theme-accent text-black font-bold text-base flex items-center justify-center active:scale-95 transition" title="Konfiguracja">⚙</button>
         <button onclick="toggleNightMode()" id="btn-night" class="w-10 h-10 rounded-full bg-black/60 border border-zinc-800 text-zinc-300 text-sm flex items-center justify-center hover:text-red-400 transition" title="Tryb nocny (czerwony filtr)">🌙</button>
         <button onclick="toggleOled()" id="btn-oled" class="w-10 h-10 rounded-full bg-black/60 border border-emerald-900/60 text-emerald-400 text-sm flex items-center justify-center transition" title="Ochrona przed wypalaniem OLED">🛡</button>
@@ -512,6 +532,9 @@
             <div class="p-5 overflow-y-auto space-y-5 no-scrollbar">
                 <!-- Update from GitHub -->
                 <div id="upd-box" class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3"></div>
+                <div id="pages-box" class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3"></div>
+                <div id="pend-config" class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3"></div>
+
                 <!-- Active Widgets Checklist -->
                 <div>
                     <div class="flex items-center justify-between mb-2">
@@ -668,6 +691,7 @@
                     <input id="day-hours" type="text" autocomplete="off" placeholder="np. 6:00–14:00"
                         class="w-full bg-black border border-zinc-800 rounded-xl px-3 py-2.5 text-sm text-white outline-none focus:border-zinc-500">
                 </div>
+                <button type="button" id="day-take" onclick="toggleTake()" class="w-full flex items-center justify-between rounded-xl border border-zinc-800 bg-black px-3 py-2.5 text-sm text-zinc-200"><span>Odbiór dnia wolnego (−1)</span><span id="day-take-state" class="px-3 py-1 rounded-full text-xs font-bold bg-zinc-800 text-zinc-400">NIE</span></button>
                 <div>
                     <span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Notatka</span>
                     <textarea id="day-note" rows="4" placeholder="Dodatkowe informacje na ten dzień…"
@@ -831,7 +855,12 @@
             localStorage.setItem('sb_active_widgets', JSON.stringify(state.activeWidgets));
             localStorage.setItem('sb_media_app', 'Radio');
         }
+        let pages = (() => { try { const p = JSON.parse(localStorage.getItem('sb_pages') || 'null'); if (Array.isArray(p) && p.length && p.every(Array.isArray)) return p; } catch (e) {} return null; })();
+        let pageIdx = parseInt(localStorage.getItem('sb_page_idx') || '0', 10) || 0;
+        if (pages) { if (pageIdx >= pages.length || pageIdx < 0) pageIdx = 0; state.activeWidgets = pages[pageIdx].slice(); } else { pages = [state.activeWidgets.slice()]; pageIdx = 0; }
         function saveState() {
+            pages[pageIdx] = state.activeWidgets.slice();
+            try { localStorage.setItem('sb_pages', JSON.stringify(pages)); localStorage.setItem('sb_page_idx', String(pageIdx)); } catch (e) {}
             localStorage.setItem('sb_active_widgets', JSON.stringify(state.activeWidgets));
             localStorage.setItem('sb_clock_style', state.clockStyle);
             localStorage.setItem('sb_neon_color', state.neonColor);
@@ -910,7 +939,55 @@
             positionMedia();
             layoutMedia();
             ssPanelStart();
+            updatePageUI();
         }
+
+        function updatePageUI() {
+            const b = document.getElementById('btn-page'), d = document.getElementById('page-dots'), many = pages.length > 1;
+            if (b) { b.style.display = many ? 'flex' : 'none'; b.textContent = (pageIdx + 1) + '/' + pages.length; }
+            if (d) { d.style.display = many ? 'flex' : 'none'; d.innerHTML = pages.map((_, i) => `<i class="${i === pageIdx ? 'on' : ''}" onclick="goPage(${i})" style="cursor:pointer"></i>`).join(''); }
+        }
+        function goPage(i) {
+            if (i < 0 || i >= pages.length || i === pageIdx) return;
+            saveState();
+            const dir = i > pageIdx ? 'pg-l' : 'pg-r';
+            pageIdx = i; state.activeWidgets = pages[i].slice(); saveState();
+            renderGrid(); updatePageUI();
+            const g = document.getElementById('widgets-grid'); g.classList.remove('pg-l', 'pg-r'); void g.offsetWidth; g.classList.add(dir);
+            setTimeout(() => g.classList.remove('pg-l', 'pg-r'), 320);
+        }
+        function nextPage() { goPage((pageIdx + 1) % pages.length); }
+        function addPage() {
+            if (pages.length >= 4) { showToast('Maksymalnie 4 strony.'); return; }
+            saveState(); pages.push(['timer']); const i = pages.length - 1;
+            pageIdx = i; state.activeWidgets = pages[i].slice(); saveState();
+            renderGrid(); updatePageUI(); renderConfigModal();
+        }
+        function removePage() {
+            if (pages.length <= 1) { showToast('Musi zostać co najmniej jedna strona.'); return; }
+            pages.splice(pageIdx, 1); if (pageIdx >= pages.length) pageIdx = pages.length - 1;
+            state.activeWidgets = pages[pageIdx].slice(); saveState();
+            renderGrid(); updatePageUI(); renderConfigModal();
+        }
+        function renderPagesBox() {
+            const el = document.getElementById('pages-box'); if (!el) return;
+            const tabs = pages.map((p, i) => `<button onclick="goPage(${i});renderConfigModal()" class="px-3 py-2 rounded-xl text-sm font-bold border ${i === pageIdx ? 'bg-theme-accent text-black border-transparent' : 'bg-black text-zinc-300 border-zinc-800'}">${i + 1}</button>`).join('');
+            el.innerHTML = `<div class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">Strony paneli</div>
+                <div class="text-[11px] text-zinc-500 mb-2">Przesuń palcem w bok (albo przycisk ${pageIdx + 1}/${pages.length} na pasku), żeby zmienić stronę. Widżety poniżej ustawiasz dla zaznaczonej strony.</div>
+                <div class="flex flex-wrap gap-2 items-center">${tabs}<button onclick="addPage()" class="px-3 py-2 rounded-xl text-sm font-bold border border-zinc-700 bg-zinc-800 text-zinc-200">+ strona</button><button onclick="removePage()" class="px-3 py-2 rounded-xl text-sm font-bold border border-zinc-800 bg-zinc-900 text-red-400">Usuń tę stronę</button></div>`;
+        }
+        (function () {
+            let sx = 0, sy = 0, st = 0, ok = false;
+            document.addEventListener('touchstart', ev => {
+                ok = false; if (ev.touches.length !== 1 || pages.length < 2 || ssActive) return;
+                const t = ev.target; if (!t.closest || !t.closest('#widgets-grid') || t.closest('input,textarea,select,.overflow-x-auto,.no-swipe,iframe,#controls-dock')) return;
+                sx = ev.touches[0].clientX; sy = ev.touches[0].clientY; st = Date.now(); ok = true;
+            }, { passive: true });
+            document.addEventListener('touchend', ev => {
+                if (!ok) return; ok = false; const t = ev.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+                if (Date.now() - st < 700 && Math.abs(dx) > 90 && Math.abs(dy) < 60) goPage(dx < 0 ? (pageIdx + 1) % pages.length : (pageIdx - 1 + pages.length) % pages.length);
+            }, { passive: true });
+        })();
 
         function moveWidget(index, dir) {
             const newIdx = index + dir;
@@ -1333,11 +1410,12 @@
             ['2027-05-01', 'Święto Pracy', 'Fiesta del Trabajo', 'g'], ['2027-05-17', 'Dzień Literatury Galicyjskiej', 'Día das Letras Galegas', 'g'],
             ['2027-09-08', 'Virgen de los Remedios', 'Fiesta local', 'l'], ['2027-10-12', 'Święto Narodowe Hiszpanii', 'Fiesta Nacional de España', 'g'],
             ['2027-11-01', 'Wszystkich Świętych', 'Todos los Santos', 'g'], ['2027-12-06', 'Dzień Konstytucji', 'Día de la Constitución', 'g'],
-            ['2027-12-08', 'Niepokalane Poczęcie', 'Inmaculada Concepción', 'g'], ['2027-12-25', 'Boże Narodzenie', 'Navidad', 'g']
+            ['2027-12-08', 'Niepokalane Poczęcie', 'Inmaculada Concepción', 'g'], ['2027-12-25', 'Boże Narodzenie', 'Navidad', 'g'],
+            ['2027-08-24', 'San Bartolomé (A Pobra de Trives)', 'Fiesta local', 'l', 'Trives'], ['2027-09-14', 'Santo Cristo (A Pobra de Trives)', 'Fiesta local', 'l', 'Trives']
         ];
         const HOLIDAYS = {};
-        HOL_RAW.forEach(h => { HOLIDAYS[h[0]] = { pl: h[1], es: h[2], t: h[3] }; });
-        const HOL_LAST_YEAR = 2027;
+        HOL_RAW.forEach(h => { HOLIDAYS[h[0]] = { pl: h[1], es: h[2], t: h[3], loc: h[4] || (h[3] === 'l' ? 'Castro Caldelas' : '') }; });
+        const HOL_LAST_YEAR = 2035;
 
         let shifts = (() => { try { return JSON.parse(localStorage.getItem('sb_shifts') || '{}') || {}; } catch (e) { return {}; } })();
         let shiftHours = (() => { try { return JSON.parse(localStorage.getItem('sb_shift_hours') || '{}') || {}; } catch (e) { return {}; } })();
@@ -1358,6 +1436,63 @@
         const pad2 = n => String(n).padStart(2, '0');
         const dkey = (y, m, d) => `${y}-${pad2(m + 1)}-${pad2(d)}`;
         function todayKey() { const n = new Date(); return dkey(n.getFullYear(), n.getMonth(), n.getDate()); }
+        /* --- święta: ogólnokrajowe (nat) vs regionalne/lokalne; lata 2028+ tylko ogólnokrajowe + Wielki Czwartek --- */
+        function easterOf(y) { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return new Date(y, mo - 1, da, 12); }
+        function keyPlus(dt, n) { const x = new Date(dt); x.setDate(x.getDate() + n); return dkey(x.getFullYear(), x.getMonth(), x.getDate()); }
+        const NAT_MD = { '01-01': ['Nowy Rok', 'Año Nuevo'], '01-06': ['Trzech Króli', 'Epifanía del Señor'], '05-01': ['Święto Pracy', 'Fiesta del Trabajo'], '08-15': ['Wniebowzięcie NMP', 'Asunción de la Virgen'], '10-12': ['Święto Narodowe Hiszpanii', 'Fiesta Nacional de España'], '11-01': ['Wszystkich Świętych', 'Todos los Santos'], '12-06': ['Dzień Konstytucji', 'Día de la Constitución'], '12-08': ['Niepokalane Poczęcie', 'Inmaculada Concepción'], '12-25': ['Boże Narodzenie', 'Navidad'] };
+        for (let y = 2028; y <= HOL_LAST_YEAR; y++) {
+            const ez = easterOf(y), add = (k, pl, es, t) => { if (new Date(k + 'T12:00:00').getDay() === 0 || HOLIDAYS[k]) return; HOLIDAYS[k] = { pl, es, t, loc: '' }; };
+            Object.keys(NAT_MD).forEach(md => add(y + '-' + md, NAT_MD[md][0], NAT_MD[md][1], 'g'));
+            add(keyPlus(ez, -3), 'Wielki Czwartek', 'Jueves Santo', 'g'); add(keyPlus(ez, -2), 'Wielki Piątek', 'Viernes Santo', 'g');
+        }
+        Object.keys(HOLIDAYS).forEach(k => {
+            const h = HOLIDAYS[k], y = parseInt(k.slice(0, 4), 10), gf = keyPlus(easterOf(y), -2);
+            h.nat = (h.t !== 'l') && (!!NAT_MD[k.slice(5)] || k === gf);
+        });
+        function holLabel(h) { return h.nat ? 'Święto ogólnokrajowe (Hiszpania)' : h.t === 'l' ? 'Święto lokalne – ' + (h.loc || 'Castro Caldelas') : 'Święto regionalne – Galicia'; }
+
+        /* --- targi: Trives 1. i 15., Castro Caldelas 3. i 15. (ikonka stoi na dacie nominalnej, strzałka = dzień wcześniej) --- */
+        const TENT_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 14l4 6h6l-9 -16l-9 16h6l4 -6"/></svg>';
+        function fairsFor(key) {
+            const day = parseInt(key.slice(8, 10), 10), dow = new Date(key + 'T12:00:00').getDay(), out = [];
+            const back = dow === 0 || !!HOLIDAYS[key];
+            if (day === 1 || day === 15) out.push({ k: 't', name: 'Trives', back });
+            if (day === 3 || day === 15) out.push({ k: 'c', name: 'Castro Caldelas', back });
+            return out;
+        }
+        function fairChipsHTML(key) {
+            return fairsFor(key).map(f => `<span class="fair fair-${f.k}" title="Targ – ${f.name}${f.back ? ' (dzień wcześniej)' : ''}">${TENT_SVG}${f.back ? '<b>←</b>' : ''}</span>`).join('');
+        }
+        function fairTextHTML(key) {
+            return fairsFor(key).map(f => `<span class="fair fair-${f.k}">${TENT_SVG}${f.back ? '<b>←</b>' : ''}</span> Targ – ${f.name}${f.back ? ' (przeniesiony na dzień wcześniej)' : ''}`).join('<br>');
+        }
+
+        /* --- dni wolne do odebrania (pendientes) --- */
+        let pend = (() => { try { const o = JSON.parse(localStorage.getItem('sb_pend') || 'null'); if (o && typeof o.base === 'number') return o; } catch (e) {} return { base: 3, from: '2026-12-28' }; })();
+        function pendSave() { try { localStorage.setItem('sb_pend', JSON.stringify(pend)); } catch (e) {} }
+        function pendCalc() {
+            const tk = todayKey(); let now = pend.base, later = 0;
+            const put = (k, v) => { if (k <= pend.from) return; if (k <= tk) now += v; else later += v; };
+            Object.keys(HOLIDAYS).forEach(k => {
+                const h = HOLIDAYS[k]; if (!h.nat || new Date(k + 'T12:00:00').getDay() === 0) return;
+                const e = shifts[k]; if (!e || !e.s) return;
+                put(k, e.s === 'X' ? 1 : 2);
+            });
+            Object.keys(shifts).forEach(k => { if (shifts[k] && shifts[k].o) put(k, -1); });
+            return { now, later };
+        }
+        function pendHTML() { const c = pendCalc(); return `Do odebrania: <b>${c.now > 0 ? '+' : ''}${c.now}</b>${c.later ? ` <span style="opacity:.75">(po zaplanowanych: ${c.later + c.now > 0 ? '+' : ''}${c.now + c.later})</span>` : ''}`; }
+        function updatePend() { document.querySelectorAll('.pend-line').forEach(el => { el.innerHTML = pendHTML(); }); }
+        function renderPendConfig() {
+            const el = document.getElementById('pend-config'); if (!el) return;
+            const c = pendCalc();
+            el.innerHTML = `<div class="text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">Dni wolne do odebrania</div>
+                <div class="text-[11px] text-zinc-500 mb-2">Teraz: <b class="text-emerald-400">${c.now > 0 ? '+' : ''}${c.now}</b>. Liczę od daty ustawienia stanu: święto ogólnokrajowe wolne +1, przepracowane +2, niedziela 0, każdy „odbiór” −1. Dni bez wpisu w grafiku pomijam.</div>
+                <div class="flex items-center gap-2"><input id="pend-input" type="number" step="1" value="${c.now}" class="w-24 bg-black border border-zinc-800 rounded-xl px-3 py-2 text-sm text-white outline-none"><button onclick="pendSetNow()" class="px-3 py-2 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-200 font-bold text-sm">Ustaw stan na dziś</button></div>`;
+        }
+        function pendSetNow() { const v = parseInt(document.getElementById('pend-input').value, 10); if (isNaN(v)) { showToast('Wpisz liczbę.'); return; } pend = { base: v, from: todayKey() }; pendSave(); renderPendConfig(); updatePend(); if (calActive()) renderGrid(); showToast('Zapisano stan: ' + v); }
+        function toggleTake() { const b = document.getElementById('day-take-state'); const on = b.getAttribute('data-on') !== '1'; b.setAttribute('data-on', on ? '1' : '0'); b.textContent = on ? 'TAK (−1)' : 'NIE'; b.className = 'px-3 py-1 rounded-full text-xs font-bold ' + (on ? 'bg-emerald-400 text-black' : 'bg-zinc-800 text-zinc-400'); }
+
         const PL_MONTHS_SHORT = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'];
 
         let calView = { y: new Date().getFullYear(), m: new Date().getMonth() };
@@ -1425,6 +1560,7 @@
             const parts = [];
             if (t) parts.push(`<span class="cal-badge" style="background:${t.hex}">${t.letter}</span> <span style="color:${t.hex};font-weight:700">${t.name}${e.h ? ' ' + esc(e.h) : ''}</span>`);
             if (h) parts.push(`<i class="wk-hol ${h.t === 'l' ? 'l' : ''}"></i>${esc(h.pl)}`);
+            const fc = fairChipsHTML(key); if (fc) parts.push(fc);
             if (e.n) parts.push(`<b style="color:#fbbf24">!</b> ${esc(e.n)}`);
             return parts.join(compact ? ' · ' : '<br>');
         }
@@ -1449,6 +1585,7 @@
                         <div class="wk-h"><span class="block font-bold ${wkend ? 'text-red-400' : 'text-theme-secondary'}" style="font-size:.72rem">${DAY_SHORT[d.getDay()]}</span><span class="block mono-digits font-extrabold ${isToday ? 'text-theme-accent' : 'text-theme-primary'}" style="font-size:1.4rem;font-size:clamp(1.1rem,2.6vw,1.8rem)">${d.getDate()}</span></div>
                         ${t ? `<div class="wk-shift" style="background:rgba(${t.rgb},.18)"><span class="wk-letter" style="color:${t.hex}">${t.letter}</span>${narrow ? '' : `<span class="wk-sub" style="color:${t.hex}">${e.h ? esc(e.h) : t.name}</span>`}</div>` : ''}
                         ${h ? `<div class="wk-hol-t"><i class="wk-hol ${h.t === 'l' ? 'l' : ''}" style="margin-right:${narrow ? 0 : '.3rem'}"></i>${narrow ? '' : esc(h.pl)}</div>` : ''}
+                        ${fairChipsHTML(key) ? `<div class="wk-fairs">${fairChipsHTML(key)}</div>` : ''}
                         ${e.n ? `<div class="wk-note"><b>!</b>${narrow ? '' : ' ' + esc(e.n)}</div>` : ''}
                     </button>`;
                     continue;
@@ -1464,7 +1601,8 @@
                     <button onclick="calWeekNav(1)" class="cal-nav" title="Następny tydzień">›</button>
                     <button onclick="calOffToday()" class="bg-theme-accent text-black font-bold text-[10px] px-2 py-1 rounded-full shrink-0">DZIŚ</button>
                 </div>
-                <div class="${grid ? 'wk-grid' : 'flex flex-col flex-1 min-h-0 gap-1'}">${rows}</div>`;
+                <div class="${grid ? 'wk-grid' : 'flex flex-col flex-1 min-h-0 gap-1'}">${rows}</div>
+                <div class="pend-line text-center">${pendHTML()}</div>`;
         }
         function updateRetroUI() {
             const dyn = document.getElementById('cal-dyn');
@@ -1488,7 +1626,8 @@
                   </div>
                   <button class="retro-nav" style="left:2px" onclick="event.stopPropagation();calDayNav(-1)" title="Poprzedni dzień">‹</button>
                   <button class="retro-nav" style="right:2px" onclick="event.stopPropagation();calDayNav(1)" title="Następny dzień">›</button>
-                </div>`;
+                </div>
+                <div class="pend-line text-center">${pendHTML()}</div>`;
         }
 
         function getCalendarHTML() {
@@ -1533,6 +1672,7 @@
                     </div>
                     <div id="cal-grid" class="cal-grid flex-1"></div>
                     <div id="cal-next" class="cal-x2 text-[11px] text-theme-secondary shrink-0 leading-snug"></div>
+                    <div class="pend-line">${pendHTML()}</div>
                 </div>
             </div>`;
         }
@@ -1554,6 +1694,7 @@
                 const t = SHIFT_TYPES[e.s];
                 let html = '<b class="text-theme-primary">Dziś:</b> ' + (t ? `${shiftBadgeHTML(e.s)} ${t.name}${e.h ? ' ' + esc(e.h) : ''}` : 'brak wpisu w grafiku');
                 if (h) html += ` • <span style="color:${h.t === 'l' ? '#e879f9' : '#f87171'}">${esc(h.pl)}</span>`;
+                const fc = fairChipsHTML(tk); if (fc) html += ' • ' + fc;
                 if (e.n) html += ` • 📝 ${esc(e.n)}`;
                 infoEl.innerHTML = html;
             }
@@ -1564,7 +1705,7 @@
                 const h = HOLIDAYS[k];
                 const diff = Math.round((new Date(k + 'T00:00:00Z') - new Date(tk + 'T00:00:00Z')) / 864e5);
                 const d = parseInt(k.slice(8, 10), 10), mo = parseInt(k.slice(5, 7), 10) - 1;
-                nextEl.innerHTML = `<span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${h.t === 'l' ? '#e879f9' : '#ef4444'}"></span>Najbliższe święto: <b class="text-theme-primary">${d} ${PL_MONTHS_SHORT[mo]} – ${esc(h.pl)}</b> (${diff === 0 ? 'dziś' : 'za ' + plDays(diff)})${h.t === 'l' ? ' • Castro Caldelas' : ''}`;
+                nextEl.innerHTML = `<span class="inline-block w-2 h-2 rounded-full mr-1" style="background:${h.t === 'l' ? '#e879f9' : '#ef4444'}"></span>Najbliższe święto: <b class="text-theme-primary">${d} ${PL_MONTHS_SHORT[mo]} – ${esc(h.pl)}</b> (${diff === 0 ? 'dziś' : 'za ' + plDays(diff)})${h.t === 'l' ? ' • ' + esc(h.loc || 'Castro Caldelas') : ''}`;
             }
         }
 
@@ -1575,6 +1716,7 @@
             dayKeyEdit = key;
             const e = shifts[key] || {};
             dayShiftEdit = e.s || null;
+            { const tk = document.getElementById('day-take-state'); if (tk) tk.setAttribute('data-keep', ''); }
             document.getElementById('day-hours').value = e.h || '';
             document.getElementById('day-note').value = e.n || '';
             renderDayModal();
@@ -1593,7 +1735,11 @@
             const hb = document.getElementById('day-holidays');
             hb.innerHTML = h ? `<div class="rounded-xl px-3 py-2 border" style="border-color:${h.t === 'l' ? '#e879f9' : '#ef4444'};background:${h.t === 'l' ? 'rgba(232,121,249,.08)' : 'rgba(239,68,68,.08)'}">
                     <div class="text-sm font-bold text-white">🎉 ${esc(h.pl)} <span class="text-zinc-400 font-medium">• ${esc(h.es)}</span></div>
-                    <div class="text-[11px] text-zinc-400">${h.t === 'l' ? 'Święto lokalne – Castro Caldelas (Ourense)' : 'Dzień wolny – Galicia / Hiszpania'}</div></div>` : '';
+                    <div class="text-[11px] text-zinc-400">${holLabel(h)}</div></div>` : '';
+            const ft = fairTextHTML(dayKeyEdit);
+            if (ft) hb.innerHTML += `<div class="rounded-xl px-3 py-2 border border-zinc-700 text-sm text-zinc-200">${ft}</div>`;
+            const tk = document.getElementById('day-take-state'), eT = (shifts[dayKeyEdit] || {}).o;
+            if (tk && tk.getAttribute('data-keep') !== dayKeyEdit) { tk.setAttribute('data-keep', dayKeyEdit); tk.setAttribute('data-on', eT ? '1' : '0'); tk.textContent = eT ? 'TAK (−1)' : 'NIE'; tk.className = 'px-3 py-1 rounded-full text-xs font-bold ' + (eT ? 'bg-emerald-400 text-black' : 'bg-zinc-800 text-zinc-400'); }
             const btns = SHIFT_ORDER.map(k => {
                 const t = SHIFT_TYPES[k], on = dayShiftEdit === k;
                 return `<button onclick="pickShift('${k}')" class="py-3 rounded-xl border text-sm font-extrabold" style="${on ? `background:${t.hex};color:#000;border-color:transparent` : `color:${t.hex};border-color:rgba(${t.rgb},.55);background:rgba(${t.rgb},.1)`}"><div class="text-lg leading-none">${t.letter}</div><div class="text-[11px] font-bold mt-0.5">${t.name}</div></button>`;
@@ -1609,8 +1755,9 @@
         function saveDay(close) {
             const h = document.getElementById('day-hours').value.trim();
             const n = document.getElementById('day-note').value.trim();
-            if (!dayShiftEdit && !n && !h) delete shifts[dayKeyEdit];
-            else shifts[dayKeyEdit] = { s: dayShiftEdit || null, h, n };
+            const o = document.getElementById('day-take-state').getAttribute('data-on') === '1' ? 1 : 0;
+            if (!dayShiftEdit && !n && !h && !o) delete shifts[dayKeyEdit];
+            else shifts[dayKeyEdit] = { s: dayShiftEdit || null, h, n, o };
             if (dayShiftEdit && h) shiftHours[dayShiftEdit] = h;
             saveShifts();
             if (close) closeDayModal();
@@ -1641,7 +1788,7 @@
                 if (mEl) mEl.textContent = `${PL_MONTHS_NOM[tM]} ${tY}`;
                 if (iEl) {
                     const tk = todayKey(), e = shifts[tk] || {}, h = HOLIDAYS[tk], t = SHIFT_TYPES[e.s];
-                    iEl.textContent = [t ? `${t.letter} ${t.name}` : '', h ? h.pl : ''].filter(Boolean).join(' • ');
+                    iEl.innerHTML = esc([t ? `${t.letter} ${t.name}` : '', h ? h.pl : ''].filter(Boolean).join(' • ')) + ' ' + fairChipsHTML(tk) + '<div class="pend-line">' + pendHTML() + '</div>';
                 }
                 return;
             }
@@ -1670,7 +1817,7 @@
                 cell.type = 'button';
                 cell.className = 'cal-day' + (isToday ? ' today' : '') + (isSunday ? ' sun' : '') + (hol ? ' hol-day' : '');
                 if (t) cell.style.background = `rgba(${t.rgb},.16)`;
-                cell.innerHTML = `<span class="cal-num">${d}</span>${t ? shiftBadgeHTML(e.s) : ''}${hol ? `<i class="cal-hol ${hol.t === 'l' ? 'l' : ''}"></i>` : ''}${e && e.n ? '<i class="cal-note">!</i>' : ''}`;
+                cell.innerHTML = `<span class="cal-num">${d}</span>${t ? shiftBadgeHTML(e.s) : ''}${hol ? `<i class="cal-hol ${hol.t === 'l' ? 'l' : ''}"></i>` : ''}${e && e.n ? '<i class="cal-note">!</i>' : ''}${e && e.o ? '<i class="cal-take">−1</i>' : ''}${fairChipsHTML(key) ? `<span class="cal-fairs">${fairChipsHTML(key)}</span>` : ''}`;
                 cell.onclick = () => calDayTap(key);
                 grid.appendChild(cell);
             }
@@ -3357,6 +3504,8 @@
                 if (hit) ssSet('theme', hit[0]);
                 ssStart('manual'); return 'Uruchamiam wygaszacz.';
             }
+            { const pm = t.match(/(?:strona|strone)\s*(\d)/) || t.match(/(pierwsza|druga|trzecia|czwarta)\s+strona/); const nxt = /(nastepna|kolejna)\s+strona/.test(t), prv = /poprzednia\s+strona/.test(t);
+              if (pm || nxt || prv) { const W = { pierwsza: 1, druga: 2, trzecia: 3, czwarta: 4 }; let i = pm ? (W[pm[1]] || parseInt(pm[1], 10)) - 1 : nxt ? (pageIdx + 1) % pages.length : (pageIdx - 1 + pages.length) % pages.length; if (i < 0 || i >= pages.length) return 'Nie ma takiej strony (masz ' + pages.length + ').'; goPage(i); return 'Strona ' + (i + 1) + '.'; } }
             // ---- notes: "notatka 28 grudnia: lekarz 10:00"
             if (/notatk/.test(t)) {
                 const ci = raw.indexOf(':');
@@ -3640,6 +3789,8 @@
             syncFontControls();
             renderBackupUI();
             renderSsConfig();
+            renderPagesBox();
+            renderPendConfig();
             const list = document.getElementById('config-widgets-list');
             document.getElementById('active-count-badge').textContent = `${state.activeWidgets.length} / 8`;
             list.innerHTML = ALL_WIDGETS.map(w => {
