@@ -390,6 +390,28 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public void httpPost(final String url, final String body, final String id) {
+            new Thread(new Runnable() { public void run() {
+                int code = -1; String resp = "";
+                try {
+                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setConnectTimeout(4000); c.setReadTimeout(5000);
+                    c.setRequestMethod("POST"); c.setDoOutput(true);
+                    c.setRequestProperty("Content-Type", "application/json");
+                    byte[] b = body.getBytes("UTF-8");
+                    java.io.OutputStream os = c.getOutputStream(); os.write(b); os.close();
+                    code = c.getResponseCode();
+                    InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                    StringBuilder sb = new StringBuilder();
+                    if (in != null) { java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(in, "UTF-8")); String line; while ((line = br.readLine()) != null) sb.append(line); br.close(); }
+                    resp = sb.toString();
+                    c.disconnect();
+                } catch (Exception e) { code = -1; resp = String.valueOf(e); }
+                js("window.onNativeHttp&&window.onNativeHttp(" + org.json.JSONObject.quote(id) + "," + code + "," + org.json.JSONObject.quote(resp) + ")");
+            } }).start();
+        }
+
+        @JavascriptInterface
         public void reloadPanel(final String id) {
             runOnUiThread(new Runnable() { public void run() {
                 WebView wv = panels.get(id);

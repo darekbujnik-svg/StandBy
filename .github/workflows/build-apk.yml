@@ -41,6 +41,11 @@ jobs:
         run: |
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.CAMERA" />\n    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />\n    <queries><package android:name="com.spotify.music" /><package android:name="com.google.android.youtube" /></queries>\n</manifest>#' android/app/src/main/AndroidManifest.xml
 
+      - name: Zezwól na HTTP w sieci lokalnej (gniazdko Meross)
+        run: |
+          sed -i 's#<application#<application android:usesCleartextTraffic="true"#' android/app/src/main/AndroidManifest.xml
+          grep -n "usesCleartextTraffic" android/app/src/main/AndroidManifest.xml
+
       - name: Wersja aplikacji rosnąca z każdym buildem (aktualizacja na wierzch)
         run: |
           sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/" android/app/build.gradle
