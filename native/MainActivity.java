@@ -58,6 +58,22 @@ public class MainActivity extends BridgeActivity {
     private ValueCallback<Uri[]> fileCallback;
     private static final int FILE_CHOOSER = 4711;
 
+    // Zapisz ciasteczka (logowania YouTube/Spotify itd.) na dysk, zanim system zamknie aplikację lub ją zaktualizuje.
+    private final android.os.Handler cookieHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable cookieFlusher = new Runnable() { public void run() {
+        try { CookieManager.getInstance().flush(); } catch (Exception ignored) {}
+        cookieHandler.postDelayed(this, 30000);
+    } };
+
+    @Override
+    public void onResume() { super.onResume(); cookieHandler.removeCallbacks(cookieFlusher); cookieHandler.postDelayed(cookieFlusher, 30000); }
+
+    @Override
+    public void onPause() { try { CookieManager.getInstance().flush(); } catch (Exception ignored) {} super.onPause(); }
+
+    @Override
+    public void onStop() { try { CookieManager.getInstance().flush(); } catch (Exception ignored) {} super.onStop(); }
+
     @Override
     public void onCreate(Bundle b) {
         super.onCreate(b);
@@ -315,6 +331,7 @@ public class MainActivity extends BridgeActivity {
         public void installUpdate(final String url) {
             new Thread(new Runnable() { public void run() {
                 try {
+                    try { CookieManager.getInstance().flush(); } catch (Exception ignored) {}
                     if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
                         runOnUiThread(new Runnable() { public void run() {
                             try {
