@@ -412,6 +412,97 @@ public class MainActivity extends BridgeActivity {
         }
 
         @JavascriptInterface
+        public void scanMeross(final String id) {
+            new Thread(new Runnable() { public void run() {
+                final org.json.JSONArray out = new org.json.JSONArray();
+                String err = "";
+                try {
+                    String own = null;
+                    java.util.Enumeration<java.net.NetworkInterface> en = java.net.NetworkInterface.getNetworkInterfaces();
+                    while (en != null && en.hasMoreElements()) {
+                        java.net.NetworkInterface ni = en.nextElement();
+                        if (!ni.isUp() || ni.isLoopback()) continue;
+                        java.util.Enumeration<java.net.InetAddress> ad = ni.getInetAddresses();
+                        while (ad.hasMoreElements()) {
+                            java.net.InetAddress a = ad.nextElement();
+                            if (a instanceof java.net.Inet4Address && a.isSiteLocalAddress()) {
+                                if (own == null || ni.getName().startsWith("wlan")) own = a.getHostAddress();
+                            }
+                        }
+                    }
+                    if (own == null) { err = "Brak połączenia z Wi-Fi"; }
+                    else {
+                        final String prefix = own.substring(0, own.lastIndexOf('.') + 1);
+                        final String ownF = own;
+                        java.util.concurrent.ExecutorService ex = java.util.concurrent.Executors.newFixedThreadPool(48);
+                        for (int i = 1; i < 255; i++) {
+                            final String ip = prefix + i;
+                            if (ip.equals(ownF)) continue;
+                            ex.submit(new Runnable() { public void run() {
+                                try {
+                                    String ts = String.valueOf(System.currentTimeMillis() / 1000);
+                                    String mid = md5hex(ip + ts + Math.random());
+                                    String sign = md5hex(mid + "" + ts);
+                                    String url = "http://" + ip + "/config";
+                                    String body = "{\"header\":{\"messageId\":\"" + mid + "\",\"namespace\":\"Appliance.System.All\",\"method\":\"GET\",\"payloadVersion\":1,\"from\":\"" + url + "\",\"timestamp\":" + ts + ",\"timestampMs\":0,\"sign\":\"" + sign + "\",\"triggerSrc\":\"StandBy\"},\"payload\":{}}";
+                                    HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+                                    c.setConnectTimeout(900); c.setReadTimeout(1800);
+                                    c.setRequestMethod("POST"); c.setDoOutput(true);
+                                    c.setRequestProperty("Content-Type", "application/json");
+                                    java.io.OutputStream os = c.getOutputStream(); os.write(body.getBytes("UTF-8")); os.close();
+                                    int code = c.getResponseCode();
+                                    InputStream in = code >= 400 ? c.getErrorStream() : c.getInputStream();
+                                    StringBuilder sb = new StringBuilder();
+                                    if (in != null) { java.io.BufferedReader br = new java.io.BufferedReader(new java.io.InputStreamReader(in, "UTF-8")); String line; while ((line = br.readLine()) != null) sb.append(line); br.close(); }
+                                    c.disconnect();
+                                    String r = sb.toString();
+                                    if (r.indexOf("\"header\"") < 0 || r.indexOf("namespace") < 0) return;
+                                    org.json.JSONObject o = new org.json.JSONObject();
+                                    o.put("ip", ip);
+                                    try {
+                                        org.json.JSONObject j = new org.json.JSONObject(r);
+                                        org.json.JSONObject hw = j.getJSONObject("payload").getJSONObject("all").getJSONObject("system").getJSONObject("hardware");
+                                        o.put("mac", hw.optString("macAddress", ""));
+                                        o.put("type", hw.optString("type", ""));
+                                    } catch (Exception e2) {}
+                                    synchronized (out) { out.put(o); }
+                                } catch (Exception e) {}
+                            } });
+                        }
+                        ex.shutdown();
+                        ex.awaitTermination(25, java.util.concurrent.TimeUnit.SECONDS);
+                        // uzupełnij MAC z tablicy ARP (jeśli system pozwala)
+                        java.util.HashMap<String, String> arp = new java.util.HashMap<String, String>();
+                        try {
+                            java.io.BufferedReader br = new java.io.BufferedReader(new java.io.FileReader("/proc/net/arp"));
+                            String line; br.readLine();
+                            while ((line = br.readLine()) != null) { String[] p = line.trim().split("\\s+"); if (p.length >= 4) arp.put(p[0], p[3]); }
+                            br.close();
+                        } catch (Exception e3) {}
+                        synchronized (out) {
+                            for (int i = 0; i < out.length(); i++) {
+                                org.json.JSONObject o = out.getJSONObject(i);
+                                if (o.optString("mac", "").length() == 0 && arp.containsKey(o.getString("ip"))) o.put("mac", arp.get(o.getString("ip")));
+                            }
+                        }
+                    }
+                } catch (Exception e) { err = String.valueOf(e); }
+                String res; try { org.json.JSONObject r = new org.json.JSONObject(); r.put("list", out); r.put("err", err); res = r.toString(); } catch (Exception e) { res = "{}"; }
+                js("window.onMerossScan&&window.onMerossScan(" + org.json.JSONObject.quote(id) + "," + org.json.JSONObject.quote(res) + ")");
+            } }).start();
+        }
+
+        private String md5hex(String s) {
+            try {
+                java.security.MessageDigest m = java.security.MessageDigest.getInstance("MD5");
+                byte[] d = m.digest(s.getBytes("UTF-8"));
+                StringBuilder sb = new StringBuilder();
+                for (byte b : d) sb.append(String.format("%02x", b));
+                return sb.toString();
+            } catch (Exception e) { return "0"; }
+        }
+
+        @JavascriptInterface
         public void reloadPanel(final String id) {
             runOnUiThread(new Runnable() { public void run() {
                 WebView wv = panels.get(id);

@@ -2827,10 +2827,10 @@
         /* ====================================================================
            GNIAZDKO MEROSS (MSS210) – sterowanie lokalne po HTTP (bez chmury)
            ==================================================================== */
-        let msCfg = { ip: '10.10.10.100', key: '', name: 'Gniazdko' };
+        let msCfg = { ip: '10.10.10.100', key: '', name: 'Gniazdko', mac: '' };
         try { const o = JSON.parse(localStorage.getItem('sb_meross') || 'null'); if (o) for (const k in o) msCfg[k] = o[k]; } catch (e) {}
         function msSaveCfg() { try { localStorage.setItem('sb_meross', JSON.stringify(msCfg)); } catch (e) {} }
-        let ms = { on: null, busy: false, err: '', timer: null, cfgOpen: false };
+        let ms = { on: null, busy: false, err: '', timer: null, cfgOpen: false, scanning: false, found: null, scanMsg: '' };
         const nhCb = {}; let nhSeq = 0;
         window.onNativeHttp = function (id, code, body) { const cb = nhCb[id]; delete nhCb[id]; if (cb) cb(code, body); };
         function nativeHttpPost(url, body, cb) {
@@ -2841,7 +2841,7 @@
             const ip = (msCfg.ip || '').trim(), url = 'http://' + ip + '/config', ts = Math.floor(Date.now() / 1000), mid = md5(String(Math.random()) + ts);
             const msg = { header: { messageId: mid, namespace: ns, method, payloadVersion: 1, from: url, timestamp: ts, timestampMs: 0, sign: md5(mid + (msCfg.key || '') + ts), triggerSrc: 'StandBy' }, payload };
             nativeHttpPost(url, JSON.stringify(msg), (code, body) => {
-                if (code < 0) { cb({ err: 'Brak połączenia z ' + ip + ' (sprawdź Wi-Fi i adres)' }); return; }
+                if (code < 0) { cb({ err: 'Brak połączenia z ' + ip + ' (sprawdź Wi-Fi i adres)', noconn: true }); return; }
                 let r; try { r = JSON.parse(body); } catch (e) { cb({ err: 'Nieprawidłowa odpowiedź gniazdka' }); return; }
                 if (r.header && r.header.method === 'ERROR') { const c = r.payload && r.payload.error && r.payload.error.code; cb({ err: c === 5001 ? 'Gniazdko odrzuciło podpis – wpisz klucz urządzenia (⚙)' : 'Błąd gniazdka (kod ' + c + ')', code: c }); return; }
                 cb({ ok: true, payload: r.payload || {} });
@@ -2864,12 +2864,14 @@
             st.style.color = ms.err ? '#f87171' : on ? '#34d399' : '#d4d4d8';
             nm.textContent = msCfg.name || 'Gniazdko';
             const cfg = document.getElementById('ms-cfg'); if (cfg) cfg.style.display = ms.cfgOpen ? 'flex' : 'none';
+            const sm = document.getElementById('ms-scanmsg'); if (sm) sm.textContent = ms.scanMsg || '';
+            const sb = document.getElementById('ms-scanbtn'); if (sb) { sb.disabled = ms.scanning; sb.style.opacity = ms.scanning ? '.5' : '1'; }
         }
         function msPoll() {
             if (!document.getElementById('ms-btn')) { clearInterval(ms.timer); ms.timer = null; return; }
             if (ms.busy) return;
             msReq('Appliance.System.All', 'GET', {}, r => {
-                if (r.ok) { ms.err = ''; const v = msParseOn(r.payload); ms.on = v; } else { ms.err = r.err; }
+                if (r.ok) { ms.err = ''; const v = msParseOn(r.payload); ms.on = v; } else { ms.err = r.err; if (r.noconn && msCfg.mac && !ms.scanning) msScan(true); }
                 msRender();
             });
         }
@@ -2883,22 +2885,62 @@
             });
         }
         function msToggle() { if (ms.busy) return; msSet(ms.on !== true); }
+        const macNorm = m => String(m || '').toLowerCase().replace(/[^0-9a-f]/g, '');
+        function msScan(auto) {
+            if (ms.scanning) return;
+            if (!(window.StandByNative && StandByNative.scanMeross)) { ms.scanMsg = 'Szukanie działa tylko w aplikacji (APK).'; msRender(); return; }
+            ms.scanning = true; ms.found = null; ms.scanMsg = auto ? 'Gniazdko zniknęło – szukam go w sieci…' : 'Szukam gniazdek w sieci… (do 25 s)'; msRender();
+            window._msScanAuto = !!auto;
+            StandByNative.scanMeross('s' + Date.now());
+        }
+        window.onMerossScan = function (id, res) {
+            ms.scanning = false; let r = {}; try { r = JSON.parse(res); } catch (e) {}
+            const list = (r.list || []).sort((a, b) => parseInt(a.ip.split('.')[3], 10) - parseInt(b.ip.split('.')[3], 10));
+            ms.found = list;
+            if (r.err) ms.scanMsg = r.err;
+            else if (!list.length) ms.scanMsg = 'Nie znaleziono gniazdek w tej sieci (tablet musi być w tym samym Wi-Fi co gniazdko).';
+            else {
+                const want = macNorm(msCfg.mac);
+                const hit = want ? list.find(x => macNorm(x.mac) === want) : null;
+                if (hit) { msCfg.ip = hit.ip; msSaveCfg(); ms.err = ''; ms.on = null; ms.found = null; ms.scanMsg = 'Znaleziono gniazdko: ' + hit.ip; setTimeout(msPoll, 50); }
+                else if (list.length === 1 && !want) { ms.scanMsg = 'Znaleziono 1 gniazdko – dotknij, aby wybrać.'; }
+                else ms.scanMsg = (want ? 'Nie znalazłem gniazdka o tym MAC-u. ' : '') + 'Znaleziono: ' + list.length + '. Dotknij właściwe.';
+            }
+            if (document.getElementById('ms-root')) { msRender(); msFoundHTML(); }
+        };
+        function msFoundHTML() {
+            const el = document.getElementById('ms-found'); if (!el) return;
+            const L = ms.found || [];
+            el.innerHTML = L.map((x, i) => `<button onclick="msPick(${i})" class="w-full py-2.5 px-3 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-100 text-sm text-left">🔌 ${esc(x.ip)} <span class="text-zinc-400 text-xs">${esc(x.mac || 'MAC nieznany')}${x.type ? ' · ' + esc(x.type) : ''}</span></button>`).join('');
+        }
+        function msPick(i) {
+            const x = (ms.found || [])[i]; if (!x) return;
+            msCfg.ip = x.ip; if (x.mac) msCfg.mac = x.mac; msSaveCfg();
+            const a = document.getElementById('ms-ip'); if (a) a.value = x.ip;
+            const b = document.getElementById('ms-mac'); if (b) b.value = msCfg.mac || '';
+            ms.found = null; ms.err = ''; ms.on = null; ms.scanMsg = 'Wybrano ' + x.ip; msRender(); msFoundHTML(); msPoll();
+        }
         function msCfgToggle() { ms.cfgOpen = !ms.cfgOpen; msRender(); }
         function msCfgSave() {
             msCfg.ip = document.getElementById('ms-ip').value.trim();
             msCfg.key = document.getElementById('ms-key').value.trim();
             msCfg.name = document.getElementById('ms-nm').value.trim() || 'Gniazdko';
+            msCfg.mac = (document.getElementById('ms-mac').value || '').trim();
             msSaveCfg(); ms.err = ''; ms.on = null; ms.cfgOpen = false; msRender(); msPoll();
         }
         function getMerossHTML() {
             const inp = 'w-full bg-black border border-zinc-800 rounded-lg px-2 py-1.5 text-xs text-white outline-none';
             return `<div id="ms-root" class="w-full h-full flex flex-col items-center justify-center gap-2 p-2 min-h-0 min-w-0 overflow-hidden">
-                <div class="flex items-center gap-2 text-xs text-theme-secondary shrink-0"><i id="ms-dot" class="inline-block rounded-full" style="width:10px;height:10px;background:#71717a"></i><span id="ms-name" class="font-bold"></span><button onclick="msCfgToggle()" class="px-2 py-1 rounded-lg bg-zinc-900 border border-zinc-800 text-zinc-300" title="Ustawienia gniazdka">⚙</button></div>
+                <div class="flex items-center gap-2 text-xs text-theme-secondary shrink-0"><i id="ms-dot" class="inline-block rounded-full" style="width:10px;height:10px;background:#71717a"></i><span id="ms-name" class="font-bold"></span><button onclick="msCfgToggle()" class="rounded-xl bg-zinc-900 border border-zinc-600 text-zinc-100 flex items-center justify-center active:scale-95" style="min-width:3.2rem;height:3.2rem;font-size:1.7rem;line-height:1" title="Ustawienia gniazdka">⚙</button></div>
                 <button id="ms-btn" onclick="msToggle()" class="rounded-full flex items-center justify-center shrink-0" style="width:7rem;height:7rem;border:4px solid #52525b;background:rgba(0,0,0,.35);color:#a1a1aa" aria-label="Włącz lub wyłącz gniazdko"><svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6a7.75 7.75 0 1 0 10 0"/><path d="M12 4l0 8"/></svg></button>
                 <div id="ms-status" class="text-sm font-bold text-center shrink-0" style="line-height:1.25"></div>
                 <div id="ms-cfg" class="flex-col gap-1.5 w-full max-w-xs shrink-0" style="display:none">
                     <input id="ms-nm" class="${inp}" placeholder="Nazwa" value="${esc(msCfg.name)}">
+                    <button id="ms-scanbtn" onclick="msScan(false)" class="py-3 rounded-lg bg-zinc-800 border border-zinc-600 text-white font-bold text-sm">🔍 Znajdź gniazdka w sieci</button>
+                    <div id="ms-scanmsg" class="text-xs text-zinc-300"></div>
+                    <div id="ms-found" class="flex flex-col gap-1.5"></div>
                     <input id="ms-ip" class="${inp}" placeholder="Adres IP gniazdka" value="${esc(msCfg.ip)}" inputmode="decimal">
+                    <input id="ms-mac" class="${inp}" placeholder="MAC gniazdka (opcjonalnie – do automatycznego szukania)" value="${esc(msCfg.mac || '')}">
                     <input id="ms-key" class="${inp}" placeholder="Klucz urządzenia (puste = bez klucza)" value="${esc(msCfg.key)}">
                     <button onclick="msCfgSave()" class="py-2 rounded-lg bg-theme-accent text-black font-bold text-xs">Zapisz i sprawdź</button>
                 </div></div>`;
