@@ -486,6 +486,17 @@
         /* Hide scrollbars cleanly */
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        /* Starsze WebView (tablety) odrzucają regułę Tailwinda z :where() i przyciski dostają domyślne białe tło */
+        button, [type=button], [type=reset], [type=submit] { background-color: transparent; background-image: none; }
+        [hidden] { display: none; }
+        .cfg-sec { border: 1px solid #27272a; border-radius: 1rem; background: rgba(24,24,27,.5); }
+        .cfg-sec > summary { list-style: none; cursor: pointer; padding: .8rem 1rem; display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: .95rem; color: #e4e4e7; min-height: 3rem; -webkit-tap-highlight-color: transparent; }
+        .cfg-sec > summary::-webkit-details-marker { display: none; }
+        .cfg-sec > summary:after { content: '\25BE'; color: #a1a1aa; font-size: 1.1rem; }
+        .cfg-sec[open] > summary:after { content: '\25B4'; }
+        .cfg-sec[open] > summary { border-bottom: 1px solid #27272a; }
+        .cfg-body { padding: 1rem; }
+        .cfg-body > * + * { margin-top: 1.1rem; }
     </style>
 </head>
 <body class="controls-visible">
@@ -524,13 +535,8 @@
                 <button onclick="closeConfigModal()" class="w-8 h-8 rounded-full bg-zinc-800 text-zinc-300 hover:text-white font-bold flex items-center justify-center">✕</button>
             </div>
 
-            <div class="p-5 overflow-y-auto space-y-5 no-scrollbar">
-                <!-- Update from GitHub -->
-                <div id="upd-box" class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3"></div>
-                <div id="pages-box" class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3"></div>
-                <div id="pend-config" class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3"></div>
-
-                <!-- Active Widgets Checklist -->
+            <div class="p-5 overflow-y-auto space-y-3 no-scrollbar" id="cfg-scroll">
+                <details class="cfg-sec" open><summary>🧩 Widżety i strony</summary><div class="cfg-body"><!-- Active Widgets Checklist -->
                 <div>
                     <div class="flex items-center justify-between mb-2">
                         <span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Aktywne widżety (1–8)</span>
@@ -541,7 +547,9 @@
                     </div>
                 </div>
 
-                <!-- Clock Style Selector -->
+                <div id="pages-box" class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3"></div>
+                </div></details>
+                <details class="cfg-sec"><summary>🕒 Zegar</summary><div class="cfg-body"><!-- Clock Style Selector -->
                 <div>
                     <span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Styl zegara</span>
                     <div class="grid grid-cols-3 sm:grid-cols-4 gap-2" id="config-clock-styles">
@@ -571,7 +579,23 @@
                     </div>
                 </div>
 
-                <!-- Calendar Style Selector -->
+                                <div>
+                    <span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Krój cyfr</span>
+                    <div class="grid grid-cols-3 gap-2" id="config-digit-fonts">
+                        <button onclick="setDigitFont('mono')" data-dfont="mono" class="py-2 rounded-xl text-xs font-bold border transition">Mono</button>
+                        <button onclick="setDigitFont('inter')" data-dfont="inter" class="py-2 rounded-xl text-xs font-bold border transition">Prosty</button>
+                        <button onclick="setDigitFont('serif')" data-dfont="serif" class="py-2 rounded-xl text-xs font-bold border transition">Szeryfowy</button>
+                    </div>
+                </div>
+
+                                <div>
+                    <div class="flex justify-between text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
+                        <span>Rozmiar zegara (dodatkowo)</span><span id="font-clock-label">100%</span>
+                    </div>
+                    <input type="range" id="font-clock" min="70" max="300" step="5" value="100" class="w-full" oninput="setClockScale(this.value)">
+                </div>
+</div></details>
+                <details class="cfg-sec"><summary>📅 Kalendarz i grafik</summary><div class="cfg-body"><!-- Calendar Style Selector -->
                 <div>
                     <span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Styl kalendarza</span>
                     <div class="grid grid-cols-2 gap-2" id="config-cal-styles">
@@ -582,12 +606,13 @@
                     </div>
                 </div>
 
-                <!-- Screensaver / light sensor -->
-                <div id="bk-box" class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3"></div>
+                <div id="pend-config" class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3"></div>
 
-                <div id="ss-config" class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3"></div>
+                </div></details>
+                <details class="cfg-sec"><summary>🌙 Wygaszacz i czujnik światła</summary><div class="cfg-body"><div id="ss-config" class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3"></div>
 
-                <!-- Font settings -->
+                </div></details>
+                <details class="cfg-sec"><summary>🔤 Tekst i jasność ekranu</summary><div class="cfg-body"><!-- Font settings -->
                 <div>
                     <div class="flex justify-between text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
                         <span>Rozmiar tekstu (wszystkie panele)</span><span id="font-scale-label">100%</span>
@@ -600,28 +625,7 @@
                         <button onclick="setFontScale(250)" class="py-1.5 rounded-xl text-xs font-bold border bg-black text-zinc-300 border-zinc-800">250%</button>
                     </div>
                 </div>
-                <div>
-                    <div class="flex justify-between text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
-                        <span>Rozmiar zegara (dodatkowo)</span><span id="font-clock-label">100%</span>
-                    </div>
-                    <input type="range" id="font-clock" min="70" max="300" step="5" value="100" class="w-full" oninput="setClockScale(this.value)">
-                </div>
-                <div>
-                    <span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Krój cyfr</span>
-                    <div class="grid grid-cols-3 gap-2" id="config-digit-fonts">
-                        <button onclick="setDigitFont('mono')" data-dfont="mono" class="py-2 rounded-xl text-xs font-bold border transition">Mono</button>
-                        <button onclick="setDigitFont('inter')" data-dfont="inter" class="py-2 rounded-xl text-xs font-bold border transition">Prosty</button>
-                        <button onclick="setDigitFont('serif')" data-dfont="serif" class="py-2 rounded-xl text-xs font-bold border transition">Szeryfowy</button>
-                    </div>
-                </div>
-
-                <!-- Weather places -->
-                <div>
-                    <span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Pogoda</span>
-                    <button onclick="openPlacesModal()" class="w-full py-2.5 rounded-xl text-xs font-bold border bg-black text-zinc-200 border-zinc-800 hover:bg-zinc-900 transition">📍 Miejsca, wyszukiwanie i jednostki</button>
-                </div>
-
-                <!-- Brightness (Mobile visible) -->
+<!-- Brightness (Mobile visible) -->
                 <div>
                     <div class="flex justify-between text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">
                         <span>Jasność ekranu</span>
@@ -629,7 +633,19 @@
                     </div>
                     <input type="range" id="brightness-slider-modal" min="20" max="100" value="100" class="w-full" oninput="setBrightness(this.value)">
                 </div>
-            </div>
+            </div></details>
+                <details class="cfg-sec"><summary>🌦 Pogoda</summary><div class="cfg-body"><!-- Weather places -->
+                <div>
+                    <span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Pogoda</span>
+                    <button onclick="openPlacesModal()" class="w-full py-2.5 rounded-xl text-xs font-bold border bg-black text-zinc-200 border-zinc-800 hover:bg-zinc-900 transition">📍 Miejsca, wyszukiwanie i jednostki</button>
+                </div>
+
+                </div></details>
+                <details class="cfg-sec"><summary>⬆ Aktualizacja i kopia ustawień</summary><div class="cfg-body"><div id="upd-box" class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3"></div>
+                <div id="bk-box" class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3"></div>
+
+                </div></details>
+                </div>
 
             <div class="p-4 border-t border-zinc-800 flex justify-end">
                 <button onclick="closeConfigModal()" class="px-5 py-2.5 rounded-xl bg-theme-accent text-black font-bold text-sm">Gotowe</button>
@@ -640,6 +656,7 @@
     <!-- screensaver overlay -->
     <div id="ss-overlay" class="hidden" style="position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:300;background:#000" onpointerdown="ssStop('touch')">
         <canvas id="ss-canvas" style="width:100%;height:100%;display:block"></canvas>
+        <img id="ss-photo" alt="" style="position:absolute;left:0;top:0;width:100%;height:100%;display:none;background:#000">
         <div id="ss-clock" style="position:absolute;left:50%;top:50%;color:#fff;opacity:.55;font-family:var(--font-mono,monospace);font-size:3.2rem;font-weight:300;text-shadow:0 0 12px rgba(0,0,0,.8)"></div>
     </div>
 
@@ -2993,8 +3010,8 @@
         /* ====================================================================
            WYGASZACZ (animacje) + CZUJNIK ŚWIATŁA / JASNOŚĆ AUTOMATYCZNA
            ==================================================================== */
-        const SS_THEMES_LIST = [['aquarium', '🐠', 'Akwarium'], ['cosmos', '🌌', 'Kosmos'], ['city', '🌃', 'Miasto nocą'], ['rain', '🌧', 'Deszcz na szybie'], ['matrix', '🟩', 'Matrix'], ['fire', '🔥', 'Kominek']];
-        let ssCfg = { theme: 'aquarium', idle: 0, dark: false, lux: 15, motion: false, auto: false };
+        const SS_THEMES_LIST = [['aquarium', '🐠', 'Akwarium'], ['cosmos', '🌌', 'Kosmos'], ['city', '🌃', 'Miasto nocą'], ['rain', '🌧', 'Deszcz na szybie'], ['matrix', '🟩', 'Matrix'], ['fire', '🔥', 'Kominek'], ['black', '⬛', 'Czarny + zegar (oszczędny)'], ['photo', '🖼', 'Zdjęcia z galerii']];
+        let ssCfg = { theme: 'aquarium', idle: 0, dark: false, lux: 15, motion: false, auto: false, eco: false, pint: 5, pclock: false, pfill: false };
         try { const o = JSON.parse(localStorage.getItem('sb_ss') || 'null'); if (o) for (const k in o) ssCfg[k] = o[k]; } catch (e) {}
         function ssSave() { try { localStorage.setItem('sb_ss', JSON.stringify(ssCfg)); } catch (e) {} }
         let ssActive = false, ssRunner = null, ssPanelRunner = null, ssPanelCanvas = null;
@@ -3397,11 +3414,12 @@
         function ssRun(canvas, theme, scale) {
             const th = (SS_THEMES[theme] || SS_THEMES.aquarium)();
             const run = { stop: false };
-            let last = 0, cw = 0, ch = 0, slow = 0, cnt = 0, sc = scale;
+            let last = 0, cw = 0, ch = 0, slow = 0, cnt = 0, sc = ssCfg.eco ? Math.min(scale, 0.33) : scale;
+            const gap = ssCfg.eco ? 150 : 66;
             const ctx = canvas.getContext('2d');
             function loop(ts) {
                 if (run.stop || !document.body.contains(canvas)) return;
-                if (ts - last >= 66) {
+                if (ts - last >= gap) {
                     last = ts;
                     const w = Math.max(160, Math.round(canvas.clientWidth * sc)), h = Math.max(90, Math.round(canvas.clientHeight * sc));
                     if (w !== cw || h !== ch) { cw = w; ch = h; canvas.width = w; canvas.height = h; try { th.init(w, h); } catch (e) {} }
@@ -3419,7 +3437,7 @@
         function ssPanelStart() {
             const cv = document.getElementById('ss-panel-canvas');
             if (ssPanelRunner && (cv !== ssPanelCanvas || !cv)) { ssPanelRunner.stop = true; ssPanelRunner = null; }
-            if (cv && !ssPanelRunner && !ssActive) { ssPanelCanvas = cv; ssPanelRunner = ssRun(cv, ssCfg.theme, 0.5); }
+            if (cv && !ssPanelRunner && !ssActive && SS_THEMES[ssCfg.theme]) { ssPanelCanvas = cv; ssPanelRunner = ssRun(cv, ssCfg.theme, 0.5); }
         }
         function getSsWidgetHTML() {
             const chips = SS_THEMES_LIST.map(t => `<button onclick="ssSet('theme','${t[0]}')" class="px-2.5 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 ${ssCfg.theme === t[0] ? 'bg-theme-accent text-black' : 'bg-zinc-900 text-zinc-300 border border-zinc-800'}" style="min-height:32px">${t[1]} ${t[2]}</button>`).join('');
@@ -3435,7 +3453,12 @@
             const ov = document.getElementById('ss-overlay');
             ov.classList.remove('hidden');
             if (ssPanelRunner) { ssPanelRunner.stop = true; ssPanelRunner = null; }
-            ssRunner = ssRun(document.getElementById('ss-canvas'), ssCfg.theme, 0.5);
+            const animated = !!SS_THEMES[ssCfg.theme], isPhoto = ssCfg.theme === 'photo';
+            document.getElementById('ss-canvas').style.display = animated ? 'block' : 'none';
+            document.getElementById('ss-photo').style.display = isPhoto ? 'block' : 'none';
+            ssRunner = animated ? ssRun(document.getElementById('ss-canvas'), ssCfg.theme, 0.5) : null;
+            clearInterval(PH.timer);
+            if (isPhoto) { PH.idx = Math.floor(Math.random() * Math.max(1, PH.list.length)); ssShowPhoto(); if (ssCfg.pint > 0 && PH.list.length > 1) PH.timer = setInterval(() => { PH.idx++; ssShowPhoto(); }, ssCfg.pint * 60000); }
             ssLuxBase = ssLux;
             ssMoveClock(); clearInterval(ssClockTimer); ssClockTimer = setInterval(ssMoveClock, 30000);
             try { StandByNative.keepPanels(''); } catch (e) {}
@@ -3445,14 +3468,17 @@
         let ssClockTimer = null;
         function ssMoveClock() {
             const el = document.getElementById('ss-clock'), n = new Date();
-            el.textContent = pad2(n.getHours()) + ':' + pad2(n.getMinutes());
+            const hide = ssCfg.theme === 'photo' && !ssCfg.pclock && PH.list.length > 0;
+            el.style.display = hide ? 'none' : 'block';
+            el.style.opacity = ssCfg.theme === 'black' ? '.4' : '.55';
+            el.textContent = (ssCfg.theme === 'photo' && !PH.list.length) ? 'Brak zdjęć – dodaj w Konfiguracja → Wygaszacz  ' + pad2(n.getHours()) + ':' + pad2(n.getMinutes()) : pad2(n.getHours()) + ':' + pad2(n.getMinutes());
             el.style.left = (20 + R() * 55) + '%'; el.style.top = (15 + R() * 60) + '%';
         }
         function ssStop(why) {
             if (!ssActive) return;
             ssActive = false;
             if (ssRunner) { ssRunner.stop = true; ssRunner = null; }
-            clearInterval(ssClockTimer);
+            clearInterval(ssClockTimer); clearInterval(PH.timer);
             document.getElementById('ss-overlay').classList.add('hidden');
             ssMotionStop();
             ssLastAct = Date.now();
@@ -3524,6 +3550,72 @@
             ssMotion = { stream: null, video: null, prev: null, timer: null, canvas: null };
         }
 
+        /* --- zdjęcia do wygaszacza (zapis w IndexedDB, zmniejszane do 1600 px) --- */
+        const PH = { list: [], idx: 0, db: null, timer: null, busy: false };
+        function phOpen(cb) {
+            if (PH.db) { cb(PH.db); return; }
+            try {
+                const rq = indexedDB.open('sb_photos', 1);
+                rq.onupgradeneeded = () => { rq.result.createObjectStore('p', { keyPath: 'id', autoIncrement: true }); };
+                rq.onsuccess = () => { PH.db = rq.result; cb(PH.db); };
+                rq.onerror = () => cb(null);
+            } catch (e) { cb(null); }
+        }
+        function phLoad(cb) {
+            phOpen(db => {
+                if (!db) { if (cb) cb(); return; }
+                const out = [], rq = db.transaction('p').objectStore('p').openCursor();
+                rq.onsuccess = () => { const c = rq.result; if (c) { out.push(c.value); c.continue(); } else { PH.list = out; if (cb) cb(); } };
+                rq.onerror = () => { if (cb) cb(); };
+            });
+        }
+        function phAdd(data, cb) {
+            phOpen(db => {
+                if (!db) { cb(false); return; }
+                const tx = db.transaction('p', 'readwrite'); tx.objectStore('p').add({ data });
+                tx.oncomplete = () => cb(true); tx.onerror = () => cb(false);
+            });
+        }
+        function phDel(id) {
+            phOpen(db => {
+                if (!db) return;
+                const tx = db.transaction('p', 'readwrite'); tx.objectStore('p').delete(id);
+                tx.oncomplete = () => phLoad(() => renderSsConfig());
+            });
+        }
+        function phMsg(t) { const m = document.getElementById('ss-ph-msg'); if (m) m.textContent = t; }
+        function phPick(input) {
+            const files = Array.prototype.slice.call(input.files || [], 0, 20); input.value = '';
+            if (!files.length || PH.busy) return;
+            PH.busy = true; let n = 0;
+            const next = i => {
+                if (i >= files.length) { PH.busy = false; phLoad(() => { renderSsConfig(); phMsg('Dodano: ' + n); }); return; }
+                if (PH.list.length + n >= 30) { PH.busy = false; phLoad(() => { renderSsConfig(); phMsg('Limit 30 zdjęć.'); }); return; }
+                phMsg('Dodaję ' + (i + 1) + ' z ' + files.length + '…');
+                const rd = new FileReader();
+                rd.onerror = () => next(i + 1);
+                rd.onload = () => {
+                    const im = new Image();
+                    im.onerror = () => next(i + 1);
+                    im.onload = () => {
+                        const k = Math.min(1, 1600 / Math.max(im.width, im.height)), cv = document.createElement('canvas');
+                        cv.width = Math.max(1, Math.round(im.width * k)); cv.height = Math.max(1, Math.round(im.height * k));
+                        cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
+                        phAdd(cv.toDataURL('image/jpeg', 0.82), ok => { if (ok) n++; setTimeout(() => next(i + 1), 30); });
+                    };
+                    im.src = rd.result;
+                };
+                rd.readAsDataURL(files[i]);
+            };
+            next(0);
+        }
+        function ssShowPhoto() {
+            const im = document.getElementById('ss-photo'); if (!im) return;
+            im.style.objectFit = ssCfg.pfill ? 'cover' : 'contain';
+            if (PH.list.length) im.src = PH.list[PH.idx % PH.list.length].data; else im.removeAttribute('src');
+        }
+        phLoad();
+
         function renderSsConfig() {
             const el = document.getElementById('ss-config');
             if (!el) return;
@@ -3533,6 +3625,18 @@
             el.innerHTML = `
                 <div class="flex items-center justify-between mb-2"><span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Wygaszacz i czujnik światła</span><span class="text-[11px] text-zinc-500">światło: <span id="ss-lux">${ssLux < 0 ? '…' : Math.round(ssLux) + ' lx'}</span></span></div>
                 <div class="grid grid-cols-2 gap-2 mb-3">${themes}</div>
+                ${SS_THEMES[ssCfg.theme] ? sw('eco', 'Tryb oszczędny (mniej klatek, mniejsze zużycie baterii)') : ''}
+                ${ssCfg.theme === 'black' ? '<div class="text-xs text-zinc-500 pb-2">Czarny ekran z małym, dryfującym zegarem. Bez animacji, więc najmniejsze zużycie mocy.</div>' : ''}
+                ${ssCfg.theme === 'photo' ? `<div class="mb-3">
+                    <div class="text-xs text-zinc-400 mb-1">Zdjęcia: ${PH.list.length} (maks. 30)</div>
+                    <label class="block w-full py-2.5 rounded-xl bg-zinc-800 border border-zinc-700 text-zinc-100 font-bold text-sm text-center">➕ Dodaj z galerii / pliku<input type="file" accept="image/*" multiple style="display:none" onchange="phPick(this)"></label>
+                    <div id="ss-ph-msg" class="text-xs text-zinc-400 mt-1"></div>
+                    <div class="grid grid-cols-4 gap-1.5 mt-2">${PH.list.map(x => `<div style="position:relative"><img src="${x.data}" alt="" style="width:100%;height:56px;object-fit:cover;border-radius:.4rem"><button onclick="phDel(${x.id})" style="position:absolute;right:2px;top:2px;width:22px;height:22px;border-radius:50%;background:rgba(0,0,0,.75);color:#fff;font-size:12px;line-height:1">✕</button></div>`).join('')}</div>
+                    <div class="text-xs text-zinc-400 mt-2 mb-1">Zmiana zdjęcia co (minuty)</div>
+                    <div class="flex flex-wrap gap-1.5 mb-1">${[[0, 'Stałe'], [1, '1'], [5, '5'], [15, '15'], [60, '60']].map(o => `<button onclick="ssSet('pint',${o[0]})" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${ssCfg.pint === o[0] ? 'bg-theme-accent text-black border-transparent' : 'bg-black text-zinc-400 border-zinc-800'}">${o[1]}</button>`).join('')}</div>
+                    ${sw('pclock', 'Pokaż zegar na zdjęciu')}
+                    ${sw('pfill', 'Wypełnij ekran (przycina brzegi)')}
+                </div>` : ''}
                 <div class="text-xs text-zinc-400 mb-1">Włącz po bezczynności (minuty)</div>
                 <div class="flex flex-wrap gap-1.5 mb-2">${idles}</div>
                 ${sw('dark', 'Włącz, gdy robi się ciemno')}
@@ -3987,6 +4091,10 @@
         window.addEventListener('resize', () => { if (state.fontScale !== 1 || state.clockScale !== 1 || !CLAMP_NATIVE) rerenderSoon(); else { layoutWeather(); layoutCalendar(); } });
 
         /* === CONFIG MODAL === */
+        document.addEventListener('toggle', function (e) {
+            const t = e.target; if (!t || !t.classList || !t.classList.contains('cfg-sec') || !t.open) return;
+            document.querySelectorAll('#cfg-scroll > details.cfg-sec').forEach(d => { if (d !== t) d.open = false; });
+        }, true);
         function openConfigModal() {
             renderConfigModal();
             document.getElementById('config-modal').classList.remove('hidden');
