@@ -442,9 +442,33 @@
         .wk-col .wk-note { font-size: .6rem; font-size: clamp(.5rem, .9vw, .7rem); line-height: 1.15; color: #fbbf24; text-align: left; overflow: hidden; word-break: break-word; flex: 1 1 0; min-height: 0; }
         .wk-col .wk-hol-t { font-size: .6rem; font-size: clamp(.5rem, .9vw, .7rem); line-height: 1.1; margin-bottom: 3px; word-break: break-word; }
         body.night-mode .wk-col .wk-note { color: #b45309; }
+        .wk-col.wk-cur { outline: 1.5px dashed var(--accent-color); outline-offset: -2px; }
         .wk-day { flex: 0 0 3.6rem; line-height: 1.05; }
         .wk-hol { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: #ef4444; margin-right: .3rem; }
         .wk-hol.l { background: #d946ef; }
+        .retro-scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+        .wxd { background: #f3e9d2; color: #2b2118; border-radius: .6rem; padding: .7rem .8rem; box-shadow: 0 5px 0 #cdbf9f; font-family: system-ui, sans-serif; }
+        .wxd-empty { background: #f3e9d2; color: #2b2118; border-radius: .6rem; padding: 1rem; text-align: center; font-size: .85rem; }
+        .wxd-h { font-weight: 800; letter-spacing: .14em; text-transform: uppercase; font-size: .68rem; color: #b8321f; margin-bottom: .35rem; }
+        .wxd-top { display: flex; align-items: center; }
+        .wxd-ic { font-size: 2.8rem; line-height: 1; margin-right: .7rem; }
+        .wxd-t { font-weight: 900; font-size: 2.1rem; line-height: 1; }
+        .wxd-s { font-size: .85rem; opacity: .8; margin-top: .15rem; }
+        .wxd-hrs { display: flex; justify-content: space-between; margin: .55rem 0; padding: .35rem .2rem; border-top: 1px solid rgba(43,33,24,.18); border-bottom: 1px solid rgba(43,33,24,.18); }
+        .wxd-hr { text-align: center; flex: 1; font-size: .72rem; line-height: 1.25; }
+        .wxd-hr i { display: block; font-style: normal; font-size: 1.3rem; }
+        .wxd-hr b { display: block; font-size: .95rem; }
+        .wxd-hr em { display: block; font-style: normal; font-size: .62rem; color: #2a7fbf; }
+        .wxd-row { display: flex; flex-wrap: wrap; margin: 0 -.25rem; }
+        .wxd-box { flex: 1 1 8.5rem; min-width: 8.5rem; margin: .25rem; padding: .45rem .5rem; border: 1px solid rgba(43,33,24,.2); border-radius: .5rem; }
+        .wxd-bt { font-size: .62rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; opacity: .65; margin-bottom: .2rem; }
+        .wxd-bs { font-size: .68rem; line-height: 1.3; margin-top: .25rem; text-align: center; }
+        .wxd-big { font-size: 1.7rem; font-weight: 900; line-height: 1.1; text-align: center; }
+        .wxd-big small { font-size: .5em; font-weight: 700; opacity: .7; }
+        .wxd-grid { display: flex; flex-wrap: wrap; margin: .3rem -.2rem 0; }
+        .wxd-c { flex: 1 1 5.2rem; margin: .2rem; padding: .35rem .3rem; background: rgba(43,33,24,.07); border-radius: .45rem; text-align: center; }
+        .wxd-c b { display: block; font-size: .95rem; }
+        .wxd-c span { display: block; font-size: .6rem; opacity: .7; text-transform: uppercase; letter-spacing: .06em; }
         .retro-sheet { position: relative; width: 100%; max-width: 330px; height: 100%; max-height: 440px; background: #f3e9d2; color: #2b2118; border-radius: .6rem; box-shadow: 0 6px 0 #cdbf9f, 0 10px 18px rgba(0,0,0,.5); display: flex; flex-direction: column; overflow: hidden; font-family: Georgia, 'Times New Roman', serif; }
         .retro-top { background: #b8321f; color: #fff3dc; text-align: center; padding: .55rem .5rem .35rem; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; position: relative; border-bottom: 3px dashed #7d1f12; }
         .retro-top:before, .retro-top:after { content: ''; position: absolute; top: .3rem; width: .7rem; height: .7rem; border-radius: 50%; background: #1a1410; box-shadow: inset 0 1px 2px #000; }
@@ -607,6 +631,7 @@
                         <button onclick="setCalendarStyle('monthly')" data-calstyle="monthly" class="py-2 rounded-xl text-xs font-bold border transition">Miesięczny (siatka)</button>
                         <button onclick="setCalendarStyle('flip')" data-calstyle="flip" class="py-2 rounded-xl text-xs font-bold border transition">Kalendarz Flip</button>
                         <button onclick="setCalendarStyle('week')" data-calstyle="week" class="py-2 rounded-xl text-xs font-bold border transition">Tygodniowy (Pn–Nd)</button>
+                        <button onclick="setCalendarStyle('roll')" data-calstyle="roll" class="py-2 rounded-xl text-xs font-bold border transition">Kroczący (−3 / +3 dni)</button>
                         <button onclick="setCalendarStyle('retro')" data-calstyle="retro" class="py-2 rounded-xl text-xs font-bold border transition">Dzienny retro (lata 90)</button>
                     </div>
                 </div>
@@ -662,7 +687,11 @@
     <div id="ss-overlay" class="hidden" style="position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:300;background:#000" onpointerdown="ssStop('touch')">
         <canvas id="ss-canvas" style="width:100%;height:100%;display:block"></canvas>
         <img id="ss-photo" alt="" style="position:absolute;left:0;top:0;width:100%;height:100%;display:none;background:#000">
-        <div id="ss-clock" style="position:absolute;left:50%;top:50%;color:#fff;opacity:.55;font-family:var(--font-mono,monospace);font-size:3.2rem;font-weight:300;text-shadow:0 0 12px rgba(0,0,0,.8)"></div>
+        <div id="ss-clock" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:#fff;font-family:Inter,system-ui,sans-serif;white-space:nowrap">
+            <div id="ss-time" style="font-size:clamp(4.5rem,18vw,13rem);font-weight:600;line-height:1;letter-spacing:.03em;color:transparent;-webkit-text-stroke:1.6px rgba(255,255,255,.85)"></div>
+            <div id="ss-date" style="font-size:clamp(.95rem,2.6vw,1.8rem);letter-spacing:.2em;text-transform:uppercase;opacity:.8;margin-top:.7rem"></div>
+            <div id="ss-temp" style="font-size:clamp(1.1rem,3vw,2.1rem);opacity:.85;margin-top:.45rem"></div>
+        </div>
     </div>
 
     <!-- persistent media element for local video (kept outside the grid so playback survives re-renders) -->
@@ -1534,6 +1563,7 @@
         let calCur = (() => { const n = new Date(); n.setHours(12, 0, 0, 0); return n; })();
         const calNoon = d => { const x = new Date(d); x.setHours(12, 0, 0, 0); return x; };
         function calUnit() { return state.calStyle === 'monthly' ? 'm' : state.calStyle === 'week' ? 'w' : 'd'; }
+        const calStart = () => { if (state.calStyle === 'roll') { const x = new Date(calCur); x.setDate(x.getDate() - 3); return x; } return mondayOf(0); };
         function armCalReset() {
             clearTimeout(calResetTimer);
             calResetTimer = setTimeout(() => {
@@ -1569,8 +1599,8 @@
         function calLabel() {
             const d = calCur, u = calUnit();
             if (u === 'm') return `${PL_MONTHS_NOM[d.getMonth()]} ${d.getFullYear()}`;
-            if (u === 'w') {
-                const mon = mondayOf(0), sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+            if (u === 'w' || state.calStyle === 'roll') {
+                const mon = calStart(), sun = new Date(mon); sun.setDate(mon.getDate() + 6);
                 return mon.getMonth() === sun.getMonth() ? `${mon.getDate()}–${sun.getDate()} ${PL_MONTHS_SHORT[sun.getMonth()]} ${sun.getFullYear()}` : `${mon.getDate()} ${PL_MONTHS_SHORT[mon.getMonth()]} – ${sun.getDate()} ${PL_MONTHS_SHORT[sun.getMonth()]} ${sun.getFullYear()}`;
             }
             return `${PL_DAYS[d.getDay()].slice(0, 3)} ${d.getDate()} ${PL_MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
@@ -1631,8 +1661,8 @@
         function updateWeekUI() {
             const dyn = document.getElementById('cal-body');
             if (!dyn) return;
-            const mon = mondayOf(0), sun = new Date(mon); sun.setDate(mon.getDate() + 6);
-            const tk = todayKey();
+            const mon = calStart(), sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+            const tk = todayKey(), ck = dkeyOf(calCur), isRoll = state.calStyle === 'roll';
             const label = mon.getMonth() === sun.getMonth()
                 ? `${mon.getDate()}–${sun.getDate()} ${PL_MONTHS_SHORT[sun.getMonth()]} ${sun.getFullYear()}`
                 : `${mon.getDate()} ${PL_MONTHS_SHORT[mon.getMonth()]} – ${sun.getDate()} ${PL_MONTHS_SHORT[sun.getMonth()]} ${sun.getFullYear()}`;
@@ -1645,7 +1675,7 @@
                 const e = shifts[key] || {}, h = HOLIDAYS[key], t = SHIFT_TYPES[e.s];
                 const isToday = key === tk, wkend = d.getDay() === 0;
                 if (grid) {
-                    rows += `<button type="button" class="wk-col ${isToday ? 'today' : ''}" onclick="calDayTap('${key}')">
+                    rows += `<button type="button" class="wk-col ${isToday ? 'today' : ''}${isRoll && key === ck && !isToday ? ' wk-cur' : ''}" onclick="calDayTap('${key}')">
                         <div class="wk-h"><span class="block font-bold ${wkend ? 'text-red-400' : 'text-theme-secondary'}" style="font-size:.72rem">${DAY_SHORT[d.getDay()]}</span><span class="block mono-digits font-extrabold ${isToday ? 'text-theme-accent' : 'text-theme-primary'}" style="font-size:1.4rem;font-size:clamp(1.1rem,2.6vw,1.8rem)">${d.getDate()}</span></div>
                         ${t ? `<div class="wk-shift" style="background:rgba(${t.rgb},.18)"><span class="wk-letter" style="color:${t.hex}">${t.letter}</span>${narrow ? '' : `<span class="wk-sub" style="color:${t.hex}">${e.h ? esc(e.h) : t.name}</span>`}</div>` : ''}
                         ${h ? `<div class="wk-hol-t"><i class="wk-hol ${h.t === 'l' ? 'l' : ''}" style="margin-right:${narrow ? 0 : '.3rem'}"></i>${narrow ? '' : esc(h.pl)}</div>` : ''}
@@ -1662,6 +1692,82 @@
                 <div class="${grid ? 'wk-grid' : 'flex flex-col flex-1 min-h-0 gap-1'}">${rows}</div>
                 <div class="pend-line text-center">${pendHTML()}</div>`;
         }
+        /* === SZCZEGÓŁOWA POGODA W WIDOKU DNIA === */
+        const WX_DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+        const WX_DIR_NAMES = ['północny', 'północno-wschodni', 'wschodni', 'południowo-wschodni', 'południowy', 'południowo-zachodni', 'zachodni', 'północno-zachodni'];
+        function wxBft(kmh) { const T = [1, 6, 12, 20, 29, 39, 50, 62, 75, 89, 103, 118], N = ['cisza', 'powiew', 'słaby wiatr', 'łagodny', 'umiarkowany', 'dość silny', 'silny', 'bardzo silny', 'sztormowy', 'silny sztorm', 'gwałtowny sztorm', 'huragan'];
+            let b = 0; while (b < T.length && kmh >= T[b]) b++; return { n: b, name: N[Math.min(b, N.length - 1)] }; }
+        function wxMoon(d) {
+            const syn = 29.530588853, ref = Date.UTC(2000, 0, 6, 18, 14) / 864e5, age = (((d.getTime() / 864e5) - ref) % syn + syn) % syn;
+            const i = Math.floor(((age / syn) * 8) + 0.5) % 8;
+            return { e: ['🌑', '🌒', '🌓', '🌔', '🌕', '🌖', '🌗', '🌘'][i], n: ['nów', 'rosnący sierp', 'pierwsza kwadra', 'rosnący garb', 'pełnia', 'malejący garb', 'ostatnia kwadra', 'malejący sierp'][i], pct: Math.round((1 - Math.cos(2 * Math.PI * age / syn)) / 2 * 100) };
+        }
+        function wxHM(min) { return Math.floor(min / 60) + ' h ' + pad2(Math.round(min % 60)) + ' min'; }
+        function wxSunArcSVG(w) {
+            const sr = toMin(w.sunrise), ss = toMin(w.sunset), n = new Date(), nm = n.getHours() * 60 + n.getMinutes();
+            const f = Math.max(0, Math.min(1, (nm - sr) / Math.max(1, ss - sr))), day = nm >= sr && nm <= ss;
+            const pt = u => [100 - 85 * Math.cos(Math.PI * u), 62 - 50 * Math.sin(Math.PI * u)];
+            let full = '', done = '';
+            for (let i = 0; i <= 40; i++) { const q = pt(i / 40); full += (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }
+            const steps = Math.max(1, Math.round(40 * f)); for (let i = 0; i <= steps; i++) { const q = pt(f * i / steps); done += (i ? 'L' : 'M') + q[0].toFixed(1) + ' ' + q[1].toFixed(1); }
+            const sp = pt(f);
+            return `<svg viewBox="0 0 200 84" style="width:100%;height:auto;display:block"><line x1="8" y1="62" x2="192" y2="62" stroke="currentColor" stroke-opacity=".35"/><path d="${full}" fill="none" stroke="currentColor" stroke-opacity=".35" stroke-dasharray="3 3"/>${day ? `<path d="${done}" fill="none" stroke="#e08a1e" stroke-width="2.5" stroke-linecap="round"/><circle cx="${sp[0].toFixed(1)}" cy="${sp[1].toFixed(1)}" r="7" fill="#f5b83d" stroke="#e08a1e" stroke-width="2"/>` : `<circle cx="100" cy="76" r="0" />`}<text x="14" y="78" font-size="10" fill="currentColor">↑ ${w.sunrise.slice(11, 16)}</text><text x="186" y="78" font-size="10" text-anchor="end" fill="currentColor">${w.sunset.slice(11, 16)} ↓</text></svg>`;
+        }
+        function wxCompassSVG(dir, kmh) {
+            return `<svg viewBox="0 0 80 80" style="width:100%;max-width:92px;height:auto;display:block;margin:0 auto"><circle cx="40" cy="40" r="34" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1.5"/>${[0, 90, 180, 270].map(a => `<line x1="40" y1="${6}" x2="40" y2="${a % 180 === 0 ? 13 : 12}" stroke="currentColor" stroke-opacity=".6" transform="rotate(${a} 40 40)"/>`).join('')}<text x="40" y="19" font-size="8" text-anchor="middle" fill="currentColor" font-weight="700">N</text><g transform="rotate(${Math.round(dir + 180)} 40 40)"><path d="M40 12 L47 42 L40 37 L33 42 Z" fill="#2a7fbf"/><line x1="40" y1="37" x2="40" y2="64" stroke="#2a7fbf" stroke-width="3" stroke-linecap="round"/></g><text x="40" y="45" font-size="13" text-anchor="middle" fill="currentColor" font-weight="800" stroke="#f3e9d2" stroke-width="3" paint-order="stroke">${Math.round(kmh)}</text></svg>`;
+        }
+        function wxSparkSVG(arr, nowIdx) {
+            if (!arr || arr.length < 3) return '';
+            const mn = Math.min.apply(null, arr), mx = Math.max.apply(null, arr), sp = Math.max(1.5, mx - mn), W = 200, H = 46;
+            const xy = (v, i) => [6 + i * (W - 12) / (arr.length - 1), 5 + (H - 10) * (1 - (v - mn) / sp)];
+            const pts = arr.map((v, i) => xy(v, i).map(x => x.toFixed(1)).join(',')).join(' '), c = xy(arr[nowIdx], nowIdx);
+            return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block"><polyline points="${pts}" fill="none" stroke="#7a5a3a" stroke-width="2" stroke-linejoin="round"/><circle cx="${c[0].toFixed(1)}" cy="${c[1].toFixed(1)}" r="4" fill="#b8321f"/></svg>`;
+        }
+        function wxDetailHTML(key) {
+            const w = weatherData;
+            const tk = todayKey();
+            if (!w) return `<div class="wxd-empty">Brak danych pogodowych (sprawdź połączenie z internetem).</div>`;
+            const place = activePlace ? (activePlace().name || '') : '';
+            if (key !== tk) {
+                const dy = w.days.find(x => x.date === key);
+                if (!dy) return `<div class="wxd-empty">Prognoza pogody jest dostępna tylko na najbliższe 10 dni.</div>`;
+                const inf = wmoInfo(dy.code, true), moon = wxMoon(new Date(key + 'T12:00:00'));
+                return `<div class="wxd"><div class="wxd-h">Prognoza na ten dzień ${place ? '· ' + esc(place) : ''}</div>
+                    <div class="wxd-top"><span class="wxd-ic">${inf.icon}</span><div><div class="wxd-t">${fmtT(dy.max)}° <span style="opacity:.6;font-size:.55em">/ ${fmtT(dy.min)}°</span></div><div class="wxd-s">${inf.desc}</div></div></div>
+                    <div class="wxd-grid">
+                      <div class="wxd-c"><b>${dy.pop != null ? dy.pop + '%' : '--'}</b><span>szansa opadów</span></div>
+                      <div class="wxd-c"><b>${dy.psum != null ? Math.round(dy.psum * 10) / 10 + ' mm' : '--'}</b><span>suma opadów</span></div>
+                      <div class="wxd-c"><b>${dy.wmax != null ? Math.round(dy.wmax) + ' km/h' : '--'}</b><span>wiatr maks.</span></div>
+                      <div class="wxd-c"><b>${dy.gmax != null ? Math.round(dy.gmax) + ' km/h' : '--'}</b><span>porywy maks.</span></div>
+                      <div class="wxd-c"><b>${dy.rise.slice(11, 16)} / ${dy.set.slice(11, 16)}</b><span>wschód / zachód</span></div>
+                      <div class="wxd-c"><b>${moon.e} ${moon.pct}%</b><span>${moon.n}</span></div>
+                    </div></div>`;
+            }
+            const inf = wmoInfo(w.code, w.isDay), b = wxBft(w.wind || 0), di = Math.round(((w.windDir || 0) % 360) / 45) % 8, moon = wxMoon(new Date());
+            const sr = toMin(w.sunrise), ss = toMin(w.sunset), dl = w.daylight != null ? w.daylight / 60 : ss - sr;
+            const p = w.pmsl != null ? w.pmsl : w.press, tr = w.ptrend;
+            const trTxt = tr == null ? '' : (tr > 0.9 ? '↗ rośnie' : tr < -0.9 ? '↘ spada' : '→ stałe'), trCol = tr == null ? '' : (tr > 0.9 ? '#2f7d3a' : tr < -0.9 ? '#b8321f' : '#7a5a3a');
+            const pLvl = p == null ? '' : p < 1000 ? 'niskie' : p > 1020 ? 'wysokie' : 'normalne';
+            const hrs = w.hours.filter((x, i) => i % 3 === 0).slice(0, 5).map(h => `<div class="wxd-hr"><span>${pad2(h.h)}:00</span><i>${wmoInfo(h.code, h.day).icon}</i><b>${fmtT(h.temp)}°</b>${h.pop > 0 ? `<em>💧${h.pop}%</em>` : '<em>&nbsp;</em>'}</div>`).join('');
+            const nowI = w.pser ? Math.min(3, w.pser.length - 1) : 0;
+            return `<div class="wxd"><div class="wxd-h">Pogoda teraz ${place ? '· ' + esc(place) : ''}</div>
+                <div class="wxd-top"><span class="wxd-ic">${inf.icon}</span><div><div class="wxd-t">${fmtT(w.temp)}°<span style="font-size:.5em;opacity:.6"> odczuwalna ${fmtT(w.feels)}°</span></div><div class="wxd-s">${inf.desc}</div></div></div>
+                <div class="wxd-hrs">${hrs}</div>
+                <div class="wxd-row">
+                  <div class="wxd-box"><div class="wxd-bt">Słońce</div>${wxSunArcSVG(w)}<div class="wxd-bs">dzień ${wxHM(dl)}${w.sunshine ? ' · słońce ' + wxHM(w.sunshine / 60) : ''}</div></div>
+                  <div class="wxd-box"><div class="wxd-bt">Wiatr</div>${wxCompassSVG(w.windDir || 0, w.wind || 0)}<div class="wxd-bs">${Math.round(w.wind || 0)} km/h z kierunku ${WX_DIRS[di]}<br>${b.n}°B – ${b.name}${w.gust != null ? '<br>porywy do ' + Math.round(w.gust) + ' km/h' : ''}</div></div>
+                  <div class="wxd-box"><div class="wxd-bt">Ciśnienie</div><div class="wxd-big">${p != null ? Math.round(p) : '--'}<small> hPa</small></div>${wxSparkSVG(w.pser, nowI)}<div class="wxd-bs"><span style="color:${trCol};font-weight:700">${trTxt}${tr != null ? ' (' + (tr > 0 ? '+' : '') + tr + ' / 3 h)' : ''}</span> · ${pLvl}</div></div>
+                </div>
+                <div class="wxd-grid">
+                  <div class="wxd-c"><b>${w.hum != null ? w.hum + '%' : '--'}</b><span>wilgotność</span></div>
+                  <div class="wxd-c"><b>${w.uv != null ? Math.round(w.uv * 10) / 10 : '--'}</b><span>indeks UV</span></div>
+                  <div class="wxd-c"><b>${w.pop != null ? w.pop + '%' : '--'}</b><span>szansa opadów</span></div>
+                  <div class="wxd-c"><b>${w.cloud != null ? w.cloud + '%' : '--'}</b><span>zachmurzenie</span></div>
+                  <div class="wxd-c"><b>${w.psum != null ? Math.round(w.psum * 10) / 10 + ' mm' : '--'}</b><span>opady dziś</span></div>
+                  <div class="wxd-c"><b>${moon.e} ${moon.pct}%</b><span>${moon.n}</span></div>
+                </div></div>`;
+        }
+
         function updateRetroUI() {
             const dyn = document.getElementById('cal-body');
             if (!dyn) return;
@@ -1670,24 +1776,27 @@
             const phrase = RETRO_PHRASES[(dayOfYear(d) - 1) % RETRO_PHRASES.length];
             const h = HOLIDAYS[key];
             const entry = entryLineHTML(key, false);
-            dyn.innerHTML = `
-                <div class="w-full flex-1 min-h-0 flex items-center justify-center p-1" style="position:relative">
-                  <div class="retro-sheet cal-swipe no-swipe" onclick="calDayTap('${key}')">
+            const wide = dyn.clientWidth >= 620;
+            const sheet = `<div class="retro-sheet cal-swipe no-swipe" style="${wide ? 'flex:0 0 42%;width:auto' : 'height:300px;flex:0 0 auto;margin:0 auto'}" onclick="calDayTap('${key}')">
                     <div class="retro-top" style="font-size:clamp(.75rem,1.6vw,1.05rem)">${PL_MONTHS_NOM[d.getMonth()]} ${d.getFullYear()}</div>
                     <div class="flex-1 min-h-0 flex flex-col items-center justify-around" style="padding:.3rem 0">
-                      <div class="retro-num" style="font-size:clamp(4rem,14vw,8.5rem)">${d.getDate()}</div>
+                      <div class="retro-num" style="font-size:clamp(4rem,${wide ? 9 : 14}vw,8.5rem)">${d.getDate()}</div>
                       <div style="font-weight:700;letter-spacing:.2em;text-transform:uppercase;font-size:clamp(.8rem,1.8vw,1.15rem)${d.getDay() === 0 ? ';color:#b8321f' : ''}">${PL_DAYS[d.getDay()]}</div>
                       ${h ? `<div style="background:#b8321f;color:#fff3dc;padding:.1rem .6rem;border-radius:.3rem;font-weight:700;font-size:.8rem">${esc(h.pl)}</div>` : ''}
                       <div class="retro-phrase" style="font-size:clamp(.75rem,1.5vw,1rem)">„${esc(phrase)}”</div>
                       <div style="font-family:system-ui,sans-serif;font-size:.78rem;text-align:center;line-height:1.35;padding:0 .6rem">${entry.replace(/color:#fbbf24/g, 'color:#b8321f')}</div>
                     </div>
-                  </div>
+                  </div>`;
+            dyn.innerHTML = `
+                <div class="w-full flex-1 min-h-0 ${wide ? 'flex' : 'retro-scroll'}" style="${wide ? 'flex-direction:row;align-items:stretch;' : ''}position:relative">
+                  ${sheet}
+                  <div class="wxd-wrap no-scrollbar" style="${wide ? 'flex:1 1 0;min-width:0;margin-left:.7rem;overflow-y:auto' : 'margin-top:.7rem'}">${wxDetailHTML(key)}</div>
                 </div>
                 <div class="pend-line text-center">${pendHTML()}</div>`;
         }
 
         function getCalendarHTML() {
-            if (state.calStyle === 'week' || state.calStyle === 'retro') {
+            if (state.calStyle === 'week' || state.calStyle === 'roll' || state.calStyle === 'retro') {
                 return `<div class="cal-root"><div id="cal-dyn" class="flex flex-col h-full min-w-0 min-h-0 overflow-hidden"><div id="cal-head" class="shrink-0"></div><div id="cal-body" class="flex flex-col flex-1 min-h-0 min-w-0" style="margin-top:.4rem"></div></div></div>`;
             }
             if (state.calStyle === 'flip') {
@@ -1818,7 +1927,7 @@
             const today = now.getDate(), tY = now.getFullYear(), tM = now.getMonth();
             calSyncView();
             const head = document.getElementById('cal-head'); if (head) head.innerHTML = calHeadHTML();
-            if (state.calStyle === 'week') { updateWeekUI(); return; }
+            if (state.calStyle === 'week' || state.calStyle === 'roll') { updateWeekUI(); return; }
             if (state.calStyle === 'retro') { updateRetroUI(); return; }
 
             if (state.calStyle === 'flip') {
@@ -1912,10 +2021,10 @@
             const key = placeKey(p);
             try {
                 const url = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}`
-                    + `&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m`
-                    + `&hourly=temperature_2m,weather_code,precipitation_probability`
-                    + `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max`
-                    + `&timezone=auto&forecast_days=10&wind_speed_unit=kmh`;
+                    + `&current=temperature_2m,apparent_temperature,relative_humidity_2m,is_day,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,precipitation,pressure_msl`
+                    + `&hourly=temperature_2m,weather_code,precipitation_probability,pressure_msl`
+                    + `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max,precipitation_probability_max,daylight_duration,sunshine_duration,wind_speed_10m_max,wind_gusts_10m_max,precipitation_sum`
+                    + `&timezone=auto&forecast_days=10&past_hours=3&wind_speed_unit=kmh`;
                 const res = await fetch(url);
                 if (!res.ok) throw new Error('HTTP ' + res.status);
                 const d = await res.json();
@@ -1933,13 +2042,21 @@
                     hours.push({ h, temp: d.hourly.temperature_2m[i], code: d.hourly.weather_code[i], pop: d.hourly.precipitation_probability[i], day: h >= srH && h < ssH });
                 }
                 const days = d.daily.time.map((t, i) => ({
-                    date: t, code: d.daily.weather_code[i], max: d.daily.temperature_2m_max[i], min: d.daily.temperature_2m_min[i], pop: d.daily.precipitation_probability_max[i]
+                    date: t, code: d.daily.weather_code[i], max: d.daily.temperature_2m_max[i], min: d.daily.temperature_2m_min[i], pop: d.daily.precipitation_probability_max[i],
+                    wmax: d.daily.wind_speed_10m_max && d.daily.wind_speed_10m_max[i], gmax: d.daily.wind_gusts_10m_max && d.daily.wind_gusts_10m_max[i], psum: d.daily.precipitation_sum && d.daily.precipitation_sum[i],
+                    sun: d.daily.sunshine_duration && d.daily.sunshine_duration[i], rise: d.daily.sunrise[i], set: d.daily.sunset[i]
                 }));
+                const pser = [];
+                if (d.hourly.pressure_msl) for (let i = Math.max(0, i0 - 3); i < Math.min(i0 + 13, d.hourly.time.length); i++) pser.push(d.hourly.pressure_msl[i]);
+                const pNow = c.pressure_msl != null ? c.pressure_msl : c.surface_pressure;
+                const pPast = d.hourly.pressure_msl && i0 >= 3 ? d.hourly.pressure_msl[i0 - 3] : null;
                 weatherData = {
                     tz: d.timezone, isDay, code: c.weather_code, temp: c.temperature_2m, feels: c.apparent_temperature,
                     hum: c.relative_humidity_2m, press: c.surface_pressure, wind: c.wind_speed_10m, windDir: c.wind_direction_10m,
                     uv: d.daily.uv_index_max[0], pop: d.daily.precipitation_probability_max[0],
-                    sunrise: d.daily.sunrise[0], sunset: d.daily.sunset[0], hours, days, updated: Date.now()
+                    sunrise: d.daily.sunrise[0], sunset: d.daily.sunset[0], hours, days, updated: Date.now(),
+                    gust: c.wind_gusts_10m, cloud: c.cloud_cover, precip: c.precipitation, pmsl: pNow, ptrend: pPast != null && pNow != null ? Math.round((pNow - pPast) * 10) / 10 : null, pser,
+                    daylight: d.daily.daylight_duration && d.daily.daylight_duration[0], sunshine: d.daily.sunshine_duration && d.daily.sunshine_duration[0], psum: d.daily.precipitation_sum && d.daily.precipitation_sum[0]
                 };
                 weatherError = false;
                 wxCacheAll[key] = weatherData;
@@ -1947,6 +2064,7 @@
                 Object.keys(wxCacheAll).forEach(k => { if (!keep.has(k)) delete wxCacheAll[k]; });
                 try { localStorage.setItem('sb_wx_cache', JSON.stringify(wxCacheAll)); } catch (e) {}
                 if (wxActive()) renderGrid();
+                try { if (calActive() && (state.calStyle === 'retro')) updateCalendarUI(); } catch (e2) {}
             } catch (e) {
                 if (key !== placeKey(activePlace())) return;
                 if (!weatherData) weatherError = true; else weatherData.stale = true;
@@ -3025,9 +3143,11 @@
         /* ====================================================================
            WYGASZACZ (animacje) + CZUJNIK ŚWIATŁA / JASNOŚĆ AUTOMATYCZNA
            ==================================================================== */
-        const SS_THEMES_LIST = [['aquarium', '🐠', 'Akwarium'], ['cosmos', '🌌', 'Kosmos'], ['city', '🌃', 'Miasto nocą'], ['rain', '🌧', 'Deszcz na szybie'], ['matrix', '🟩', 'Matrix'], ['fire', '🔥', 'Kominek'], ['black', '⬛', 'Czarny + zegar (oszczędny)'], ['photo', '🖼', 'Zdjęcia z galerii']];
-        let ssCfg = { theme: 'aquarium', idle: 0, dark: false, lux: 15, motion: false, auto: false, eco: false, pint: 5, pclock: false, pfill: false };
+        const SS_THEMES_LIST = [['fire', '🔥', 'Kominek'], ['dim', '🌑', 'Przyciemnij bieżący ekran'], ['black', '⬛', 'Czarny + zegar'], ['photo', '🖼', 'Zdjęcia z galerii']];
+        let ssCfg = { theme: 'fire', idle: 0, dark: false, lux: 15, motion: false, auto: false, eco: false, pint: 5, pclock: false, pfill: false, dimLevel: 8, night: { on: false, from: '00:00', to: '06:00', wakeLight: true, lux: 25, snooze: 10 } };
         try { const o = JSON.parse(localStorage.getItem('sb_ss') || 'null'); if (o) for (const k in o) ssCfg[k] = o[k]; } catch (e) {}
+        if (['fire', 'dim', 'black', 'photo'].indexOf(ssCfg.theme) < 0) ssCfg.theme = 'fire';
+        ssCfg.night = Object.assign({ on: false, from: '00:00', to: '06:00', wakeLight: true, lux: 25, snooze: 10 }, ssCfg.night || {});
         function ssSave() { try { localStorage.setItem('sb_ss', JSON.stringify(ssCfg)); } catch (e) {} }
         let ssActive = false, ssRunner = null, ssPanelRunner = null, ssPanelCanvas = null;
         let ssLastAct = Date.now(), ssLux = -1, ssLuxBase = -1, ssDarkSince = 0, ssCooldownUntil = 0, ssBright = 1;
@@ -3041,302 +3161,6 @@
         function ssVignette(w, h, a) { const c = ssMk(w, h), x = c.getContext('2d'), g = x.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.75); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,' + a + ')'); x.fillStyle = g; x.fillRect(0, 0, w, h); return c; }
 
         const SS_THEMES = {
-            /* ---------------- AKWARIUM ---------------- */
-            aquarium() {
-                let bg, vig, caus, W, H, fish = [], bub = [], plank = [], lastT = 0, sandY;
-                const SPEC = {
-                    clown: { L: 0.075, H: 0.30, c: ['#d9540c', '#ff7a1a', '#ffc27a'], fin: '#ff8a2a' },
-                    tang: { L: 0.095, H: 0.38, c: ['#1d4fb8', '#2f78e6', '#7fb2ff'], fin: '#1c3d99', tail: '#ffd21f' },
-                    angel: { L: 0.085, H: 0.62, c: ['#c9a30c', '#f2d13a', '#fff2a0'], fin: '#e8c52a' },
-                    gold: { L: 0.09, H: 0.42, c: ['#c93a0a', '#ff6a1c', '#ffb46a'], fin: '#ff7a2a', bigtail: 1 },
-                    tetra: { L: 0.04, H: 0.26, c: ['#3b5a78', '#9fc3dd', '#e8f3fa'], fin: '#bcd3e6', tetra: 1 }
-                };
-                function bodyPath(c, L, Hh) { c.beginPath(); c.moveTo(L * 0.5, 0); c.bezierCurveTo(L * 0.36, -Hh * 1.0, -L * 0.2, -Hh * 0.95, -L * 0.38, -Hh * 0.14); c.lineTo(-L * 0.38, Hh * 0.14); c.bezierCurveTo(-L * 0.2, Hh * 0.95, L * 0.36, Hh * 1.0, L * 0.5, 0); c.closePath(); }
-                function drawFish(c, f, t) {
-                    const sp = SPEC[f.k], L = f.L, Hh = f.H * L / 2 * 2, ph = f.ph;
-                    c.save(); c.translate(f.x, f.y); c.scale(f.fx * f.z, f.z); c.rotate(Math.sin(t * 4 + ph) * 0.04); c.globalAlpha = f.a;
-                    const sw = Math.sin(t * (f.k === 'tetra' ? 12 : 7) + ph);
-                    // ogon
-                    c.save(); c.translate(-L * 0.36, 0); c.rotate(sw * 0.28);
-                    const tl = sp.bigtail ? 0.5 : 0.3, th = sp.bigtail ? 1.5 : 1.2;
-                    c.beginPath(); c.moveTo(0, -Hh * 0.12); c.quadraticCurveTo(-L * tl * 0.5, -Hh * th * 0.8, -L * tl, -Hh * th); c.quadraticCurveTo(-L * tl * 0.7, 0, -L * tl, Hh * th); c.quadraticCurveTo(-L * tl * 0.5, Hh * th * 0.8, 0, Hh * 0.12); c.closePath();
-                    c.fillStyle = sp.tail || sp.fin; c.globalAlpha = f.a * 0.82; c.fill();
-                    c.strokeStyle = 'rgba(255,255,255,.22)'; c.lineWidth = 0.6; for (let i = -2; i <= 2; i++) { c.beginPath(); c.moveTo(0, 0); c.lineTo(-L * tl * 0.95, Hh * th * i * 0.4); c.stroke(); }
-                    c.restore(); c.globalAlpha = f.a;
-                    // płetwa grzbietowa
-                    c.beginPath(); c.moveTo(L * 0.18, -Hh * 0.82); c.quadraticCurveTo(-L * 0.02, -Hh * (1.8 + Math.sin(t * 5 + ph) * 0.1), -L * 0.3, -Hh * 0.62); c.closePath(); c.fillStyle = sp.fin; c.globalAlpha = f.a * 0.85; c.fill(); c.globalAlpha = f.a;
-                    // ciało
-                    const g = c.createLinearGradient(0, -Hh, 0, Hh); g.addColorStop(0, sp.c[0]); g.addColorStop(0.45, sp.c[1]); g.addColorStop(1, sp.c[2]);
-                    bodyPath(c, L, Hh); c.fillStyle = g; c.fill();
-                    c.save(); bodyPath(c, L, Hh); c.clip();
-                    if (f.k === 'clown') { [0.26, -0.04, -0.3].forEach((p, i) => { const w = L * (i === 1 ? 0.11 : 0.08); c.fillStyle = '#f6f1e6'; c.fillRect(p * L - w / 2, -Hh * 1.2, w, Hh * 2.4); c.fillStyle = 'rgba(15,10,5,.85)'; c.fillRect(p * L - w / 2 - 1, -Hh * 1.2, 1.2, Hh * 2.4); c.fillRect(p * L + w / 2, -Hh * 1.2, 1.2, Hh * 2.4); }); }
-                    else if (f.k === 'tang') { c.fillStyle = '#0a1442'; c.beginPath(); c.moveTo(L * 0.2, -Hh * 0.9); c.quadraticCurveTo(-L * 0.05, -Hh * 0.1, -L * 0.15, Hh * 0.1); c.quadraticCurveTo(-L * 0.3, -Hh * 0.1, -L * 0.2, -Hh * 0.9); c.closePath(); c.fill(); }
-                    else if (f.k === 'angel') { c.fillStyle = 'rgba(30,22,5,.55)'; [0.2, -0.02, -0.24].forEach(p => c.fillRect(p * L, -Hh * 1.2, L * 0.045, Hh * 2.4)); }
-                    else if (f.k === 'tetra') { c.fillStyle = '#35e6ff'; c.fillRect(-L * 0.36, -Hh * 0.18, L * 0.8, Hh * 0.26); c.fillStyle = '#e0302c'; c.fillRect(-L * 0.36, Hh * 0.1, L * 0.34, Hh * 0.6); }
-                    c.fillStyle = 'rgba(255,255,255,.2)'; c.beginPath(); c.ellipse(L * 0.04, -Hh * 0.52, L * 0.3, Hh * 0.17, 0, 0, TAU); c.fill();
-                    c.restore();
-                    c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = 0.7; bodyPath(c, L, Hh); c.stroke();
-                    c.beginPath(); c.arc(L * 0.16, 0, Hh * 0.62, -1.0, 1.0); c.stroke();
-                    // oko
-                    c.fillStyle = '#f4f4ee'; c.beginPath(); c.arc(L * 0.31, -Hh * 0.15, Math.max(1.4, Hh * 0.24), 0, TAU); c.fill();
-                    c.fillStyle = '#05070a'; c.beginPath(); c.arc(L * 0.325, -Hh * 0.15, Math.max(0.9, Hh * 0.15), 0, TAU); c.fill();
-                    c.fillStyle = '#fff'; c.fillRect(L * 0.33, -Hh * 0.22, 1, 1);
-                    // płetwa piersiowa
-                    c.save(); c.translate(L * 0.14, Hh * 0.25); c.rotate(0.5 + Math.sin(t * 6 + ph) * 0.35); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(-L * 0.1, Hh * 0.5, -L * 0.2, Hh * 0.3); c.closePath(); c.fillStyle = sp.fin; c.globalAlpha = f.a * 0.8; c.fill(); c.restore();
-                    c.restore();
-                }
-                function plant(c, x, y, h, col, sway) { c.save(); for (let k = 0; k < 4; k++) { const hx = x + (k - 1.5) * h * 0.06, hh = h * (0.7 + R() * 0.5); const g = c.createLinearGradient(0, y, 0, y - hh); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); c.fillStyle = g; c.beginPath(); c.moveTo(hx - h * 0.03, y); c.bezierCurveTo(hx - h * 0.12 + sway * k, y - hh * 0.4, hx + h * 0.1 - sway, y - hh * 0.7, hx + sway * 2, y - hh); c.bezierCurveTo(hx + h * 0.14, y - hh * 0.6, hx + h * 0.06, y - hh * 0.3, hx + h * 0.03, y); c.fill(); } c.restore(); }
-                function coral(c, x, y, len, ang, depth, col) { if (depth > 4 || len < 3) return; const x2 = x + Math.cos(ang) * len, y2 = y + Math.sin(ang) * len; c.strokeStyle = col; c.lineWidth = Math.max(1.2, len * 0.18); c.lineCap = 'round'; c.beginPath(); c.moveTo(x, y); c.lineTo(x2, y2); c.stroke(); coral(c, x2, y2, len * 0.72, ang - 0.5 - R() * 0.3, depth + 1, col); coral(c, x2, y2, len * 0.72, ang + 0.5 + R() * 0.3, depth + 1, col); }
-                function rock(c, x, y, rw, rh, base) { const g = c.createRadialGradient(x - rw * 0.3, y - rh * 0.6, rw * 0.1, x, y, rw); g.addColorStop(0, base[0]); g.addColorStop(1, base[1]); c.fillStyle = g; c.beginPath(); c.moveTo(x - rw, y); c.bezierCurveTo(x - rw, y - rh * 1.3, x - rw * 0.2, y - rh * 1.4, x + rw * 0.2, y - rh * 1.1); c.bezierCurveTo(x + rw * 0.8, y - rh, x + rw, y - rh * 0.4, x + rw, y); c.closePath(); c.fill(); }
-                return {
-                    init(w, h) {
-                        W = w; H = h; sandY = h * 0.84; lastT = 0;
-                        bg = ssMk(w, h); const c = bg.getContext('2d');
-                        let g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#2392bd'); g.addColorStop(0.45, '#0c5a86'); g.addColorStop(1, '#042b47'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-                        g = c.createRadialGradient(w * 0.5, 0, 0, w * 0.5, 0, h); g.addColorStop(0, 'rgba(170,235,255,.28)'); g.addColorStop(1, 'rgba(170,235,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-                        // tylna ściana: skały i rośliny w oddali
-                        c.globalAlpha = 0.55; rock(c, w * 0.12, sandY, w * 0.1, h * 0.2, ['#2c5f7a', '#0d3550']); rock(c, w * 0.86, sandY, w * 0.12, h * 0.26, ['#2c5f7a', '#0d3550']); rock(c, w * 0.55, sandY, w * 0.07, h * 0.1, ['#2c5f7a', '#0d3550']);
-                        for (let i = 0; i < 6; i++) plant(c, w * (0.08 + i * 0.17 + R() * 0.05), sandY, h * (0.22 + R() * 0.15), ['#10543f', '#38a78a'], R() * 6 - 3);
-                        c.globalAlpha = 1;
-                        // piasek
-                        g = c.createLinearGradient(0, sandY - 6, 0, h); g.addColorStop(0, '#e8d6a4'); g.addColorStop(1, '#8c7647'); c.fillStyle = g; c.beginPath(); c.moveTo(0, h); c.lineTo(0, sandY); for (let x = 0; x <= w; x += 12) c.lineTo(x, sandY + Math.sin(x * 0.02) * 4 + Math.sin(x * 0.07) * 2); c.lineTo(w, h); c.closePath(); c.fill();
-                        for (let i = 0; i < w * h / 55; i++) { const x = R() * w, y = sandY + R() * (h - sandY); c.fillStyle = R() < 0.5 ? 'rgba(255,245,210,.28)' : 'rgba(70,50,20,.25)'; c.fillRect(x, y, 1, 1); }
-                        // pierwszy plan: skały, korale, rośliny
-                        rock(c, w * 0.22, h * 0.97, w * 0.07, h * 0.13, ['#7a8a8c', '#2c3a40']); rock(c, w * 0.78, h * 0.98, w * 0.09, h * 0.16, ['#7a8a8c', '#2c3a40']); rock(c, w * 0.62, h * 0.99, w * 0.045, h * 0.07, ['#8d9a98', '#34454a']);
-                        coral(c, w * 0.3, h * 0.97, h * 0.07, -1.57, 0, '#e8527a'); coral(c, w * 0.7, h * 0.97, h * 0.08, -1.57, 0, '#f08a2c'); coral(c, w * 0.46, h * 0.985, h * 0.05, -1.57, 0, '#b05ad8');
-                        for (let i = 0; i < 5; i++) plant(c, w * (0.05 + i * 0.22 + R() * 0.06), h * 0.99, h * (0.26 + R() * 0.2), ['#0c6b3a', '#6ed36a'], R() * 8 - 4);
-                        vig = ssVignette(w, h, 0.55);
-                        // wzór kaustyk (kafelek)
-                        const tw = 128, th = 128; caus = ssMk(tw, th); const cx = caus.getContext('2d'), id = cx.createImageData(tw, th);
-                        for (let y = 0; y < th; y++) for (let x = 0; x < tw; x++) { const u = x / tw * TAU, v = y / th * TAU; let s = Math.sin(u * 2 + Math.sin(v * 3)) + Math.sin(v * 2 + Math.sin(u * 3 + 1)) + Math.sin((u + v) * 2); const a = Math.max(0, 1 - Math.abs(s) * 2.2); const i = (y * tw + x) * 4; id.data[i] = 220; id.data[i + 1] = 250; id.data[i + 2] = 255; id.data[i + 3] = a * a * 255; }
-                        cx.putImageData(id, 0, 0);
-                        fish = [];
-                        const add = (k, z, y, v, a) => fish.push({ k, L: SPEC[k].L * w * z, H: SPEC[k].H, z: 1, x: R() * w, y, ty: y, v: v * w, dir: R() < 0.5 ? -1 : 1, fx: 1, ph: R() * 6, a: a });
-                        add('angel', 1, h * 0.4, 0.035, 1); add('tang', 1, h * 0.3, 0.05, 1); add('gold', 0.9, h * 0.55, 0.03, 1); add('clown', 1, h * 0.7, 0.025, 1); add('clown', 0.9, h * 0.66, 0.028, 1);
-                        add('tang', 0.6, h * 0.22, 0.03, 0.6); add('angel', 0.55, h * 0.5, 0.025, 0.55);
-                        const lead = { x: R() * w, y: h * 0.45, ty: h * 0.45, v: 0.06 * w, dir: 1 };
-                        for (let i = 0; i < 9; i++) { const f = { k: 'tetra', L: SPEC.tetra.L * w, H: SPEC.tetra.H, z: 1, x: lead.x, y: lead.y, ty: 0, v: 0, dir: 1, fx: 1, ph: R() * 6, a: 1, lead, ox: ssGauss() * w * 0.07, oy: ssGauss() * h * 0.07 }; fish.push(f); }
-                        fish.forEach(f => { f.dir = f.dir || 1; f.fx = f.dir; });
-                        bub = []; for (let i = 0; i < 26; i++) bub.push({ x: w * 0.69 + ssGauss() * 6, y: R() * h, r: 1 + R() * 2.6, v: 18 + R() * 30, ph: R() * 6 });
-                        plank = []; for (let i = 0; i < 60; i++) plank.push({ x: R() * w, y: R() * h * 0.8, v: 1 + R() * 3, a: 0.1 + R() * 0.3 });
-                    },
-                    frame(c, w, h, t) {
-                        const dt = Math.min(0.25, lastT ? t - lastT : 0.066); lastT = t;
-                        c.drawImage(bg, 0, 0, w, h);
-                        // promienie światła
-                        c.save(); c.globalCompositeOperation = 'lighter';
-                        for (let i = 0; i < 5; i++) { const x0 = w * (0.1 + i * 0.2) + Math.sin(t * 0.15 + i * 2) * w * 0.04, ww = w * 0.05, g = c.createLinearGradient(0, 0, 0, h * 0.9); g.addColorStop(0, 'rgba(160,225,255,.13)'); g.addColorStop(1, 'rgba(160,225,255,0)'); c.fillStyle = g; c.beginPath(); c.moveTo(x0, 0); c.lineTo(x0 + ww, 0); c.lineTo(x0 + ww * 3.2 - w * 0.08, h * 0.9); c.lineTo(x0 - w * 0.04, h * 0.9); c.closePath(); c.fill(); }
-                        c.restore();
-                        // kaustyki
-                        c.save(); c.globalAlpha = 0.17; c.beginPath(); c.rect(0, sandY - 8, w, h - sandY + 8); c.clip();
-                        c.translate(Math.sin(t * 0.4) * 10 + t * 4 % 128, Math.cos(t * 0.33) * 6 + t * 2 % 128); c.fillStyle = c.createPattern(caus, 'repeat'); c.fillRect(-140, -140, w + 280, h + 280); c.restore();
-                        c.save(); c.globalAlpha = 0.05; c.translate(-t * 5 % 128, t * 3 % 128); c.fillStyle = c.createPattern(caus, 'repeat'); c.fillRect(-140, -140, w + 280, h + 280); c.restore();
-                        // plankton
-                        c.fillStyle = '#d8f3ff'; plank.forEach(p => { p.x += p.v * dt; p.y += Math.sin(t + p.x * 0.05) * 0.2; if (p.x > w) p.x = 0; c.globalAlpha = p.a; c.fillRect(p.x, p.y, 1.2, 1.2); }); c.globalAlpha = 1;
-                        // ruch ryb
-                        fish.forEach(f => {
-                            if (f.lead) { const l = f.lead; if (l.updated !== t) { l.updated = t; l.x += l.dir * l.v * dt; if (l.x > w * 0.92) l.dir = -1; if (l.x < w * 0.08) l.dir = 1; if (R() < 0.01) l.ty = h * (0.2 + R() * 0.5); l.y += (l.ty - l.y) * dt * 0.4; } f.x += (l.x + f.ox * (-l.dir) - f.x) * dt * 2.2; f.y += (l.y + f.oy + Math.sin(t * 2 + f.ph) * 3 - f.y) * dt * 2.2; f.dir = l.dir; }
-                            else { f.x += f.dir * f.v * dt; if (f.x > w * 0.94 && f.dir > 0) f.dir = -1; if (f.x < w * 0.06 && f.dir < 0) f.dir = 1; if (R() < 0.004) f.ty = h * (0.15 + R() * 0.6); f.y += (f.ty - f.y) * dt * 0.3 + Math.sin(t * 1.3 + f.ph) * 0.15; }
-                            f.fx += (f.dir - f.fx) * Math.min(1, dt * 3.5);
-                        });
-                        fish.slice().sort((a, b) => a.a - b.a).forEach(f => drawFish(c, f, t));
-                        // bąbelki
-                        bub.forEach(b => { b.y -= b.v * dt; if (b.y < -6) { b.y = sandY + 4; b.x = w * 0.69 + ssGauss() * 5; b.r = 1 + R() * 2.6; } const bx = b.x + Math.sin(t * 2 + b.ph) * 3; c.strokeStyle = 'rgba(215,245,255,.65)'; c.lineWidth = 0.8; c.beginPath(); c.arc(bx, b.y, b.r, 0, TAU); c.stroke(); c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(bx - b.r * 0.4, b.y - b.r * 0.5, Math.max(1, b.r * 0.4), Math.max(1, b.r * 0.4)); });
-                        // powierzchnia wody (połysk góra)
-                        const g = c.createLinearGradient(0, 0, 0, h * 0.07); g.addColorStop(0, 'rgba(210,245,255,.35)'); g.addColorStop(1, 'rgba(210,245,255,0)'); c.fillStyle = g; c.fillRect(0, 0, w, h * 0.07);
-                        c.drawImage(vig, 0, 0, w, h);
-                    }
-                };
-            },
-
-            /* ---------------- KOSMOS ---------------- */
-            cosmos() {
-                let bg, tw = [], W, H, P, ringB, ringF, tex, shade, moon, comet = null, nextComet = 6, lastT = 0, tilt = -0.38;
-                function makeTex(R0) {
-                    const TW = Math.ceil(R0 * 5), TH = Math.ceil(R0 * 2); const c = ssMk(TW, TH), x = c.getContext('2d');
-                    const pal = [[232, 205, 160], [196, 140, 92], [240, 222, 190], [170, 108, 70], [222, 186, 142], [150, 96, 66], [236, 212, 176], [188, 128, 86]];
-                    for (let y = 0; y < TH; y++) { const u = y / TH * (pal.length - 1), i = Math.floor(u), f = u - i, a = pal[i], b = pal[Math.min(pal.length - 1, i + 1)]; const n = Math.sin(y * 0.55) * 6; x.fillStyle = 'rgb(' + [0, 1, 2].map(k => Math.round(a[k] + (b[k] - a[k]) * f + n)).join(',') + ')'; x.fillRect(0, y, TW, 1); }
-                    for (let i = 0; i < 70; i++) { const y = R() * TH, xx = R() * TW, rw = 8 + R() * 40, rh = 1.5 + R() * 4; x.fillStyle = R() < 0.5 ? 'rgba(255,240,215,.16)' : 'rgba(90,50,30,.18)'; [0, -TW, TW].forEach(o => { x.beginPath(); x.ellipse(xx + o, y, rw, rh, 0, 0, TAU); x.fill(); }); }
-                    const sy = TH * 0.62, sx = TW * 0.35; x.fillStyle = 'rgba(176,64,40,.7)'; x.beginPath(); x.ellipse(sx, sy, R0 * 0.34, R0 * 0.16, 0, 0, TAU); x.fill(); x.strokeStyle = 'rgba(240,210,170,.55)'; x.lineWidth = 2; x.beginPath(); x.ellipse(sx, sy, R0 * 0.42, R0 * 0.22, 0, 0, TAU); x.stroke();
-                    return c;
-                }
-                return {
-                    init(w, h) {
-                        W = w; H = h; lastT = 0; bg = ssMk(w, h); const c = bg.getContext('2d');
-                        c.fillStyle = '#01010a'; c.fillRect(0, 0, w, h);
-                        c.save(); c.translate(w / 2, h / 2); c.rotate(-0.5);
-                        c.globalCompositeOperation = 'lighter';
-                        const cols = ['110,90,190', '190,140,160', '80,130,210', '170,120,80'];
-                        for (let i = 0; i < 90; i++) { const u = (R() - 0.5) * w * 1.5, v = ssGauss() * h * 0.16, r = 25 + R() * 70; const g = c.createRadialGradient(u, v, 0, u, v, r), col = cols[i % 4]; g.addColorStop(0, 'rgba(' + col + ',.07)'); g.addColorStop(1, 'rgba(' + col + ',0)'); c.fillStyle = g; c.fillRect(u - r, v - r, r * 2, r * 2); }
-                        for (let i = 0; i < 900; i++) { const u = (R() - 0.5) * w * 1.5, v = ssGauss() * h * 0.14; c.fillStyle = 'rgba(255,240,230,' + (0.15 + R() * 0.5) + ')'; c.fillRect(u, v, 1, 1); }
-                        c.globalCompositeOperation = 'source-over';
-                        for (let i = 0; i < 14; i++) { const u = (R() - 0.5) * w * 1.2, v = ssGauss() * h * 0.08, r = 20 + R() * 40; const g = c.createRadialGradient(u, v, 0, u, v, r); g.addColorStop(0, 'rgba(0,0,6,.35)'); g.addColorStop(1, 'rgba(0,0,6,0)'); c.fillStyle = g; c.fillRect(u - r, v - r, r * 2, r * 2); }
-                        c.restore();
-                        c.globalCompositeOperation = 'lighter';
-                        [[0.2, 0.7, '210,60,150'], [0.85, 0.25, '40,160,200']].forEach(n => { for (let i = 0; i < 40; i++) { const x = w * n[0] + ssGauss() * w * 0.18, y = h * n[1] + ssGauss() * h * 0.2, r = 30 + R() * 60; const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(' + n[2] + ',.045)'); g.addColorStop(1, 'rgba(' + n[2] + ',0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); } });
-                        c.globalCompositeOperation = 'source-over';
-                        const sc = ['255,255,255', '200,220,255', '255,240,210', '255,200,160'];
-                        for (let i = 0; i < 520; i++) { const r = R() < 0.06 ? 1.6 : (R() < 0.3 ? 1.1 : 0.7); c.fillStyle = 'rgba(' + sc[Math.floor(R() * 4)] + ',' + (0.35 + R() * 0.65) + ')'; c.fillRect(R() * w, R() * h, r, r); }
-                        tw = []; for (let i = 0; i < 70; i++) tw.push({ x: R() * w, y: R() * h, r: 0.9 + R() * 1.3, c: sc[Math.floor(R() * 4)], ph: R() * 6, sp: 0.8 + R() * 2.2, fl: i < 6 });
-                        // mała daleka planeta
-                        const dx = w * 0.12, dy = h * 0.78, dr = h * 0.045; let g = c.createRadialGradient(dx - dr * 0.4, dy - dr * 0.3, dr * 0.1, dx, dy, dr); g.addColorStop(0, '#9fd0ff'); g.addColorStop(0.6, '#2b5fa8'); g.addColorStop(1, '#050b1c'); c.fillStyle = g; c.beginPath(); c.arc(dx, dy, dr, 0, TAU); c.fill();
-                        // duża planeta
-                        P = { x: w * 0.66, y: h * 0.46, r: h * 0.19 }; tex = makeTex(P.r);
-                        shade = ssMk(P.r * 3, P.r * 3); const sx = shade.getContext('2d'), sr = P.r * 1.5; g = sx.createRadialGradient(sr - P.r * 0.45, sr - P.r * 0.4, P.r * 0.15, sr - P.r * 0.1, sr - P.r * 0.1, P.r * 1.12); g.addColorStop(0, 'rgba(255,240,215,.16)'); g.addColorStop(0.45, 'rgba(0,0,0,.05)'); g.addColorStop(0.85, 'rgba(0,0,10,.82)'); g.addColorStop(1, 'rgba(0,0,12,.95)'); sx.fillStyle = g; sx.beginPath(); sx.arc(sr, sr, P.r, 0, TAU); sx.fill();
-                        g = sx.createRadialGradient(sr, sr, P.r * 0.96, sr, sr, P.r * 1.16); g.addColorStop(0, 'rgba(255,200,130,.0)'); g.addColorStop(0.2, 'rgba(255,190,120,.28)'); g.addColorStop(1, 'rgba(255,190,120,0)'); sx.globalCompositeOperation = 'lighter'; sx.fillStyle = g; sx.fillRect(0, 0, P.r * 3, P.r * 3);
-                        // pierścienie
-                        const rw = Math.ceil(P.r * 5.2), rh = Math.ceil(P.r * 3.2); ringB = ssMk(rw, rh); ringF = ssMk(rw, rh);
-                        [ringB, ringF].forEach((cv, k) => { const x = cv.getContext('2d'); x.translate(rw / 2, rh / 2); x.rotate(tilt); x.beginPath(); if (k === 0) x.rect(-rw, -rh, rw * 2, rh); else x.rect(-rw, 0, rw * 2, rh); x.clip(); for (let i = 0; i < 34; i++) { const rr = P.r * (1.32 + i * 0.026); if (i > 18 && i < 22) continue; const a = 0.16 + 0.34 * Math.abs(Math.sin(i * 1.7)); x.strokeStyle = 'rgba(' + (i % 3 ? '222,196,150' : '196,170,128') + ',' + a + ')'; x.lineWidth = P.r * 0.03; x.beginPath(); x.ellipse(0, 0, rr, rr * 0.3, 0, 0, TAU); x.stroke(); } });
-                        moon = ssSprite(40, [[0, '#f2efe6'], [0.7, '#a7a399'], [1, 'rgba(60,58,54,0)']]);
-                        { const x = moon.getContext('2d'); x.fillStyle = 'rgba(90,86,80,.5)'; [[14, 15, 4], [24, 22, 3], [19, 26, 2]].forEach(q => { x.beginPath(); x.arc(q[0], q[1], q[2], 0, TAU); x.fill(); }); const gg = x.createRadialGradient(14, 14, 4, 22, 22, 20); gg.addColorStop(0, 'rgba(0,0,0,0)'); gg.addColorStop(1, 'rgba(0,0,10,.75)'); x.fillStyle = gg; x.fillRect(0, 0, 40, 40); }
-                    },
-                    frame(c, w, h, t) {
-                        const dt = Math.min(0.25, lastT ? t - lastT : 0.066); lastT = t;
-                        c.drawImage(bg, 0, 0, w, h);
-                        tw.forEach(s => { const a = 0.45 + 0.55 * Math.sin(t * s.sp + s.ph); c.globalAlpha = Math.max(0.05, a); c.fillStyle = 'rgb(' + s.c + ')'; c.fillRect(s.x, s.y, s.r, s.r); if (s.fl && a > 0.8) { c.globalAlpha = (a - 0.8) * 2; c.fillRect(s.x - 5, s.y + s.r / 2 - 0.3, 11, 0.6); c.fillRect(s.x + s.r / 2 - 0.3, s.y - 5, 0.6, 11); } }); c.globalAlpha = 1;
-                        const px = P.x, py = P.y, pr = P.r;
-                        c.drawImage(ringB, px - ringB.width / 2, py - ringB.height / 2);
-                        const ma = t * 0.12, mx = px + Math.cos(ma) * pr * 3.2, my = py + Math.sin(ma) * pr * 0.9 - pr * 0.3, mFront = Math.sin(ma) > 0;
-                        if (!mFront) c.drawImage(moon, mx - pr * 0.16, my - pr * 0.16, pr * 0.32, pr * 0.32);
-                        // planeta: obrót (plastry)
-                        const TW = tex.width, rot = (t * 0.012) % 1, th = tex.height;
-                        c.save(); c.beginPath(); c.arc(px, py, pr, 0, TAU); c.clip();
-                        c.fillStyle = '#2a1a10'; c.fillRect(px - pr, py - pr, pr * 2, pr * 2);
-                        const step = 2;
-                        for (let x = -pr; x < pr; x += step) { const hh = Math.sqrt(pr * pr - x * x), u = Math.asin(x / pr) / Math.PI + 0.5; const sxp = ((u * 0.5 + rot) % 1) * TW; c.drawImage(tex, Math.min(TW - 3, sxp), th / 2 - hh, 2, hh * 2, px + x, py - hh, step + 0.5, hh * 2); }
-                        c.restore();
-                        c.drawImage(shade, px - shade.width / 2, py - shade.height / 2);
-                        c.drawImage(ringF, px - ringF.width / 2, py - ringF.height / 2);
-                        if (mFront) c.drawImage(moon, mx - pr * 0.16, my - pr * 0.16, pr * 0.32, pr * 0.32);
-                        // kometa
-                        nextComet -= dt;
-                        if (!comet && nextComet < 0) { comet = { x: w * (0.3 + R() * 0.6), y: -10, vx: -(60 + R() * 50), vy: 40 + R() * 30, l: 0 }; nextComet = 25 + R() * 35; }
-                        if (comet) { comet.x += comet.vx * dt; comet.y += comet.vy * dt; const m = Math.hypot(comet.vx, comet.vy), tx = comet.x - comet.vx / m * 110, ty = comet.y - comet.vy / m * 110; const g = c.createLinearGradient(comet.x, comet.y, tx, ty); g.addColorStop(0, 'rgba(200,235,255,.8)'); g.addColorStop(1, 'rgba(200,235,255,0)'); c.strokeStyle = g; c.lineWidth = 3; c.lineCap = 'round'; c.beginPath(); c.moveTo(comet.x, comet.y); c.lineTo(tx, ty); c.stroke(); c.lineWidth = 1; c.beginPath(); c.moveTo(comet.x, comet.y); c.lineTo(tx + 8, ty - 6); c.stroke(); c.fillStyle = '#fff'; c.beginPath(); c.arc(comet.x, comet.y, 2.2, 0, TAU); c.fill(); if (comet.y > h + 20 || comet.x < -150) comet = null; }
-                    }
-                };
-            },
-
-            /* ---------------- MIASTO NOCĄ ---------------- */
-            city() {
-                let bg, snap, layers = [], cars = [], W, H, horizon, plane, lastT = 0, clouds = [], water;
-                function buildLayer(c, w, h, base, hmin, hmax, wmin, wmax, col, winCol, winSize, density) {
-                    const L = { wins: [] }; let x = -10;
-                    while (x < w) {
-                        const bw = wmin + R() * (wmax - wmin), bh = h * (hmin + R() * (hmax - hmin)), y0 = base - bh;
-                        const g = c.createLinearGradient(x, y0, x + bw, y0); g.addColorStop(0, col[0]); g.addColorStop(1, col[1]); c.fillStyle = g; c.fillRect(x, y0, bw, bh + 2);
-                        const type = R();
-                        if (type < 0.25) { c.fillRect(x + bw * 0.15, y0 - bh * 0.08, bw * 0.7, bh * 0.08 + 1); } else if (type < 0.4) { c.beginPath(); c.moveTo(x + bw * 0.3, y0); c.lineTo(x + bw * 0.5, y0 - bh * 0.25); c.lineTo(x + bw * 0.7, y0); c.fill(); } else if (type < 0.55) { c.fillRect(x + bw * 0.48, y0 - bh * 0.2, 1.4, bh * 0.2 + 1); }
-                        const cw = winSize * 1.9, ch = winSize * 2.3;
-                        for (let wy = y0 + 4; wy < base - 4; wy += ch) for (let wx = x + 3; wx < x + bw - winSize - 2; wx += cw) if (R() < density) L.wins.push({ x: wx, y: wy, c: winCol[Math.floor(R() * winCol.length)], on: R() < 0.8 ? 1 : 0, s: winSize });
-                        x += bw + R() * 2;
-                    }
-                    return L;
-                }
-                return {
-                    init(w, h) {
-                        W = w; H = h; lastT = 0; horizon = h * 0.68; bg = ssMk(w, h); const c = bg.getContext('2d');
-                        let g = c.createLinearGradient(0, 0, 0, horizon); g.addColorStop(0, '#03051a'); g.addColorStop(0.5, '#12204a'); g.addColorStop(0.85, '#4b2f62'); g.addColorStop(1, '#b86a42'); c.fillStyle = g; c.fillRect(0, 0, w, horizon + 1);
-                        for (let i = 0; i < 160; i++) { const y = R() * horizon * 0.65; c.fillStyle = 'rgba(255,255,255,' + (0.2 + R() * 0.6) * (1 - y / (horizon * 0.7)) + ')'; c.fillRect(R() * w, y, 1, 1); }
-                        const mx = w * 0.8, my = h * 0.17, mr = h * 0.045; g = c.createRadialGradient(mx, my, mr * 0.5, mx, my, mr * 5); g.addColorStop(0, 'rgba(255,245,215,.28)'); g.addColorStop(1, 'rgba(255,245,215,0)'); c.fillStyle = g; c.fillRect(mx - mr * 5, my - mr * 5, mr * 10, mr * 10);
-                        g = c.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, mr * 0.1, mx, my, mr); g.addColorStop(0, '#fffbe8'); g.addColorStop(1, '#d9d2b4'); c.fillStyle = g; c.beginPath(); c.arc(mx, my, mr, 0, TAU); c.fill(); c.fillStyle = 'rgba(150,140,110,.35)'; [[-0.3, -0.1, 0.22], [0.25, 0.2, 0.16], [0.1, -0.35, 0.12]].forEach(q => { c.beginPath(); c.arc(mx + q[0] * mr, my + q[1] * mr, q[2] * mr, 0, TAU); c.fill(); });
-                        layers = [
-                            buildLayer(c, w, h, horizon, 0.1, 0.3, w * 0.03, w * 0.07, ['#27305a', '#1d2548'], ['#7e8fc4', '#9fb0e0'], 1.4, 0.35),
-                            buildLayer(c, w, h, horizon, 0.12, 0.38, w * 0.04, w * 0.09, ['#151a3c', '#0d1230'], ['#ffd38a', '#ffe7b3', '#9ad0ff'], 1.8, 0.4),
-                            buildLayer(c, w, h, horizon, 0.1, 0.46, w * 0.05, w * 0.11, ['#080a1f', '#04050f'], ['#ffc261', '#ffdd99', '#ffae42', '#aee0ff'], 2.2, 0.42)
-                        ];
-                        // mgła przy horyzoncie
-                        g = c.createLinearGradient(0, horizon - h * 0.12, 0, horizon); g.addColorStop(0, 'rgba(190,110,70,0)'); g.addColorStop(1, 'rgba(190,110,70,.22)'); c.fillStyle = g; c.fillRect(0, horizon - h * 0.12, w, h * 0.12);
-                        // rzeka
-                        g = c.createLinearGradient(0, horizon, 0, h); g.addColorStop(0, '#2a2038'); g.addColorStop(1, '#050610'); c.fillStyle = g; c.fillRect(0, horizon, w, h - horizon);
-                        // bulwar
-                        c.fillStyle = '#04050c'; c.fillRect(0, horizon - 3, w, 5);
-                        snap = ssMk(w, h * 0.3); water = ssMk(w, h - horizon);
-                        clouds = []; for (let i = 0; i < 4; i++) clouds.push({ x: R() * w, y: h * (0.1 + R() * 0.3), w: w * (0.2 + R() * 0.2), v: 2 + R() * 4 });
-                        cars = []; for (let i = 0; i < 9; i++) cars.push({ x: R() * w, v: (i % 2 ? 1 : -1) * (14 + R() * 16), c: i % 2 ? '255,70,60' : '255,240,210' });
-                        plane = { x: -20, y: h * 0.2, v: 9 };
-                    },
-                    frame(c, w, h, t) {
-                        const dt = Math.min(0.25, lastT ? t - lastT : 0.066); lastT = t;
-                        c.drawImage(bg, 0, 0, w, h);
-                        // chmury
-                        clouds.forEach(k => { k.x += k.v * dt; if (k.x > w + k.w) k.x = -k.w; const g = c.createLinearGradient(k.x, 0, k.x + k.w, 0); g.addColorStop(0, 'rgba(120,100,150,0)'); g.addColorStop(0.5, 'rgba(120,100,150,.16)'); g.addColorStop(1, 'rgba(120,100,150,0)'); c.fillStyle = g; c.fillRect(k.x, k.y, k.w, h * 0.018); });
-                        // samolot
-                        plane.x += plane.v * dt; if (plane.x > w + 20) { plane.x = -20; plane.y = h * (0.1 + R() * 0.25); }
-                        c.fillStyle = Math.floor(t * 1.5) % 2 ? 'rgba(255,60,60,.95)' : 'rgba(255,60,60,.15)'; c.fillRect(plane.x, plane.y, 1.6, 1.6); c.fillStyle = 'rgba(90,255,120,.8)'; c.fillRect(plane.x - 3, plane.y + 1, 1.2, 1.2);
-                        // okna (nad bg)
-                        layers.forEach((L, li) => {
-                            L.wins.forEach(wn => { if (R() < 0.0006) wn.on = wn.on ? 0 : 1; });
-                            let cur = '';
-                            L.wins.forEach(wn => { if (!wn.on) return; if (wn.c !== cur) { cur = wn.c; c.fillStyle = cur; } c.fillRect(wn.x, wn.y, wn.s, wn.s * 1.15); });
-                        });
-                        // samochody na bulwarze
-                        cars.forEach(k => { k.x += k.v * dt; if (k.x > w + 10) k.x = -10; if (k.x < -10) k.x = w + 10; const y = horizon - 1.5 + (k.v > 0 ? 0 : 1.2); const g = c.createRadialGradient(k.x, y, 0, k.x, y, 7); g.addColorStop(0, 'rgba(' + k.c + ',.9)'); g.addColorStop(1, 'rgba(' + k.c + ',0)'); c.fillStyle = g; c.fillRect(k.x - 7, y - 7, 14, 14); });
-                        // odbicie w rzeczce
-                        const wh = h - horizon, sh = Math.min(h * 0.3, wh), sc = snap.getContext('2d');
-                        sc.clearRect(0, 0, w, snap.height); sc.drawImage(c.canvas, 0, horizon - sh, w, sh, 0, 0, w, sh);
-                        c.save(); c.globalAlpha = 0.42;
-                        const slices = 26, sl = wh / slices;
-                        for (let i = 0; i < slices; i++) { const off = Math.sin(t * 1.3 + i * 0.9) * (1 + i * 0.12); const srcY = sh * (1 - (i + 1) / slices * (sh / wh > 1 ? 1 : sh / wh)); c.globalAlpha = 0.5 * (1 - i / slices); c.drawImage(snap, 0, Math.max(0, sh - (i + 1) * sl * (sh / wh)), w, sl * (sh / wh), off, horizon + i * sl, w, sl + 0.6); }
-                        c.restore();
-                        c.fillStyle = 'rgba(255,200,120,.05)'; for (let i = 0; i < 10; i++) { const x = (i * 97 + t * 6) % w; c.fillRect(x, horizon + wh * (0.1 + (i % 5) * 0.16), 14, 1); }
-                    }
-                };
-            },
-
-            /* ---------------- DESZCZ NA SZYBIE ---------------- */
-            rain() {
-                let bg, stat, trail, tc, runs = [], W, H, lastT = 0, flash = 0, nextFlash = 20, fog;
-                function drop(c, src, x, y, r, sy) {
-                    const ry = r * (sy || 1.25);
-                    c.save(); c.beginPath(); c.ellipse(x, y, r, ry, 0, 0, TAU); c.clip();
-                    c.translate(x, y); c.scale(-1, -1);
-                    const s = r * 4; c.drawImage(src, Math.max(0, x - s), Math.max(0, y - s * 1.2), s * 2, s * 2.4, -r, -ry, r * 2, ry * 2);
-                    c.restore();
-                    const g = c.createRadialGradient(x, y + ry * 0.2, r * 0.3, x, y, ry);
-                    g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.75, 'rgba(0,0,10,.18)'); g.addColorStop(1, 'rgba(0,0,10,.55)');
-                    c.fillStyle = g; c.beginPath(); c.ellipse(x, y, r, ry, 0, 0, TAU); c.fill();
-                    c.fillStyle = 'rgba(255,255,255,.75)'; c.beginPath(); c.ellipse(x - r * 0.35, y - ry * 0.45, Math.max(0.6, r * 0.22), Math.max(0.6, r * 0.14), -0.5, 0, TAU); c.fill();
-                    c.fillStyle = 'rgba(255,220,170,.28)'; c.beginPath(); c.ellipse(x + r * 0.3, y + ry * 0.5, r * 0.3, r * 0.12, 0.4, 0, TAU); c.fill();
-                }
-                return {
-                    init(w, h) {
-                        W = w; H = h; lastT = 0; bg = ssMk(w, h); const c = bg.getContext('2d');
-                        let g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#0a1020'); g.addColorStop(0.6, '#141a2c'); g.addColorStop(1, '#241c28'); c.fillStyle = g; c.fillRect(0, 0, w, h);
-                        c.globalCompositeOperation = 'lighter';
-                        const cols = ['255,176,80', '255,120,70', '120,180,255', '255,70,90', '150,255,190', '255,230,150'];
-                        for (let i = 0; i < 70; i++) { const r = h * (0.02 + R() * 0.07), x = R() * w, y = h * (0.3 + R() * 0.65), col = cols[Math.floor(R() * cols.length)]; const gg = c.createRadialGradient(x, y, 0, x, y, r); gg.addColorStop(0, 'rgba(' + col + ',.5)'); gg.addColorStop(0.7, 'rgba(' + col + ',.28)'); gg.addColorStop(1, 'rgba(' + col + ',0)'); c.fillStyle = gg; c.fillRect(x - r, y - r, r * 2, r * 2); }
-                        for (let i = 0; i < 5; i++) { const x = R() * w, y = h * (0.15 + R() * 0.4), col = cols[Math.floor(R() * 3)], ww = w * 0.04, hh = h * 0.18; const gg = c.createRadialGradient(x, y, 0, x, y, hh); gg.addColorStop(0, 'rgba(' + col + ',.35)'); gg.addColorStop(1, 'rgba(' + col + ',0)'); c.save(); c.translate(x, y); c.scale(ww / hh, 1); c.translate(-x, -y); c.fillStyle = gg; c.fillRect(x - hh, y - hh, hh * 2, hh * 2); c.restore(); }
-                        c.globalCompositeOperation = 'source-over';
-                        stat = ssMk(w, h); const sc = stat.getContext('2d');
-                        for (let i = 0; i < 90; i++) { const r = 1.2 + R() * R() * 5; drop(sc, bg, R() * w, R() * h, r, 1.1 + R() * 0.3); }
-                        trail = ssMk(w, h); tc = trail.getContext('2d');
-                        runs = []; for (let i = 0; i < 9; i++) runs.push({ x: R() * w, y: R() * h, r: 3 + R() * 3.5, v: 0, wait: R() * 3, px: 0, py: 0 });
-                        runs.forEach(r => { r.px = r.x; r.py = r.y; });
-                        fog = ssMk(w, h); const fx = fog.getContext('2d'); fx.fillStyle = 'rgba(150,170,200,.10)'; fx.fillRect(0, 0, w, h); for (let i = 0; i < 400; i++) { fx.fillStyle = 'rgba(210,225,245,' + R() * 0.06 + ')'; fx.fillRect(R() * w, R() * h, 2, 2); }
-                    },
-                    frame(c, w, h, t) {
-                        const dt = Math.min(0.25, lastT ? t - lastT : 0.066); lastT = t;
-                        tc.globalCompositeOperation = 'destination-out'; tc.fillStyle = 'rgba(0,0,0,0.012)'; tc.fillRect(0, 0, w, h); tc.globalCompositeOperation = 'source-over';
-                        runs.forEach(d => {
-                            if (d.wait > 0) { d.wait -= dt; }
-                            else {
-                                d.v = Math.min(d.v + dt * 60, 55 + d.r * 6); d.px = d.x; d.py = d.y; d.y += d.v * dt; d.x += Math.sin(d.y * 0.1) * 0.15;
-                                tc.strokeStyle = 'rgba(190,210,240,.25)'; tc.lineWidth = Math.max(1, d.r * 0.55); tc.lineCap = 'round'; tc.beginPath(); tc.moveTo(d.px, d.py); tc.lineTo(d.x, d.y); tc.stroke();
-                                if (R() < 0.06) { d.v = 0; d.wait = 0.3 + R() * 1.6; }
-                            }
-                            if (d.y > h + 12) { d.y = -10; d.x = R() * w; d.px = d.x; d.py = d.y; d.v = 0; d.wait = R() * 4; d.r = 3 + R() * 3.5; }
-                        });
-                        c.drawImage(bg, 0, 0, w, h);
-                        c.drawImage(fog, 0, 0, w, h);
-                        c.drawImage(stat, 0, 0, w, h);
-                        c.drawImage(trail, 0, 0, w, h);
-                        runs.forEach(d => drop(c, bg, d.x, d.y, d.r, 1.35));
-                        nextFlash -= dt; if (nextFlash < 0) { flash = 1; nextFlash = 25 + R() * 50; }
-                        if (flash > 0.02) { c.fillStyle = 'rgba(210,225,255,' + (flash * 0.28) + ')'; c.fillRect(0, 0, w, h); flash *= (flash > 0.9 ? 0.97 : 0.6); if (R() < 0.15 && flash < 0.5) flash = 0.7; }
-                    }
-                };
-            },
-
             /* ---------------- KOMINEK ---------------- */
             fire() {
                 let back, front, glow, sprites, ps = [], sparks = [], smoke = [], W, H, lastT = 0, bx, by, bw;
@@ -3408,26 +3232,10 @@
                     }
                 };
             },
-            matrix() {
-                let cols = [], fs = 14, chars = 'ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ0123456789';
-                return {
-                    init(w, h) { fs = Math.max(11, Math.round(h / 40)); cols = []; for (let i = 0; i < Math.floor(w / fs); i++) cols.push({ y: R() * h / fs, v: 0.4 + R() * 0.9 }); const c = document.createElement('canvas'); },
-                    frame(c, w, h) {
-                        c.fillStyle = 'rgba(0,0,0,.12)'; c.fillRect(0, 0, w, h);
-                        c.font = fs + 'px monospace';
-                        cols.forEach((k, i) => {
-                            const ch = chars.charAt(Math.floor(R() * chars.length));
-                            c.fillStyle = '#d6ffd6'; c.fillText(ch, i * fs, k.y * fs);
-                            c.fillStyle = '#18d84a'; c.fillText(chars.charAt(Math.floor(R() * chars.length)), i * fs, (k.y - 1) * fs);
-                            k.y += k.v; if (k.y * fs > h + 40 && R() > 0.96) { k.y = 0; k.v = 0.4 + R() * 0.9; }
-                        });
-                    }
-                };
-            }
         };
 
         function ssRun(canvas, theme, scale) {
-            const th = (SS_THEMES[theme] || SS_THEMES.aquarium)();
+            const th = (SS_THEMES[theme] || SS_THEMES.fire)();
             const run = { stop: false };
             let last = 0, cw = 0, ch = 0, slow = 0, cnt = 0, sc = ssCfg.eco ? Math.min(scale, 0.33) : scale;
             const gap = ssCfg.eco ? 150 : 66;
@@ -3462,13 +3270,23 @@
                 <button onclick="ssStart('manual')" class="shrink-0 rounded-xl bg-zinc-900 border border-zinc-700 text-theme-primary font-bold text-xs" style="min-height:40px">⛶ Uruchom na pełnym ekranie</button></div>`;
         }
 
+        let ssMode = 'theme', ssNightSnooze = 0;
+        function ssApplyBright() {
+            let b = -1;
+            if (ssActive && ssMode === 'dim') b = Math.max(0.01, (ssCfg.dimLevel || 8) / 100);
+            else if (ssActive && ssMode === 'night') b = 0.01;
+            else if (ssCfg.auto) b = ssBright;
+            try { StandByNative.setScreenBrightness(b); } catch (e) {}
+        }
         function ssStart(why) {
             if (ssActive) return;
             ssActive = true;
+            ssMode = why === 'night' ? 'night' : (ssCfg.theme === 'dim' ? 'dim' : 'theme');
             const ov = document.getElementById('ss-overlay');
             ov.classList.remove('hidden');
+            ov.style.background = ssMode === 'dim' ? (window.StandByNative ? 'transparent' : 'rgba(0,0,0,.85)') : '#000';
             if (ssPanelRunner) { ssPanelRunner.stop = true; ssPanelRunner = null; }
-            const animated = !!SS_THEMES[ssCfg.theme], isPhoto = ssCfg.theme === 'photo';
+            const animated = ssMode === 'theme' && !!SS_THEMES[ssCfg.theme], isPhoto = ssMode === 'theme' && ssCfg.theme === 'photo';
             document.getElementById('ss-canvas').style.display = animated ? 'block' : 'none';
             document.getElementById('ss-photo').style.display = isPhoto ? 'block' : 'none';
             ssRunner = animated ? ssRun(document.getElementById('ss-canvas'), ssCfg.theme, 0.5) : null;
@@ -3476,32 +3294,42 @@
             if (isPhoto) { PH.idx = Math.floor(Math.random() * Math.max(1, PH.list.length)); ssShowPhoto(); if (ssCfg.pint > 0 && PH.list.length > 1) PH.timer = setInterval(() => { PH.idx++; ssShowPhoto(); }, ssCfg.pint * 60000); }
             ssLuxBase = ssLux;
             ssMoveClock(); clearInterval(ssClockTimer); ssClockTimer = setInterval(ssMoveClock, 30000);
-            try { StandByNative.keepPanels(''); } catch (e) {}
+            if (ssMode !== 'dim') { try { StandByNative.keepPanels(''); } catch (e) {} }
+            ssApplyBright();
             ssSyncSensors();
             if (ssCfg.motion) ssMotionStart();
         }
         let ssClockTimer = null;
         function ssMoveClock() {
             const el = document.getElementById('ss-clock'), n = new Date();
-            const hide = ssCfg.theme === 'photo' && !ssCfg.pclock && PH.list.length > 0;
+            const hide = ssMode === 'night' || ssMode === 'dim' || (ssCfg.theme === 'photo' && !ssCfg.pclock && PH.list.length > 0);
             el.style.display = hide ? 'none' : 'block';
-            el.style.opacity = ssCfg.theme === 'black' ? '.4' : '.55';
-            el.textContent = (ssCfg.theme === 'photo' && !PH.list.length) ? 'Brak zdjęć – dodaj w Konfiguracja → Wygaszacz  ' + pad2(n.getHours()) + ':' + pad2(n.getMinutes()) : pad2(n.getHours()) + ':' + pad2(n.getMinutes());
-            el.style.left = (20 + R() * 55) + '%'; el.style.top = (15 + R() * 60) + '%';
+            el.style.opacity = ssCfg.theme === 'black' ? '.55' : '.9';
+            document.getElementById('ss-time').textContent = pad2(n.getHours()) + ':' + pad2(n.getMinutes());
+            document.getElementById('ss-date').textContent = PL_DAYS[n.getDay()] + ', ' + n.getDate() + ' ' + PL_MONTHS_SHORT[n.getMonth()];
+            let tx = '';
+            if (ssCfg.theme === 'photo' && !PH.list.length) tx = 'Brak zdjęć – dodaj w Konfiguracja → Wygaszacz';
+            else if (weatherData && weatherData.temp != null) tx = wmoInfo(weatherData.code, weatherData.isDay).icon + ' ' + fmtT(weatherData.temp) + '°' + (state.tempUnit === 'f' ? 'F' : 'C');
+            document.getElementById('ss-temp').textContent = tx;
+            el.style.left = (38 + R() * 24) + '%'; el.style.top = (40 + R() * 20) + '%';
         }
         function ssStop(why) {
             if (!ssActive) return;
             ssActive = false;
+            const wasMode = ssMode; ssMode = 'theme';
+            if (wasMode === 'night' && why !== 'schedule') ssNightSnooze = Date.now() + Math.max(1, ssCfg.night.snooze || 10) * 60000;
+            ssApplyBright();
             if (ssRunner) { ssRunner.stop = true; ssRunner = null; }
             clearInterval(ssClockTimer); clearInterval(PH.timer);
             document.getElementById('ss-overlay').classList.add('hidden');
             ssMotionStop();
             ssLastAct = Date.now();
-            ssCooldownUntil = Date.now() + Math.max(ssCfg.idle || 0, 2) * 60000;
+            if (why !== 'schedule') ssCooldownUntil = Date.now() + Math.max(ssCfg.idle || 0, 2) * 60000;
             ssDarkSince = 0;
             ssSyncSensors();
             renderGrid();
         }
+        function ssNightSet(k, v) { ssCfg.night[k] = v; ssSave(); ssSyncSensors(); renderSsConfig(); }
         function ssSet(k, v) {
             ssCfg[k] = v; ssSave();
             if (k === 'theme') { if (ssPanelRunner) { ssPanelRunner.stop = true; ssPanelRunner = null; } }
@@ -3510,7 +3338,7 @@
             if (state.activeWidgets.includes('screensaver')) renderGrid();
         }
         function ssSyncSensors() {
-            const need = ssCfg.auto || ssCfg.dark || ssActive || document.getElementById('config-modal').classList.contains('flex');
+            const need = ssCfg.auto || ssCfg.dark || ssActive || (ssCfg.night.on && ssCfg.night.wakeLight) || document.getElementById('config-modal').classList.contains('flex');
             try { if (need) StandByNative.startLight(); else StandByNative.stopLight(); } catch (e) {}
         }
         window.onLux = function (lux) {
@@ -3520,10 +3348,11 @@
             if (ssCfg.auto) {
                 const target = Math.max(0.04, Math.min(1, 0.05 + 0.95 * Math.log(1 + lux) / Math.log(1001)));
                 ssBright += (target - ssBright) * 0.6;
-                try { StandByNative.setScreenBrightness(ssBright); } catch (e) {}
+                if (!ssActive || ssMode === 'theme') ssApplyBright();
             }
             const now = Date.now();
             if (ssActive) {
+                if (ssMode === 'night') { if (ssCfg.night.wakeLight && lux >= ssCfg.night.lux) ssStop('light'); return; }
                 if (ssLuxBase >= 0 && lux > ssLuxBase * 3 && lux - ssLuxBase > 8) ssStop('light');
                 return;
             }
@@ -3533,6 +3362,19 @@
             }
         };
         ['pointerdown', 'keydown', 'touchstart'].forEach(ev => document.addEventListener(ev, () => { ssLastAct = Date.now(); }, true));
+        function ssInNight() {
+            const n = ssCfg.night; if (!n || !n.on) return false;
+            const tm = v => { const a = String(v || '0:0').split(':'); return (parseInt(a[0], 10) || 0) * 60 + (parseInt(a[1], 10) || 0); };
+            const d = new Date(), m = d.getHours() * 60 + d.getMinutes(), f = tm(n.from), t = tm(n.to);
+            if (f === t) return false;
+            return f < t ? (m >= f && m < t) : (m >= f || m < t);
+        }
+        setInterval(() => {
+            const inN = ssInNight();
+            if (inN && Date.now() > ssNightSnooze && !(ssCfg.night.wakeLight && ssLux >= ssCfg.night.lux)) {
+                if (!ssActive || ssMode !== 'night') { if (ssActive) ssStop('schedule'); ssStart('night'); }
+            } else if (!inN && ssActive && ssMode === 'night') ssStop('schedule');
+        }, 15000);
         setInterval(() => {
             if (!ssActive && ssCfg.idle > 0 && Date.now() > ssCooldownUntil && Date.now() - ssLastAct > ssCfg.idle * 60000) ssStart('idle');
         }, 5000);
@@ -3640,6 +3482,7 @@
             el.innerHTML = `
                 <div class="flex items-center justify-between mb-2"><span class="text-xs font-bold uppercase tracking-wider text-zinc-400">Wygaszacz i czujnik światła</span><span class="text-[11px] text-zinc-500">światło: <span id="ss-lux">${ssLux < 0 ? '…' : Math.round(ssLux) + ' lx'}</span></span></div>
                 <div class="grid grid-cols-2 gap-2 mb-3">${themes}</div>
+                ${ssCfg.theme === 'dim' ? `<div class="pb-2"><div class="flex justify-between text-xs text-zinc-400 mb-1"><span>Jasność w przyciemnieniu</span><span id="ss-dim-l">${ssCfg.dimLevel}%</span></div><input type="range" min="1" max="30" value="${ssCfg.dimLevel}" class="w-full" oninput="ssCfg.dimLevel=Number(this.value);document.getElementById('ss-dim-l').textContent=this.value+'%';if(ssActive)ssApplyBright()" onchange="ssSave()"><div class="text-xs text-zinc-500 mt-1">Zostaje normalny ekran (np. zegar, kalendarz), tylko podświetlenie spada do wybranego poziomu. Dotknięcie przywraca jasność.</div></div>` : ''}
                 ${SS_THEMES[ssCfg.theme] ? sw('eco', 'Tryb oszczędny (mniej klatek, mniejsze zużycie baterii)') : ''}
                 ${ssCfg.theme === 'black' ? '<div class="text-xs text-zinc-500 pb-2">Czarny ekran z małym, dryfującym zegarem. Bez animacji, więc najmniejsze zużycie mocy.</div>' : ''}
                 ${ssCfg.theme === 'photo' ? `<div class="mb-3">
@@ -3654,6 +3497,13 @@
                 </div>` : ''}
                 <div class="text-xs text-zinc-400 mb-1">Włącz po bezczynności (minuty)</div>
                 <div class="flex flex-wrap gap-1.5 mb-2">${idles}</div>
+                <div class="mt-2 pt-2 border-t border-zinc-800">
+                    <button onclick="ssNightSet('on', ${!ssCfg.night.on})" class="flex items-center justify-between w-full py-2"><span class="text-sm text-zinc-200">🌙 Nocne wyłączenie ekranu (od–do)</span><span class="px-3 py-1 rounded-full text-xs font-bold ${ssCfg.night.on ? 'bg-theme-accent text-black' : 'bg-zinc-800 text-zinc-400'}">${ssCfg.night.on ? 'WŁ.' : 'WYŁ.'}</span></button>
+                    ${ssCfg.night.on ? `<div class="flex items-center gap-2 pb-2 text-xs text-zinc-400">od <input type="time" value="${ssCfg.night.from}" onchange="ssNightSet('from',this.value)" class="bg-black border border-zinc-700 rounded-lg px-2 py-1.5 text-white text-sm"> do <input type="time" value="${ssCfg.night.to}" onchange="ssNightSet('to',this.value)" class="bg-black border border-zinc-700 rounded-lg px-2 py-1.5 text-white text-sm"></div>
+                    <button onclick="ssNightSet('wakeLight', ${!ssCfg.night.wakeLight})" class="flex items-center justify-between w-full py-2"><span class="text-sm text-zinc-200">Wybudź, gdy w pokoju zrobi się jasno</span><span class="px-3 py-1 rounded-full text-xs font-bold ${ssCfg.night.wakeLight ? 'bg-theme-accent text-black' : 'bg-zinc-800 text-zinc-400'}">${ssCfg.night.wakeLight ? 'WŁ.' : 'WYŁ.'}</span></button>
+                    ${ssCfg.night.wakeLight ? `<div class="flex items-center gap-2 pb-2 text-xs text-zinc-400">od jasności <input type="range" min="3" max="200" value="${ssCfg.night.lux}" class="flex-1" oninput="ssCfg.night.lux=Number(this.value);document.getElementById('ss-nlux').textContent=this.value+' lx'" onchange="ssSave()"><span id="ss-nlux" class="w-14 text-right">${ssCfg.night.lux} lx</span></div>` : ''}
+                    <div class="text-xs text-zinc-500 pb-1">W tym czasie ekran jest czarny z minimalnym podświetleniem. Dotyk (lub światło, jeśli włączone) wybudza na ${ssCfg.night.snooze} min. To nie jest pełne wyłączenie sprzętu, tylko czarny ekran z najniższą jasnością.</div>` : ''}
+                </div>
                 ${sw('dark', 'Włącz, gdy robi się ciemno')}
                 ${ssCfg.dark ? `<div class="flex items-center gap-2 pb-2 text-xs text-zinc-400">próg <input type="range" min="1" max="100" value="${ssCfg.lux}" class="flex-1" oninput="ssCfg.lux=Number(this.value);document.getElementById('ss-lux-th').textContent=this.value+' lx';ssSave()" onchange="ssSave()"><span id="ss-lux-th" class="w-12 text-right">${ssCfg.lux} lx</span></div>` : ''}
                 ${sw('motion', 'Wybudź ruchem (kamera, opcjonalnie)')}
@@ -3826,7 +3676,7 @@
             }
             if (/^wygaszacz|^wygasz/.test(t) || /(jasnosc)\w*\s+automat/.test(t)) {
                 if (/automat/.test(t)) { const on = !/wylacz/.test(t); ssSet('auto', on); return `Jasność automatyczna: ${on ? 'włączona' : 'wyłączona'}.`; }
-                const hit = [['aquarium', /akwari/], ['cosmos', /kosm/], ['city', /miast/], ['rain', /deszcz/], ['matrix', /matrix/], ['fire', /kominek|ogien|ogni/]].find(x => x[1].test(t));
+                const hit = [['fire', /kominek|ogien|ogni/], ['dim', /przyciem|sciemn/], ['black', /czarn/], ['photo', /zdjec|galeri/]].find(x => x[1].test(t));
                 if (hit) ssSet('theme', hit[0]);
                 ssStart('manual'); return 'Uruchamiam wygaszacz.';
             }
