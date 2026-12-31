@@ -451,7 +451,6 @@
         .retro-top:before { left: 12%; } .retro-top:after { right: 12%; }
         .retro-num { font-weight: 900; line-height: .9; color: #b8321f; text-align: center; text-shadow: 2px 2px 0 #cdbf9f; }
         .retro-phrase { font-style: italic; text-align: center; padding: 0 .8rem; line-height: 1.25; }
-        .retro-nav { position: absolute; top: 50%; width: 2.6rem; height: 2.6rem; margin-top: -1.3rem; border-radius: 50%; background: transparent; border: 1.5px solid rgba(43,33,24,.45); color: #2b2118; font-size: 1.4rem; line-height: 1; font-weight: 700; opacity: .75; display: flex; align-items: center; justify-content: center; }
         .nx-wrap { position: relative; border-radius: 1rem; background: radial-gradient(ellipse at 50% 60%, rgba(255,110,20,.07), rgba(0,0,0,0) 70%); }
         .nx-tube { position: relative; width: .8em; flex: 0 0 auto; }
         .nx-halo { position: absolute; left: -45%; right: -45%; top: -12%; bottom: -5%; background: radial-gradient(ellipse at 50% 50%, rgba(255,120,20,.32), rgba(255,90,0,0) 68%); pointer-events: none; }
@@ -479,7 +478,13 @@
         body.night-mode .nx-lit .w1 { stroke: #e08a4a; } body.night-mode .nx-lit .w2 { stroke: #f0b080; } body.night-mode .nx-haze { opacity: .5; }
         body.night-mode .nx-halo { opacity: .35; }
         /* === VU METERS
-        .cal-nav { width: 2.3rem; height: 2.3rem; flex-shrink: 0; border-radius: 50%; background: transparent; border: 1.5px solid rgba(161,161,170,.55); color: var(--text-secondary); font-size: 1.25rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center; opacity: .8; }
+        .cal-nav { width: 2.7rem; height: 2.7rem; flex-shrink: 0; border-radius: 50%; background: transparent; border: 1.5px solid rgba(161,161,170,.55); color: var(--text-secondary); font-size: 1.5rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center; opacity: .8; }
+        .cal-nav.cal-brush { font-size: 1.05rem; }
+        .cal-nav.cal-brush.on { background: var(--accent-color); color: #000; border-color: transparent; opacity: 1; }
+        .cal-head { display: flex; align-items: center; justify-content: center; padding-bottom: .4rem; border-bottom: 1px solid var(--border-color); }
+        .cal-head > * + * { margin-left: .8rem; }
+        .cal-title { min-width: 0; flex: 0 1 auto; padding: .45rem .8rem; text-align: center; text-transform: uppercase; font-weight: 700; letter-spacing: .06em; color: var(--accent-color); font-size: clamp(.8rem, 1.5vw, 1.15rem); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; touch-action: pan-y; -webkit-user-select: none; user-select: none; }
+        .cal-today { background: var(--accent-color); color: #000; font-weight: 800; font-size: .7rem; padding: .55rem .9rem; border-radius: 999px; flex-shrink: 0; }
         .cal-nav:active { opacity: 1; border-color: var(--accent-color); }
         input[type=text], textarea { user-select: text; -webkit-user-select: text; }
 
@@ -1261,7 +1266,7 @@
         /* === CLOCK LOGIC === */
         function updateClockUI() {
             const now = new Date();
-            if (calLastDay !== now.getDate()) { calLastDay = now.getDate(); if (calActive()) updateCalendarUI(); }
+            if (calLastDay !== now.getDate()) { const pd = calLastDay; calLastDay = now.getDate(); calRollover(pd); if (calActive()) updateCalendarUI(); }
             const h = String(now.getHours()).padStart(2, '0');
             const m = String(now.getMinutes()).padStart(2, '0');
             const s = now.getSeconds();
@@ -1525,24 +1530,66 @@
         let calLastDay = new Date().getDate();
 
         function calActive() { return state.activeWidgets.includes('calendar'); }
+        /* === KALENDARZ: jeden kursor daty i jedna nawigacja dla wszystkich stylów === */
+        let calCur = (() => { const n = new Date(); n.setHours(12, 0, 0, 0); return n; })();
+        const calNoon = d => { const x = new Date(d); x.setHours(12, 0, 0, 0); return x; };
+        function calUnit() { return state.calStyle === 'monthly' ? 'm' : state.calStyle === 'week' ? 'w' : 'd'; }
         function armCalReset() {
             clearTimeout(calResetTimer);
             calResetTimer = setTimeout(() => {
-                const n = new Date();
-                if (calView.y !== n.getFullYear() || calView.m !== n.getMonth()) {
-                    calView = { y: n.getFullYear(), m: n.getMonth() };
-                    if (calActive()) renderGrid();
-                }
+                const t = calNoon(new Date());
+                if (calCur.getTime() !== t.getTime()) { calCur = t; calView = { y: t.getFullYear(), m: t.getMonth() }; if (calActive()) updateCalendarUI(); }
             }, 90000);
         }
-        function calNav(d) {
-            let m = calView.m + d, y = calView.y;
-            if (m < 0) { m = 11; y--; } if (m > 11) { m = 0; y++; }
-            calView = { y, m };
-            armCalReset();
-            renderGrid();
+        function calStep(dir) {
+            const d = new Date(calCur), u = calUnit();
+            if (u === 'm') { d.setDate(1); d.setMonth(d.getMonth() + dir); }
+            else d.setDate(d.getDate() + (u === 'w' ? 7 : 1) * dir);
+            calCur = calNoon(d); calView = { y: calCur.getFullYear(), m: calCur.getMonth() };
+            armCalReset(); updateCalendarUI();
         }
-        function calToday() { const n = new Date(); calView = { y: n.getFullYear(), m: n.getMonth() }; clearTimeout(calResetTimer); renderGrid(); }
+        function calGoToday() { calCur = calNoon(new Date()); calView = { y: calCur.getFullYear(), m: calCur.getMonth() }; clearTimeout(calResetTimer); updateCalendarUI(); }
+        function calSyncView() {
+            if (calView.y !== calCur.getFullYear() || calView.m !== calCur.getMonth()) {
+                const n = new Date();
+                calCur = (calView.y === n.getFullYear() && calView.m === n.getMonth()) ? calNoon(n) : new Date(calView.y, calView.m, 1, 12);
+            }
+        }
+        function calRollover(prevDay) { // po północy: jeśli oglądano "dziś", przejdź na nowe "dziś"
+            if (calCur.getDate() === prevDay) { calCur = calNoon(new Date()); calView = { y: calCur.getFullYear(), m: calCur.getMonth() }; }
+        }
+        const calNav = calStep, calToday = calGoToday, calWeekNav = calStep, calDayNav = calStep, calOffToday = calGoToday;
+        function calBrushChipsHTML() {
+            if (!calBrush) return '';
+            return '<div class="flex shrink-0" style="margin-top:.35rem">' + SHIFT_ORDER.map(k => {
+                const t = SHIFT_TYPES[k], on = calBrush === k;
+                return `<button onclick="setBrush('${k}')" class="flex-1 py-1 rounded-lg text-[11px] font-extrabold border" style="margin-right:.25rem;${on ? `background:${t.hex};color:#000;border-color:transparent` : `color:${t.hex};border-color:rgba(${t.rgb},.5);background:rgba(${t.rgb},.1)`}">${t.letter} ${t.name}</button>`;
+            }).join('') + `<button onclick="setBrush('-')" class="px-3 py-1 rounded-lg text-[11px] font-extrabold border ${calBrush === '-' ? 'bg-zinc-200 text-black border-transparent' : 'text-zinc-300 border-zinc-700 bg-zinc-900'}" title="Gumka">⌫</button></div>`;
+        }
+        function calLabel() {
+            const d = calCur, u = calUnit();
+            if (u === 'm') return `${PL_MONTHS_NOM[d.getMonth()]} ${d.getFullYear()}`;
+            if (u === 'w') {
+                const mon = mondayOf(0), sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+                return mon.getMonth() === sun.getMonth() ? `${mon.getDate()}–${sun.getDate()} ${PL_MONTHS_SHORT[sun.getMonth()]} ${sun.getFullYear()}` : `${mon.getDate()} ${PL_MONTHS_SHORT[mon.getMonth()]} – ${sun.getDate()} ${PL_MONTHS_SHORT[sun.getMonth()]} ${sun.getFullYear()}`;
+            }
+            return `${PL_DAYS[d.getDay()].slice(0, 3)} ${d.getDate()} ${PL_MONTHS_SHORT[d.getMonth()]} ${d.getFullYear()}`;
+        }
+        function calHeadHTML() {
+            const u = calUnit(), what = u === 'm' ? 'miesiąc' : u === 'w' ? 'tydzień' : 'dzień';
+            return `<div class="cal-head"><button onclick="calStep(-1)" class="cal-nav" title="Poprzedni ${what}">‹</button><div class="cal-title cal-swipe no-swipe" onclick="calGoToday()" title="Dotknij: dziś. Przesuń palcem: ${what}">${calLabel()}</div><button onclick="calStep(1)" class="cal-nav" title="Następny ${what}">›</button><button onclick="toggleBrush()" class="cal-nav cal-brush${calBrush ? ' on' : ''}" title="Szybkie malowanie grafiku">🖌</button><button onclick="calGoToday()" class="cal-today">DZIŚ</button></div>${calBrushChipsHTML()}`;
+        }
+        /* przesuwanie palcem (lub myszą) po tytule/karcie: lewo = dalej, prawo = wstecz */
+        (function () {
+            let sx = null, sy = 0, st = 0;
+            const down = (x, y, t) => { const el = t && t.closest && t.closest('.cal-swipe'); if (!el) { sx = null; return; } sx = x; sy = y; st = Date.now(); };
+            const up = (x, y) => { if (sx == null) return; const dx = x - sx, dy = y - sy; sx = null; if (Math.abs(dx) > 38 && Math.abs(dx) > Math.abs(dy) * 1.4 && Date.now() - st < 900) { window._calSwiped = Date.now(); calStep(dx < 0 ? 1 : -1); } };
+            document.addEventListener('touchstart', e => { if (e.touches.length === 1) down(e.touches[0].clientX, e.touches[0].clientY, e.target); }, { passive: true });
+            document.addEventListener('touchend', e => { const t = e.changedTouches[0]; if (t) up(t.clientX, t.clientY); }, { passive: true });
+            document.addEventListener('mousedown', e => down(e.clientX, e.clientY, e.target));
+            document.addEventListener('mouseup', e => up(e.clientX, e.clientY));
+            document.addEventListener('click', e => { if (window._calSwiped && Date.now() - window._calSwiped < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+        })();
         function toggleBrush() { calBrush = calBrush ? null : 'R'; renderGrid(); }
         function setBrush(b) { calBrush = b; renderGrid(); }
 
@@ -1569,15 +1616,7 @@
 
         /* === KALENDARZ: widok tygodniowy (Pn–Nd) i dzienny retro (lata 90) === */
         const RETRO_PHRASES = ["Dziś kawa smakuje lepiej niż jutro.", "Poniedziałek też kiedyś się skończy.", "Nie odkładaj na jutro tego, co możesz zrzucić na wtorek.", "Dobry dzień na drzemkę. Każdy jest dobry.", "Dzisiaj nic nie musisz. Prawie.", "Za oknem pogoda, w środku herbata. Układ idealny.", "Kto rano wstaje, ten się potem dziwi.", "Odkurzacz też ma prawo do urlopu.", "Dziś miał być ten dzień. Chyba jednak jutro.", "Jak coś się psuje, to dopiero w piątek po południu.", "Skarpetki do pary to luksus, nie obowiązek.", "Dzień jak co dzień, tylko z dodatkową kawą.", "Spokojnie, bateria padnie dopiero na końcu filmu.", "Najlepsze plany powstają w kolejce do kasy.", "Wszystko będzie dobrze. Albo przynajmniej śmieszne.", "Dziś pójdę na całość. Do kuchni.", "Kolejny dzień bez wygranej w totolotka. Spokojnie.", "Dzień dobry! A dla niezdecydowanych: dzień bywa.", "Jeśli jest sobota, to wszystko jest możliwe. Oprócz sprzątania.", "Piątek: oficjalnie zaczyna się weekend. Nieoficjalnie od środy.", "Praca nie zając, ale też nie wiadomo, gdzie ucieka.", "Kto pyta, ten ma wolną chwilę.", "Dziś trzeba coś zjeść. Wszystko jedno co.", "W kalendarzu pusto? Zdrowo.", "Wolny dzień to taki, w którym nic nie idzie według planu, bo nie ma planu.", "Nie pytaj, która godzina. Zegar wisi tuż obok.", "Jedno kliknięcie dzieli cię od kolejnej kawy.", "Każdy dzień ma swój urok. Ten ma przynajmniej numer.", "Dziś lodówka znów będzie otwarta bez powodu.", "Z deszczem czy bez – parasol i tak zostanie w domu.", "Dobry nastrój to wybór. Przynajmniej do obiadu.", "Czas leci, kiedy dobrze się bawisz. Dziś leci szybko.", "Piątek trzynastego to też zwykły dzień. Tylko ostrożniej.", "Śniadanie jest najważniejsze. Obiad też. Kolacja zresztą także.", "Dziś dzień jak z reklamy: wszystko świeci, nic nie działa.", "Jedna drzemka dziennie trzyma lekarza z daleka.", "Zasada dnia: co się odwlecze, to nie uciecze.", "Nie ma złej pogody, jest tylko źle dobrany kubek.", "Kiedy życie daje ci cytryny, zamów herbatę.", "Dziś zrobię wszystko. Zaraz po kawie.", "Nie wiem, co dziś będzie. Ale kalendarz wie, że jest.", "Pamiętaj: najlepszy dzień na dietę był wczoraj.", "Telefon ma 3% baterii. Tak jak ty o dziesiątej rano.", "Ciastko do kawy to nie zachcianka, to inwestycja.", "Dziś miło byłoby, gdyby wszystko poszło gładko. No i ewentualnie gładziej.", "Kto późno wstaje, ten widzi ładniejszy wschód. Ze śniadania.", "Dzisiaj pracuję nad cierpliwością. Powoli.", "Weekend za pasem. Pas jest dość długi.", "Zrób dziś jedną rzecz. Ale porządnie. Albo wcale.", "Mała rzecz, a cieszy. Zwłaszcza gdy to ciastko.", "Dziś wszystko w porządku. A jak nie, to z kawą będzie.", "Na wszystko jest czas. Prócz kolejki w sklepie.", "Jak się uśmiechasz, to się uśmiecha cały świat. Albo przynajmniej sąsiad.", "Zima, wiosna, lato, jesień – zawsze jest na co ponarzekać.", "Odpocznij chwilę. Reszta może poczekać, bo i tak się nie spieszy.", "Dzień jest długi, ale herbata dłuższa.", "Dobry plan to taki, który kończy się drzemką.", "Każdy dzień jest piękny. Niektóre po prostu mniej.", "Przeszłość ucieka, przyszłość nadchodzi, a ja dopijam kawę.", "Dzisiaj święta lenistwa – obchodzone codziennie.", "Jak coś jest na czterech literach, to najpewniej na kanapie.", "Wyjdź na spacer. Albo przynajmniej do okna.", "Uśmiech to najtańszy gadżet. Bez wymiany baterii.", "Dzień bez żartu to dzień stracony. Ten uratowany.", "Gdy nie wiesz, co robić – zrób herbatę.", "Śmiech to zdrowie. Nawet jak się śmiejesz z siebie.", "Nie przejmuj się. Wszystko i tak będzie za dwie godziny inaczej.", "Dziś będzie tak, jak będzie. Czyli różnie.", "Wiosna w kalendarzu, a śnieg w ogrodzie. Klasyka.", "Wszystko, co dobre, kończy się za szybko. Poza poniedziałkiem.", "Dzień dobry, światłu i ciepłej skarpetce.", "Kto ma pilota, ten ma władzę.", "Dobry dzień na odkrycie czegoś nowego w lodówce.", "Pamiętaj o wodzie. Czasem też o sobie.", "Dzień zaczyna się od budzika, a kończy na kanapie.", "Najlepszy czas na kawę to teraz. Zawsze teraz.", "Nawet najdłuższy dzień ma swoje zachodzące słońce.", "Jeśli ktoś mówi: trzy minuty, to zwykle znaczy dwadzieścia.", "Dzisiaj o nic nie pytaj, wszystko będzie niespodzianką.", "Wiesz, co jest dobre na wszystko? Sen. No i kawałek sernika.", "Ten dzień ma wszystko: początek, środek i koniec.", "Ambitne plany są piękne. Kanapa jeszcze piękniejsza.", "Dzień dobry! Zegarek już wie, że się spóźniasz.", "W kalendarzu zapisane? To już praktycznie zrobione.", "Kiedy nikt nie widzi, każdy tańczy w kuchni.", "Przyjemność z drobiazgów: pierwsza łyżka zupy, ostatni kęs ciasta.", "Pamiętaj: to tylko dzień. Ale za to jaki!", "Nie ma to jak dobry film na wieczór i zła decyzja na przekąskę.", "Czasem trzeba odpuścić. Zwłaszcza zmywanie.", "Niedziela: rano świeżo, wieczorem poniedziałek na horyzoncie.", "Dziś każdy może być bohaterem. Zwłaszcza ten, kto zrobił śniadanie.", "Gdyby wszystko było proste, nikt by nie pił kawy.", "Zacznij dzień z uśmiechem, skończ z herbatą.", "Jak się dobrze spać, to się dobrze wstaje. A jak się dobrze wstaje, to już nie wiadomo.", "Przyda się chwila ciszy. Najlepiej z ciastem.", "Dziś mój plan to: plan awaryjny.", "Dziwne, ale prawdziwe: to już ten dzień.", "Odkładanie spraw to też sposób na zarządzanie czasem.", "Dziś nie panikuję. Mam na to termin w piątek.", "Na dworze pochmurno, w głowie słonecznie. Albo odwrotnie.", "Człowiek bez kawy to człowiek bez planu.", "Drobny sukces dnia: wstałeś. Resztę uzupełnisz potem.", "Zawsze jest czas na jeszcze jedną herbatę.", "Jeśli coś nie wyszło, było to niespodzianką.", "Najważniejsze, żeby było wygodnie. Reszta jakoś to będzie.", "Dziś nie ma co się spieszyć. Pociąg i tak odjechał.", "Trzymaj się dziś mocno. A jak nie, to chociaż kubka.", "Dobre rzeczy przychodzą do tych, którzy nie wstają zbyt wcześnie.", "Chwila oddechu: wdech, wydech, kawa.", "Dzisiaj święto – dzień jak co dzień.", "Gdybyś dziś miał lepszy pomysł, nikt by się nie zorientował.", "Mądry dzień jest ten, w którym zjesz jeszcze kawałek ciasta.", "Po deszczu zawsze wychodzi słońce, a po słońcu sąsiad z wiertarką.", "Dziś bądź dla siebie miły. Dla kawy też.", "Mało kto wie, że kanapa ma własne zdanie.", "Są dni, kiedy wszystko się udaje. Ten też może być.", "Ciepły koc to najlepszy gadżet roku.", "Wszystko jest do zrobienia. Wystarczy to zrobić. Jutro.", "Plan na dziś: przeżyć, najlepiej z podwieczorkiem.", "Dzień jak dzień. Z dodatkiem cukru.", "Dla chcącego nic trudnego. Dla niechcącego – drzemka.", "Dziś nie ma złych decyzji. Są tylko ciekawe wymówki.", "Zwolnij tempo. Zegar też się nie spieszy, tyka równo.", "Dobry humor to rzecz zaraźliwa. Roznoś hojnie.", "Przytul dzisiaj kogoś. Albo przynajmniej poduszkę.", "Dziś pierwszy dzień reszty twojego życia. I też trochę niedzieli.", "Nie ma głupich pytań. Są późne godziny.", "Cokolwiek się dzisiaj stanie, nikt nie zauważy.", "Nawet rzeczy najmniejsze mogą zepsuć dzień. Albo go uratować.", "Jeśli wszystko wydaje się proste, to coś pominąłeś.", "Wszyscy mówią o szczęściu. A to ciastko.", "Czasem lepiej milczeć. Zwłaszcza przy ciastku.", "Dziś jedyna aktywność: oddychanie. Ale z klasą.", "Słońce wschodzi, wszystko się budzi. Poza kotem.", "Spróbuj dziś czegoś nowego. Na przykład położyć się wcześniej.", "W cieple domu najłatwiej o optymizm.", "Rób dziś swoje, a reszta niech się martwi sama.", "Pytanie dnia: czy to już obiad?", "Mały krok dla człowieka, wielki skok dla kanapy.", "Dobry dzień na dobre wiadomości. Jak będą, to dobrze.", "Wolno lubić poniedziałek. Nikt nie patrzy.", "Każdy ma swój rytm. Mój to snooze.", "Dziś żadnych zmartwień. Jutro też pusto.", "Zrób przerwę. A potem jeszcze jedną.", "Ludzie dzielą się na tych, co jedzą na śniadanie i tych, co jedzą ciastko.", "Dzisiaj lepiej zrobić jedną rzecz dobrze niż dziesięć byle jak. Ale może jednak dziesięć?", "Wszystko jest kwestią podejścia. I dobrego podjazdu.", "Kalendarz ma rację. Zawsze.", "Dzień uśmiechu zaczyna się od pierwszej kawy.", "Nie ma to jak własny kąt i ciepła herbata.", "Jest dobrze. Gdyby tylko było odrobinę lepiej.", "Dzisiaj zwolnię, zanim ktoś mnie o to poprosi.", "Na zimę zawsze mamy dość zapasów. Szczególnie ciasteczek.", "Z wiosną i optymizm odżywa. Alergia też.", "Lato to czas, kiedy nikt nie wie, gdzie są okulary.", "Jesień: pora kocy, zup i ciągłego ‘jeszcze pięć minut’.", "Czasem milczenie jest złotem, a czasem po prostu nie ma co dodać.", "Bądź dziś taki, jakim chciałbyś być. Albo przynajmniej wyspany.", "Nigdy nie jest za późno na kolejne śniadanie.", "Wieczorem wszystko wygląda lepiej. Zwłaszcza łóżko.", "Dzień bez problemów jest możliwy. Kiedyś. Jak już coś naprawimy.", "Optymista widzi pełną szklankę, a realista zaraz ją wypije.", "Kiedy pada, wszystko jest wymówką. Cudowne uczucie.", "Idź po swoje. A jak nie dasz rady, to się zamów.", "Odpowiedź na wszystko: najpierw obiad.", "W dobrym towarzystwie nawet poniedziałek jest znośny.", "Dziś trochę mniej planów, trochę więcej herbaty.", "Wszystko się układa, tylko nie wiadomo jeszcze w co.", "Niech ten dzień będzie lekki jak puch. I równie rzadko się pojawia.", "Nie bój się nowego dnia. On boi się ciebie bardziej.", "Dziś wyjątkowo nic wyjątkowego. I dobrze.", "Każdy dzień to nowa strona. Pierwsza linijka: kawa.", "Zadbaj o siebie. Resztą zajmie się czas.", "To, co ważne, jest zwykle z ciastem.", "Niech cię dziś nic nie zaskoczy. Poza dobrą wiadomością.", "Jeśli masz zły dzień, to znaczy, że masz też jutro.", "Mądrości dnia: jedna – drzemka.", "Pierwsze kroki są najtrudniejsze. Zwłaszcza z łóżka.", "Z uśmiechem do przodu. Z herbatą na wszelki wypadek.", "Dobranoc to najlepsze słowo na koniec dnia.", "Jutro będzie lepiej. A dziś jest całkiem znośnie.", "Czas to pieniądz. Ale kawa jest ważniejsza.", "Sprawy do załatwienia zawsze poczekają. Na ciebie też.", "Wszystko, co dziś ważne, zmieści się na jednej karteczce. Zgubionej.", "Nie martw się na zapas. Zapas się zmarnuje.", "Dzień jest jak szuflada: zawsze coś w nim się znajdzie.", "Oby pogoda była łaskawa, a lodówka pełna.", "Życie jest piękne. Szczególnie po kawie.", "Przekąska to też posiłek. Zwłaszcza o północy.", "Do trzech razy sztuka. Do czterech – zmywarka."];
-        let calWeekOff = 0, calDayOff = 0, calOffTimer = null;
-        function armOffReset() {
-            clearTimeout(calOffTimer);
-            calOffTimer = setTimeout(() => { if (calWeekOff || calDayOff) { calWeekOff = 0; calDayOff = 0; if (calActive()) updateCalendarUI(); } }, 90000);
-        }
-        function calWeekNav(d) { calWeekOff += d; armOffReset(); updateCalendarUI(); }
-        function calDayNav(d) { calDayOff += d; armOffReset(); updateCalendarUI(); }
-        function calOffToday() { calWeekOff = 0; calDayOff = 0; clearTimeout(calOffTimer); updateCalendarUI(); }
-        function mondayOf(off) { const n = new Date(); n.setHours(12, 0, 0, 0); n.setDate(n.getDate() - ((n.getDay() + 6) % 7) + off * 7); return n; }
+                function mondayOf(off) { const n = new Date(calCur); n.setHours(12, 0, 0, 0); n.setDate(n.getDate() - ((n.getDay() + 6) % 7) + (off || 0) * 7); return n; }
         function dayOfYear(d) { return Math.floor((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(d.getFullYear(), 0, 0)) / 864e5); }
         function entryLineHTML(key, compact) {
             const e = shifts[key] || {}, t = SHIFT_TYPES[e.s], h = HOLIDAYS[key];
@@ -1585,13 +1624,14 @@
             if (t) parts.push(`<span class="cal-badge" style="background:${t.hex}">${t.letter}</span> <span style="color:${t.hex};font-weight:700">${t.name}${e.h ? ' ' + esc(e.h) : ''}</span>`);
             if (h) parts.push(`<i class="wk-hol ${h.t === 'l' ? 'l' : ''}"></i>${esc(h.pl)}`);
             const fc = fairChipsHTML(key); if (fc) parts.push(fc);
+            if (e.o) parts.push('<b style="color:#4ade80">−1 odbiór dnia wolnego</b>');
             if (e.n) parts.push(`<b style="color:#fbbf24">!</b> ${esc(e.n)}`);
             return parts.join(compact ? ' · ' : '<br>');
         }
         function updateWeekUI() {
-            const dyn = document.getElementById('cal-dyn');
+            const dyn = document.getElementById('cal-body');
             if (!dyn) return;
-            const mon = mondayOf(calWeekOff), sun = new Date(mon); sun.setDate(mon.getDate() + 6);
+            const mon = mondayOf(0), sun = new Date(mon); sun.setDate(mon.getDate() + 6);
             const tk = todayKey();
             const label = mon.getMonth() === sun.getMonth()
                 ? `${mon.getDate()}–${sun.getDate()} ${PL_MONTHS_SHORT[sun.getMonth()]} ${sun.getFullYear()}`
@@ -1605,12 +1645,12 @@
                 const e = shifts[key] || {}, h = HOLIDAYS[key], t = SHIFT_TYPES[e.s];
                 const isToday = key === tk, wkend = d.getDay() === 0;
                 if (grid) {
-                    rows += `<button type="button" class="wk-col ${isToday ? 'today' : ''}" onclick="openDayModal('${key}')">
+                    rows += `<button type="button" class="wk-col ${isToday ? 'today' : ''}" onclick="calDayTap('${key}')">
                         <div class="wk-h"><span class="block font-bold ${wkend ? 'text-red-400' : 'text-theme-secondary'}" style="font-size:.72rem">${DAY_SHORT[d.getDay()]}</span><span class="block mono-digits font-extrabold ${isToday ? 'text-theme-accent' : 'text-theme-primary'}" style="font-size:1.4rem;font-size:clamp(1.1rem,2.6vw,1.8rem)">${d.getDate()}</span></div>
                         ${t ? `<div class="wk-shift" style="background:rgba(${t.rgb},.18)"><span class="wk-letter" style="color:${t.hex}">${t.letter}</span>${narrow ? '' : `<span class="wk-sub" style="color:${t.hex}">${e.h ? esc(e.h) : t.name}</span>`}</div>` : ''}
                         ${h ? `<div class="wk-hol-t"><i class="wk-hol ${h.t === 'l' ? 'l' : ''}" style="margin-right:${narrow ? 0 : '.3rem'}"></i>${narrow ? '' : esc(h.pl)}</div>` : ''}
                         ${fairChipsHTML(key) ? `<div class="wk-fairs">${fairChipsHTML(key)}</div>` : ''}
-                        ${e.n ? `<div class="wk-note"><b>!</b>${narrow ? '' : ' ' + esc(e.n)}</div>` : ''}
+                        ${e.o ? `<div class="wk-note" style="color:#4ade80"><b>−1</b></div>` : ''}${e.n ? `<div class="wk-note"><b>!</b>${narrow ? '' : ' ' + esc(e.n)}</div>` : ''}
                     </button>`;
                     continue;
                 }
@@ -1619,75 +1659,55 @@
                     <span class="flex-1 min-w-0 text-[12px] leading-tight text-theme-primary" style="overflow:hidden;text-overflow:ellipsis">${entryLineHTML(key, true) || '<span class="text-zinc-600">—</span>'}</span></button>`;
             }
             dyn.innerHTML = `
-                <div class="flex items-center justify-center border-b border-theme pb-1.5 shrink-0 gap-2 relative">
-                    <button onclick="calWeekNav(-1)" class="cal-nav" title="Poprzedni tydzień">‹</button>
-                    <div class="min-w-0 text-center text-theme-accent font-bold uppercase tracking-wider text-xs" style="max-width:60%" onclick="calOffToday()">${label}</div>
-                    <button onclick="calWeekNav(1)" class="cal-nav" title="Następny tydzień">›</button>
-                    <button onclick="calOffToday()" class="bg-theme-accent text-black font-bold text-[10px] px-2 py-1 rounded-full shrink-0 ml-2">DZIŚ</button>
-                </div>
                 <div class="${grid ? 'wk-grid' : 'flex flex-col flex-1 min-h-0 gap-1'}">${rows}</div>
                 <div class="pend-line text-center">${pendHTML()}</div>`;
         }
         function updateRetroUI() {
-            const dyn = document.getElementById('cal-dyn');
+            const dyn = document.getElementById('cal-body');
             if (!dyn) return;
-            const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + calDayOff);
+            const d = new Date(calCur);
             const key = dkey(d.getFullYear(), d.getMonth(), d.getDate());
             const phrase = RETRO_PHRASES[(dayOfYear(d) - 1) % RETRO_PHRASES.length];
             const h = HOLIDAYS[key];
             const entry = entryLineHTML(key, false);
             dyn.innerHTML = `
-                <div class="w-full h-full flex items-center justify-center p-1" style="position:relative">
-                  <div class="retro-sheet" onclick="openDayModal('${key}')">
+                <div class="w-full flex-1 min-h-0 flex items-center justify-center p-1" style="position:relative">
+                  <div class="retro-sheet cal-swipe no-swipe" onclick="calDayTap('${key}')">
                     <div class="retro-top" style="font-size:clamp(.75rem,1.6vw,1.05rem)">${PL_MONTHS_NOM[d.getMonth()]} ${d.getFullYear()}</div>
                     <div class="flex-1 min-h-0 flex flex-col items-center justify-around" style="padding:.3rem 0">
                       <div class="retro-num" style="font-size:clamp(4rem,14vw,8.5rem)">${d.getDate()}</div>
                       <div style="font-weight:700;letter-spacing:.2em;text-transform:uppercase;font-size:clamp(.8rem,1.8vw,1.15rem)${d.getDay() === 0 ? ';color:#b8321f' : ''}">${PL_DAYS[d.getDay()]}</div>
                       ${h ? `<div style="background:#b8321f;color:#fff3dc;padding:.1rem .6rem;border-radius:.3rem;font-weight:700;font-size:.8rem">${esc(h.pl)}</div>` : ''}
                       <div class="retro-phrase" style="font-size:clamp(.75rem,1.5vw,1rem)">„${esc(phrase)}”</div>
-                      <div style="font-family:system-ui,sans-serif;font-size:.78rem;text-align:center;line-height:1.35;padding:0 .6rem">${entry.replace(/color:#fbbf24/g, 'color:#b8321f').replace(/class="cal-badge"/g, 'class="cal-badge"')}</div>
+                      <div style="font-family:system-ui,sans-serif;font-size:.78rem;text-align:center;line-height:1.35;padding:0 .6rem">${entry.replace(/color:#fbbf24/g, 'color:#b8321f')}</div>
                     </div>
                   </div>
-                  <button class="retro-nav" style="left:11%" onclick="event.stopPropagation();calDayNav(-1)" title="Poprzedni dzień">‹</button>
-                  <button class="retro-nav" style="right:11%" onclick="event.stopPropagation();calDayNav(1)" title="Następny dzień">›</button>
                 </div>
                 <div class="pend-line text-center">${pendHTML()}</div>`;
         }
 
         function getCalendarHTML() {
             if (state.calStyle === 'week' || state.calStyle === 'retro') {
-                return `<div class="cal-root"><div id="cal-dyn" class="flex flex-col h-full min-w-0 min-h-0 overflow-hidden gap-1"></div></div>`;
+                return `<div class="cal-root"><div id="cal-dyn" class="flex flex-col h-full min-w-0 min-h-0 overflow-hidden"><div id="cal-head" class="shrink-0"></div><div id="cal-body" class="flex flex-col flex-1 min-h-0 min-w-0" style="margin-top:.4rem"></div></div></div>`;
             }
             if (state.calStyle === 'flip') {
-                return `
-                <div class="w-full h-full flex flex-col items-center justify-center p-2" onclick="openDayModal(todayKey())">
-                    <div class="flip-card w-full max-w-[260px] h-full max-h-[300px] rounded-3xl flex flex-col items-center justify-between p-4 text-center">
-                        <div id="cal-flip-day" class="text-theme-accent font-extrabold uppercase tracking-widest z-10" style="font-size: clamp(0.75rem, 1.5vw, 1.1rem);">NIEDZIELA</div>
-                        <div id="cal-flip-num" class="mono-digits font-extrabold text-theme-primary leading-none z-10" style="font-size: clamp(3.5rem, 11vw, 7.5rem);">20</div>
-                        <div id="cal-flip-month" class="text-theme-secondary font-bold uppercase tracking-wider z-10" style="font-size: clamp(0.7rem, 1.3vw, 1rem);">GRUDZIEŃ 2026</div>
+                return `<div class="cal-root"><div class="flex flex-col h-full min-w-0 min-h-0 overflow-hidden">
+                    <div id="cal-head" class="shrink-0"></div>
+                    <div class="flex-1 min-h-0 flex items-center justify-center p-2">
+                      <div class="flip-card cal-swipe no-swipe w-full max-w-[260px] h-full max-h-[300px] rounded-3xl flex flex-col items-center justify-between p-4 text-center" onclick="calDayTap(dkeyOf(calCur))">
+                        <div id="cal-flip-day" class="text-theme-accent font-extrabold uppercase tracking-widest z-10" style="font-size: clamp(0.75rem, 1.5vw, 1.1rem);"></div>
+                        <div id="cal-flip-num" class="mono-digits font-extrabold text-theme-primary leading-none z-10" style="font-size: clamp(3.5rem, 11vw, 7.5rem);"></div>
+                        <div id="cal-flip-month" class="text-theme-secondary font-bold uppercase tracking-wider z-10" style="font-size: clamp(0.7rem, 1.3vw, 1rem);"></div>
                         <div id="cal-flip-info" class="text-theme-secondary font-semibold z-10 leading-tight" style="font-size: 0.75rem;"></div>
+                      </div>
                     </div>
-                </div>`;
+                    <div class="pend-line text-center shrink-0">${pendHTML()}</div>
+                </div></div>`;
             }
-            const chips = SHIFT_ORDER.map(k => {
-                const t = SHIFT_TYPES[k];
-                const on = calBrush === k;
-                return `<button onclick="setBrush('${k}')" class="flex-1 py-1 rounded-lg text-[11px] font-extrabold border" style="${on ? `background:${t.hex};color:#000;border-color:transparent` : `color:${t.hex};border-color:rgba(${t.rgb},.5);background:rgba(${t.rgb},.1)`}">${t.letter} ${t.name}</button>`;
-            }).join('') + `<button onclick="setBrush('-')" class="px-3 py-1 rounded-lg text-[11px] font-extrabold border ${calBrush === '-' ? 'bg-zinc-200 text-black border-transparent' : 'text-zinc-300 border-zinc-700 bg-zinc-900'}" title="Gumka">⌫</button>`;
             return `
             <div class="cal-root">
-                <div class="flex flex-col h-full min-w-0 min-h-0 overflow-hidden gap-1">
-                    <div class="flex items-center justify-center border-b border-theme pb-1.5 shrink-0 gap-2">
-                        <button onclick="calNav(-1)" class="cal-nav" title="Poprzedni miesiąc">‹</button>
-                        <div class="min-w-0 text-center" style="max-width:55%" onclick="calToday()">
-                            <span id="cal-month-name" class="text-theme-accent font-bold uppercase tracking-wider" style="font-size: clamp(0.8rem, 1.5vw, 1.15rem);"></span>
-                            <span id="cal-year" class="text-theme-secondary text-xs ml-1"></span>
-                        </div>
-                        <button onclick="calNav(1)" class="cal-nav" title="Następny miesiąc">›</button>
-                        <button onclick="toggleBrush()" class="cal-nav" style="font-size:1rem;margin-left:.4rem;${calBrush ? 'background:var(--accent-color);color:#000' : ''}" title="Szybkie malowanie grafiku">🖌</button>
-                        <button onclick="calToday()" class="bg-theme-accent text-black font-bold text-[10px] px-2 py-1 rounded-full shrink-0">DZIŚ</button>
-                    </div>
-                    <div class="${calBrush ? 'flex' : 'hidden'} gap-1 shrink-0">${chips}</div>
+                <div class="flex flex-col h-full min-w-0 min-h-0 overflow-hidden" style="gap:.25rem">
+                    <div id="cal-head" class="shrink-0"></div>
                     <div id="cal-today-info" class="cal-x1 text-[11px] text-theme-secondary shrink-0 leading-snug"></div>
                     <div class="calendar-grid-7 shrink-0">
                         <div class="cal-day-header">Pn</div><div class="cal-day-header">Wt</div><div class="cal-day-header">Śr</div>
@@ -1700,6 +1720,7 @@
                 </div>
             </div>`;
         }
+        const dkeyOf = d => dkey(d.getFullYear(), d.getMonth(), d.getDate());
 
         function layoutCalendar() {
             const r = document.querySelector('.cal-root');
@@ -1714,12 +1735,8 @@
             const tk = todayKey();
             const infoEl = document.getElementById('cal-today-info');
             if (infoEl) {
-                const e = shifts[tk] || {}, h = HOLIDAYS[tk];
-                const t = SHIFT_TYPES[e.s];
-                let html = '<b class="text-theme-primary">Dziś:</b> ' + (t ? `${shiftBadgeHTML(e.s)} ${t.name}${e.h ? ' ' + esc(e.h) : ''}` : 'brak wpisu w grafiku');
-                if (h) html += ` • <span style="color:${h.t === 'l' ? '#e879f9' : '#f87171'}">${esc(h.pl)}</span>`;
-                const fc = fairChipsHTML(tk); if (fc) html += ' • ' + fc;
-                if (e.n) html += ` • 📝 ${esc(e.n)}`;
+                const line = entryLineHTML(tk, true);
+                let html = '<b class="text-theme-primary">Dziś:</b> ' + (line || 'brak wpisu w grafiku');
                 infoEl.innerHTML = html;
             }
             const nextEl = document.getElementById('cal-next');
@@ -1799,6 +1816,8 @@
         function updateCalendarUI() {
             const now = new Date();
             const today = now.getDate(), tY = now.getFullYear(), tM = now.getMonth();
+            calSyncView();
+            const head = document.getElementById('cal-head'); if (head) head.innerHTML = calHeadHTML();
             if (state.calStyle === 'week') { updateWeekUI(); return; }
             if (state.calStyle === 'retro') { updateRetroUI(); return; }
 
@@ -1807,21 +1826,17 @@
                 const nEl = document.getElementById('cal-flip-num');
                 const mEl = document.getElementById('cal-flip-month');
                 const iEl = document.getElementById('cal-flip-info');
-                if (dEl) dEl.textContent = PL_DAYS[now.getDay()];
-                if (nEl) nEl.textContent = today;
-                if (mEl) mEl.textContent = `${PL_MONTHS_NOM[tM]} ${tY}`;
-                if (iEl) {
-                    const tk = todayKey(), e = shifts[tk] || {}, h = HOLIDAYS[tk], t = SHIFT_TYPES[e.s];
-                    iEl.innerHTML = esc([t ? `${t.letter} ${t.name}` : '', h ? h.pl : ''].filter(Boolean).join(' • ')) + ' ' + fairChipsHTML(tk) + '<div class="pend-line">' + pendHTML() + '</div>';
-                }
+                if (dEl) dEl.textContent = PL_DAYS[calCur.getDay()];
+                if (nEl) nEl.textContent = calCur.getDate();
+                if (mEl) mEl.textContent = `${PL_MONTHS_NOM[calCur.getMonth()]} ${calCur.getFullYear()}`;
+                if (iEl) iEl.innerHTML = entryLineHTML(dkeyOf(calCur), false);
+                const pl = document.querySelector('.cal-root .pend-line'); if (pl) pl.innerHTML = pendHTML();
                 return;
             }
 
             const grid = document.getElementById('cal-grid');
             if (!grid) return;
             const { y: year, m: month } = calView;
-            document.getElementById('cal-month-name').textContent = PL_MONTHS_NOM[month];
-            document.getElementById('cal-year').textContent = year;
             grid.innerHTML = '';
 
             const firstDay = new Date(year, month, 1).getDay();
