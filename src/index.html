@@ -178,6 +178,20 @@
             transition: border-color 0.4s ease, background-color 0.4s ease;
         }
 
+
+        /* === WYGLĄD: ramka + metalowe motywy === */
+        body.frame-on .widget-card { border-radius: 1.1rem; --fr-a: #3f3f46; --fr-b: #0a0a0c; box-shadow: inset 0 0 0 2px var(--fr-a), inset 0 0 0 6px var(--fr-b), 0 6px 16px rgba(0,0,0,.55); }
+        body.frame-on.mt-rust .widget-card { --fr-a: #6b3a22; --fr-b: #1a0f0a; }
+        body.frame-on.mt-chrome .widget-card { --fr-a: #6b7886; --fr-b: #0b0e12; }
+        body.mt-rust { --text-secondary: #c9a58c; --accent-color: #e08a4a; --card-bg: #2a1c14; --border-color: #5a2c18; --mt-g: radial-gradient(circle at 18% 30%, #f0b070 0 5%, transparent 6%), radial-gradient(circle at 62% 70%, #7a2f12 0 7%, transparent 8%), radial-gradient(circle at 85% 25%, #e8a05c 0 4%, transparent 5%), linear-gradient(180deg, #f2b27a 0%, #c8642a 45%, #8a3515 75%, #b4581f 100%); }
+        body.mt-chrome { --text-secondary: #9fb0c3; --accent-color: #e3edf8; --card-bg: #141a21; --border-color: #2a3440; --mt-g: linear-gradient(180deg, #ffffff 0%, #dfe8f2 35%, #6f8196 50%, #c9d6e4 62%, #f4f8fc 100%); }
+        body.mt-rust .widget-card { background-image: radial-gradient(circle at 20% 25%, rgba(150,60,20,.30) 0 8%, transparent 12%), radial-gradient(circle at 80% 80%, rgba(120,45,15,.35) 0 10%, transparent 14%), linear-gradient(180deg, #34231a, #211510); }
+        body.mt-chrome .widget-card { background-image: linear-gradient(180deg, #1a2028, #0d1015); }
+        .mt { background-image: var(--mt-g); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+        body.night-mode .mt { background-image: none !important; -webkit-text-fill-color: currentColor; }
+        .wxdc { flex: 0 0 auto; min-width: 3.6rem; padding: .35rem .5rem; margin-right: .4rem; border-radius: .8rem; border: 1px solid var(--border-color); background-color: rgba(255,255,255,.04); font-size: .8rem; font-weight: 700; color: var(--text-primary); text-align: center; }
+        .wxdc.on { border-color: var(--accent-color); }
+
         /* Reorder controls shown when dock is visible */
         .widget-move-bar {
             position: absolute;
@@ -671,6 +685,19 @@
                 </div>
 
                 </div></details>
+                <details class="cfg-sec"><summary>🎨 Wygląd (motyw i ramka)</summary><div class="cfg-body">
+                    <div><span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Motyw napisów</span>
+                    <div class="grid grid-cols-3 gap-2" id="look-metal">
+                        <button onclick="setMetal('')" data-metal="" class="py-2 rounded-xl text-xs font-bold border transition">Standardowy</button>
+                        <button onclick="setMetal('rust')" data-metal="rust" class="py-2 rounded-xl text-xs font-bold border transition">Zardzewiały metal</button>
+                        <button onclick="setMetal('chrome')" data-metal="chrome" class="py-2 rounded-xl text-xs font-bold border transition">Chrom</button>
+                    </div></div>
+                    <div><span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Ramka paneli</span>
+                    <div class="grid grid-cols-2 gap-2" id="look-frame">
+                        <button onclick="setFrame(true)" data-frame="1" class="py-2 rounded-xl text-xs font-bold border transition">Włączona</button>
+                        <button onclick="setFrame(false)" data-frame="0" class="py-2 rounded-xl text-xs font-bold border transition">Wyłączona</button>
+                    </div></div>
+                </div></details>
                 <details class="cfg-sec"><summary>⬆ Aktualizacja i kopia ustawień</summary><div class="cfg-body"><div id="upd-box" class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3"></div>
                 <div id="bk-box" class="rounded-2xl border border-zinc-800 bg-zinc-900/60 p-3"></div>
 
@@ -807,6 +834,7 @@
             { id: 'clock', name: 'Zegar', icon: '🕒' },
             { id: 'calendar', name: 'Kalendarz', icon: '📅' },
             { id: 'weather', name: 'Pogoda', icon: '⛅' },
+            { id: 'wxdetail', name: 'Pogoda szczegółowa', icon: '🌡' },
             { id: 'media', name: 'Odtwarzacz Media', icon: '🎵' },
             { id: 'crypto', name: 'Kursy Coinów', icon: '₿' },
             { id: 'comm', name: 'Komunikator (WA / Zello)', icon: '💬' },
@@ -829,6 +857,8 @@
             fontScale: Number(localStorage.getItem('sb_font_scale') || 100) / 100,
             clockScale: Number(localStorage.getItem('sb_clock_scale') || 100) / 100,
             digitFont: localStorage.getItem('sb_digit_font') || 'mono',
+            metal: localStorage.getItem('sb_metal') || '',
+            frame: localStorage.getItem('sb_frame') !== 'false',
             placeIdx: Number(localStorage.getItem('sb_place_idx') || 0),
             tempUnit: localStorage.getItem('sb_temp_unit') || 'c',
             wxFx: localStorage.getItem('sb_wx_fx') !== 'false',
@@ -918,6 +948,8 @@
             localStorage.setItem('sb_font_scale', Math.round(state.fontScale * 100));
             localStorage.setItem('sb_clock_scale', Math.round(state.clockScale * 100));
             localStorage.setItem('sb_digit_font', state.digitFont);
+            localStorage.setItem('sb_metal', state.metal);
+            localStorage.setItem('sb_frame', state.frame);
             localStorage.setItem('sb_places', JSON.stringify(places));
             localStorage.setItem('sb_place_idx', state.placeIdx);
             localStorage.setItem('sb_temp_unit', state.tempUnit);
@@ -1187,6 +1219,9 @@
 
                 case 'weather':
                     return getWeatherHTML();
+
+                case 'wxdetail':
+                    return getWxDetailPanelHTML();
 
                 case 'timer':
                     return getTimerHTML();
@@ -2014,7 +2049,7 @@
         }
         function cyclePlace(d) { setPlace(state.placeIdx + d); }
 
-        function wxActive() { return state.activeWidgets.includes('weather'); }
+        function wxActive() { return state.activeWidgets.includes('weather') || state.activeWidgets.includes('wxdetail'); }
 
         async function fetchWeather(manual) {
             const p = activePlace();
@@ -2200,6 +2235,14 @@
             updateSunPos();
         }
 
+        function getWxDetailPanelHTML() {
+            const w = weatherData;
+            let key = todayKey();
+            let sel = 0;
+            if (w && wxPreview && wxPreview.t === 'd' && w.days[wxPreview.i]) { key = w.days[wxPreview.i].date; sel = wxPreview.i; }
+            const chips = w ? w.days.map((dy, i) => `<button onclick="wxPickDay(${i})" class="wxdc${i === sel ? ' on' : ''}">${i === 0 ? 'DZIŚ' : PL_DAYS_SHORT[new Date(dy.date + 'T12:00:00').getDay()] + ' ' + parseInt(dy.date.slice(8, 10), 10)}</button>`).join('') : '';
+            return `<div class="flex flex-col h-full min-h-0 min-w-0"><div class="no-scrollbar shrink-0" style="display:flex;overflow-x:auto;margin-bottom:.5rem">${chips}</div><div class="wxd-wrap no-scrollbar flex-1 min-h-0" style="overflow-y:auto">${wxDetailHTML(key)}</div></div>`;
+        }
         function getWeatherHTML() {
             const p = activePlace();
             const w = weatherData;
@@ -3971,8 +4014,59 @@
             document.getElementById('config-modal').classList.remove('flex');
         }
 
+        /* === WYGLĄD: motyw metalu + ramka === */
+        function applyLook() {
+            const b = document.body;
+            b.classList.toggle('frame-on', !!state.frame);
+            b.classList.toggle('mt-rust', state.metal === 'rust');
+            b.classList.toggle('mt-chrome', state.metal === 'chrome');
+            applyMetal();
+        }
+        function mtLum(c) { const m = c.match(/[\d.]+/g); if (!m) return null; const r = +m[0], g = +m[1], bl = +m[2], a = m.length > 3 ? +m[3] : 1; return { l: 0.3 * r + 0.59 * g + 0.11 * bl, sat: Math.max(r, g, bl) - Math.min(r, g, bl), a }; }
+        const MT_EMO = /[\u2600-\u27BF\u2B00-\u2BFF\uD800-\uDFFF\uFE0F]/;
+        function mtPlain(e) {
+            if (e instanceof SVGElement) return true;
+            if (/^(INPUT|TEXTAREA|IFRAME|CANVAS|SELECT|IMG|VIDEO)$/.test(e.tagName)) return false;
+            const cs = getComputedStyle(e);
+            const c = mtLum(cs.color), bg = mtLum(cs.backgroundColor);
+            if (cs.backgroundImage !== 'none') return false;
+            if (bg && bg.a > 0.05) return false;
+            const own = [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim());
+            if (own && (!c || c.l < 110 || c.sat > 60 || MT_EMO.test(e.textContent))) return false;
+            return true;
+        }
+        function mtTree(e) { if (!mtPlain(e)) return false; for (const ch of e.children) if (!(ch instanceof SVGElement) && !mtTree(ch)) return false; return true; }
+        function applyMetal() {
+            document.querySelectorAll('.mt').forEach(e => e.classList.remove('mt'));
+            if (!state.metal) return;
+            document.querySelectorAll('.widget-card *').forEach(e => {
+                if (e instanceof SVGElement || e.classList.contains('mt') || (e.parentElement && e.parentElement.closest('.mt'))) return;
+                if (e.closest('.widget-move-bar,.wxd,.retro-sheet,#app-frame,#yt-frame')) return;
+                if (![...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim())) return;
+                if (mtTree(e)) e.classList.add('mt');
+            });
+        }
+        let mtTimer = null;
+        function applyMetalSoon() { clearTimeout(mtTimer); mtTimer = setTimeout(applyMetal, 200); }
+        (function () {
+            const g = document.getElementById('widgets-grid');
+            if (!g || !window.MutationObserver) return;
+            new MutationObserver(ms => {
+                if (!state.metal) return;
+                if (ms.some(m => [...m.addedNodes].some(n => n.nodeType === 1))) applyMetalSoon();
+            }).observe(g, { childList: true, subtree: true });
+        })();
+        function setMetal(m) { state.metal = m; saveState(); applyLook(); syncLookControls(); }
+        function setFrame(f) { state.frame = !!f; saveState(); applyLook(); syncLookControls(); }
+        function syncLookControls() {
+            const on = (btn, a) => { btn.className = `py-2 rounded-xl text-xs font-bold border transition ${a ? 'bg-theme-accent text-black border-transparent' : 'bg-black text-zinc-400 border-zinc-800'}`; };
+            document.querySelectorAll('#look-metal button').forEach(b => on(b, b.dataset.metal === state.metal));
+            document.querySelectorAll('#look-frame button').forEach(b => on(b, (b.dataset.frame === '1') === state.frame));
+        }
+
         function renderConfigModal() {
             syncFontControls();
+            syncLookControls();
             renderBackupUI();
             renderSsConfig();
             renderPagesBox();
@@ -4122,6 +4216,7 @@
         window.onload = function() {
             document.documentElement.style.setProperty('--neon-color', state.neonColor);
             applyDigitFont();
+            applyLook();
             setInterval(tmTick, 250);
             document.body.classList.toggle('night-mode', state.nightMode);
             setBrightness(state.brightness);
