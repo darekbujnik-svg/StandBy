@@ -194,6 +194,36 @@
         .wxh-t em { font-style: normal; font-size: .65rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .wxh-empty { margin: auto; color: var(--text-secondary); font-size: .85rem; text-align: center; }
 
+        /* === GRY === */
+        .g-wrap { display: flex; flex-direction: column; width: 100%; height: 100%; min-height: 0; color: var(--text-primary); }
+        .g-top { display: flex; align-items: center; overflow-x: auto; flex: 0 0 auto; padding-bottom: .3rem; }
+        .g-chip { flex: 0 0 auto; margin-right: .3rem; padding: .35rem .7rem; border-radius: 999px; border: 1px solid var(--border-color); background-color: rgba(255,255,255,.06); color: var(--text-primary); font-size: .8rem; font-weight: 700; white-space: nowrap; }
+        .g-chip.on { border-color: var(--accent-color); background-color: rgba(255,255,255,.16); }
+        .g-body { display: flex; min-height: 0; }
+        .g-body.g-r { flex-direction: row; } .g-body.g-c2 { flex-direction: column; }
+        .g-bw { flex: 0 0 auto; margin: 0 .5rem .4rem 0; }
+        .g-board { overflow: hidden; border-radius: 6px; }
+        .g-c { display: flex; align-items: center; justify-content: center; border: 0; padding: 0; margin: 0; font-size: .8em; font-weight: 800; min-width: 0; min-height: 0; overflow: hidden; color: inherit; }
+        .g-pc { display: flex; align-items: center; justify-content: center; width: 78%; height: 78%; border-radius: 50%; font-size: .7em; box-shadow: 0 2px 3px rgba(0,0,0,.5); }
+        .g-side { flex: 1 1 0; min-width: 0; min-height: 0; overflow-y: auto; font-size: .9rem; }
+        .g-pl { display: flex; align-items: center; padding: .3rem .4rem; margin-bottom: .3rem; border-radius: .8rem; border: 2px solid transparent; background-color: rgba(255,255,255,.05); }
+        .g-pl > div { margin-left: .5rem; }
+        .g-pl.on { border-color: var(--accent-color); background-color: rgba(255,255,255,.12); }
+        .g-st { font-weight: 800; margin: .4rem 0; line-height: 1.25; }
+        .g-btn { margin: 0 .3rem .3rem 0; padding: .45em .9em; border-radius: .7rem; border: 0; background-color: #2563eb; color: #fff; font-weight: 700; font-size: .85em; }
+        .g-opt { margin: 0 .3rem .3rem 0; padding: .4em .8em; border-radius: .7rem; border: 1px solid var(--border-color); background-color: rgba(255,255,255,.06); color: var(--text-primary); font-size: .85rem; font-weight: 700; }
+        .g-opt.on { background-color: var(--accent-color); color: #000; border-color: transparent; }
+        .g-lb { font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--text-secondary); margin: .5rem 0 .25rem; font-weight: 700; }
+        .g-row2 { display: flex; flex-wrap: wrap; }
+        .g-scroll { flex: 1 1 0; min-height: 0; overflow-y: auto; padding-right: .3rem; }
+        .g-slot { border: 1px solid var(--border-color); border-radius: .9rem; padding: .5rem; margin-bottom: .5rem; background-color: rgba(255,255,255,.03); }
+        .g-inp { width: 100%; box-sizing: border-box; padding: .5rem .7rem; border-radius: .7rem; border: 1px solid var(--border-color); background-color: #000; color: #fff; font-size: 1rem; margin-bottom: .3rem; }
+        .g-emos { display: flex; flex-wrap: wrap; }
+        .g-emo { margin: 0 .2rem .2rem 0; width: 2.2rem; height: 2.2rem; border-radius: .6rem; border: 1px solid var(--border-color); background-color: rgba(255,255,255,.05); font-size: 1.2rem; }
+        .g-emo.on { border-color: var(--accent-color); background-color: rgba(255,255,255,.2); }
+        .g-rch { display: inline-flex; align-items: center; margin-right: .2rem; }
+        .g-x { border: 0; background-color: transparent; color: #a1a1aa; font-size: .8rem; padding: 0 .3rem .3rem 0; }
+
         /* === WYGLĄD: ramka + metalowe motywy === */
         body.frame-on .widget-card { border-radius: 1.1rem; --fr-a: #3f3f46; --fr-b: #0a0a0c; box-shadow: inset 0 0 0 2px var(--fr-a), inset 0 0 0 6px var(--fr-b), 0 6px 16px rgba(0,0,0,.55); }
         body.frame-on.mt-rust .widget-card { --fr-a: #6b3a22; --fr-b: #1a0f0a; }
@@ -738,6 +768,8 @@
     </div>
 
     <!-- screensaver overlay -->
+    <input type="file" id="g-file" accept="image/*" style="display:none" onchange="gFile(this)">
+    <div id="g-full" style="display:none;position:fixed;left:0;top:0;right:0;bottom:0;z-index:120;background:#0a0a0c;padding:.5rem;box-sizing:border-box"><div id="g-full-root" style="width:100%;height:100%"></div></div>
     <div id="ss-overlay" class="hidden" style="position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:300;background:#000" onpointerdown="ssStop('touch')">
         <canvas id="ss-canvas" style="width:100%;height:100%;display:block"></canvas>
         <video id="ss-video" muted loop playsinline preload="auto" src="media/fire.mp4" onerror="ssVideoFail()" style="position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:none;background:#000"></video>
@@ -863,6 +895,7 @@
             { id: 'calendar', name: 'Kalendarz', icon: '📅' },
             { id: 'weather', name: 'Pogoda', icon: '⛅' },
             { id: 'wxdetail', name: 'Pogoda szczegółowa', icon: '🌡' },
+            { id: 'games', name: 'Gry', icon: '♟' },
             { id: 'media', name: 'Odtwarzacz Media', icon: '🎵' },
             { id: 'crypto', name: 'Kursy Coinów', icon: '₿' },
             { id: 'comm', name: 'Komunikator (WA / Zello)', icon: '💬' },
@@ -1045,6 +1078,7 @@
             layoutWeather();
             layoutCalendar();
             applyFontScale();
+            if (state.activeWidgets.includes('games')) gMount();
             positionMedia();
             layoutMedia();
             ssPanelStart();
@@ -1252,6 +1286,9 @@
 
                 case 'wxdetail':
                     return getWxDetailPanelHTML();
+
+                case 'games':
+                    return '<div id="g-root" class="w-full h-full min-h-0 min-w-0 overflow-hidden"></div>';
 
                 case 'timer':
                     return getTimerHTML();
@@ -4151,6 +4188,781 @@
             document.getElementById('config-modal').classList.add('hidden');
             document.getElementById('config-modal').classList.remove('flex');
         }
+
+        /* ====================================================================
+           GRY – silniki (czysta logika, bez DOM)
+           ==================================================================== */
+        function gShuffle(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+        /* --- kółko i krzyżyk --- */
+        var TTT_L = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+        function tttWin(b) { for (var i = 0; i < 8; i++) { var l = TTT_L[i]; if (b[l[0]] && b[l[0]] === b[l[1]] && b[l[0]] === b[l[2]]) return l; } return null; }
+        function tttMin(b, p, me, d) {
+            var w = tttWin(b); if (w) return b[w[0]] === me ? 10 - d : d - 10;
+            var full = true, best = p === me ? -99 : 99;
+            for (var i = 0; i < 9; i++) if (!b[i]) { full = false; b[i] = p; var s = tttMin(b, 3 - p, me, d + 1); b[i] = 0; if (p === me) { if (s > best) best = s; } else if (s < best) best = s; }
+            return full ? 0 : best;
+        }
+        function tttBest(b, p, lvl) {
+            var em = [], i; for (i = 0; i < 9; i++) if (!b[i]) em.push(i);
+            if (!em.length) return -1;
+            if (lvl <= 1 && Math.random() < 0.45) return em[Math.floor(Math.random() * em.length)];
+            var best = -99, mv = [];
+            for (i = 0; i < em.length; i++) { b[em[i]] = p; var s = tttMin(b, 3 - p, p, 1); b[em[i]] = 0; if (s > best) { best = s; mv = [em[i]]; } else if (s === best) mv.push(em[i]); }
+            return mv[Math.floor(Math.random() * mv.length)];
+        }
+
+        /* --- czwórki (Connect 4): 7 kolumn x 6 wierszy, indeks = r*7+c, r=0 u góry --- */
+        var C4_W = (function () { var w = [], r, c, k, D = [[0, 1], [1, 0], [1, 1], [1, -1]]; for (r = 0; r < 6; r++) for (c = 0; c < 7; c++) D.forEach(function (d) { var q = [], ok = true; for (k = 0; k < 4; k++) { var rr = r + d[0] * k, cc = c + d[1] * k; if (rr < 0 || rr > 5 || cc < 0 || cc > 6) { ok = false; break; } q.push(rr * 7 + cc); } if (ok) w.push(q); }); return w; })();
+        function c4Drop(b, col, p) { for (var r = 5; r >= 0; r--) if (!b[r * 7 + col]) { b[r * 7 + col] = p; return r * 7 + col; } return -1; }
+        function c4WinAt(b) { for (var i = 0; i < C4_W.length; i++) { var q = C4_W[i]; if (b[q[0]] && b[q[0]] === b[q[1]] && b[q[0]] === b[q[2]] && b[q[0]] === b[q[3]]) return q; } return null; }
+        function c4Eval(b, p) {
+            var s = 0, o = 3 - p, i, k;
+            for (i = 0; i < C4_W.length; i++) { var q = C4_W[i], m = 0, e = 0, t = 0; for (k = 0; k < 4; k++) { var v = b[q[k]]; if (v === p) m++; else if (v === o) t++; else e++; } if (m && !t) s += m === 3 ? 6 : m === 2 ? 2 : 0.3; else if (t && !m) s -= t === 3 ? 7 : t === 2 ? 2 : 0.3; }
+            for (i = 0; i < 6; i++) { if (b[i * 7 + 3] === p) s += 2; else if (b[i * 7 + 3] === o) s -= 2; }
+            return s;
+        }
+        var C4_ORD = [3, 2, 4, 1, 5, 0, 6];
+        function c4Nega(b, d, a, be, p) {
+            if (d === 0) return c4Eval(b, p);
+            var best = -1e5, any = false;
+            for (var ci = 0; ci < 7; ci++) {
+                var idx = c4Drop(b, C4_ORD[ci], p); if (idx < 0) continue; any = true;
+                var v = c4WinAt(b) ? 1e4 + d : -c4Nega(b, d - 1, -be, -a, 3 - p);
+                b[idx] = 0;
+                if (v > best) best = v; if (v > a) a = v; if (a >= be) break;
+            }
+            return any ? best : 0;
+        }
+        function c4Best(b, p, lvl) {
+            var depth = lvl <= 1 ? 3 : lvl === 2 ? 5 : 7, best = -1e9, mv = [], ci;
+            if (lvl <= 1 && Math.random() < 0.3) { var fr = C4_ORD.filter(function (c) { return !b[c]; }); return fr[Math.floor(Math.random() * fr.length)]; }
+            for (ci = 0; ci < 7; ci++) {
+                var c = C4_ORD[ci], idx = c4Drop(b, c, p); if (idx < 0) continue;
+                var v = c4WinAt(b) ? 1e5 : -c4Nega(b, depth - 1, -1e9, 1e9, 3 - p);
+                b[idx] = 0;
+                if (v > best + 0.01) { best = v; mv = [c]; } else if (Math.abs(v - best) <= 0.01) mv.push(c);
+            }
+            return mv.length ? mv[Math.floor(Math.random() * mv.length)] : -1;
+        }
+
+        /* --- sudoku --- */
+        function sdMask(g, i) {
+            var r = (i / 9) | 0, c = i % 9, used = 0, k, br = r - r % 3, bc = c - c % 3;
+            for (k = 0; k < 9; k++) { used |= 1 << g[r * 9 + k]; used |= 1 << g[k * 9 + c]; used |= 1 << g[(br + ((k / 3) | 0)) * 9 + bc + k % 3]; }
+            return 0x3FE & ~used;
+        }
+        function sdRec(g, st) {
+            var bi = -1, bm = 0, bc = 10, i, m, c, d;
+            for (i = 0; i < 81; i++) if (!g[i]) { m = sdMask(g, i); c = 0; for (d = 1; d <= 9; d++) if (m & (1 << d)) c++; if (c < bc) { bc = c; bi = i; bm = m; if (c <= 1) break; } }
+            if (bi < 0) { st.n++; if (!st.sol) st.sol = g.slice(); return st.n >= st.limit; }
+            if (bc === 0) return false;
+            var ds = []; for (d = 1; d <= 9; d++) if (bm & (1 << d)) ds.push(d);
+            if (st.rand) gShuffle(ds);
+            for (i = 0; i < ds.length; i++) { g[bi] = ds[i]; if (sdRec(g, st)) { g[bi] = 0; return true; } }
+            g[bi] = 0; return false;
+        }
+        function sdGenerate(givens) {
+            var z = []; for (var i = 0; i < 81; i++) z.push(0);
+            var st = { n: 0, limit: 1, rand: true, sol: null }; sdRec(z, st);
+            var sol = st.sol, p = sol.slice(), order = gShuffle(z.map(function (x, k) { return k; })), removed = 0, target = 81 - givens, t0 = Date.now();
+            for (i = 0; i < order.length && removed < target; i++) {
+                var v = p[order[i]]; p[order[i]] = 0;
+                var s2 = { n: 0, limit: 2, rand: false, sol: null }; sdRec(p.slice(), s2);
+                if (s2.n !== 1) p[order[i]] = v; else removed++;
+                if (Date.now() - t0 > 2500) break;
+            }
+            return { p: p, sol: sol };
+        }
+
+        /* --- warcaby 8x8 (zasady brazylijskie: obowiązkowe bicie, bicie wstecz, damki latające, bicie większości) ---
+           0 puste, 1 biały pion, 2 biała damka, 3 czarny pion, 4 czarna damka. Gracz 0 = biali (idą w górę, r maleje). */
+        var CK_D = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
+        function ckInit() { var b = [], r, c; for (r = 0; r < 8; r++) for (c = 0; c < 8; c++) b.push((r + c) % 2 === 1 ? (r < 3 ? 3 : r > 4 ? 1 : 0) : 0); return b; }
+        function ckSide(v) { return v === 0 ? -1 : v <= 2 ? 0 : 1; }
+        function ckCaps(b, f, side, out) {
+            var piece = b[f], king = piece === 2 || piece === 4, taken = [];
+            b[f] = 0;
+            (function dfs(pos, caps, path) {
+                var found = false;
+                for (var d = 0; d < 4; d++) {
+                    var dr = CK_D[d][0], dc = CK_D[d][1], r = ((pos / 8) | 0) + dr, c = pos % 8 + dc;
+                    if (king) { while (r >= 0 && r < 8 && c >= 0 && c < 8 && b[r * 8 + c] === 0) { r += dr; c += dc; } }
+                    if (r < 0 || r > 7 || c < 0 || c > 7) continue;
+                    var vi = r * 8 + c, v = b[vi];
+                    if (v === 0 || ckSide(v) === side || taken.indexOf(vi) >= 0) continue;
+                    var lr = r + dr, lc = c + dc;
+                    while (lr >= 0 && lr < 8 && lc >= 0 && lc < 8 && b[lr * 8 + lc] === 0) {
+                        var li = lr * 8 + lc; found = true;
+                        taken.push(vi); dfs(li, caps.concat([vi]), path.concat([li])); taken.pop();
+                        if (!king) break;
+                        lr += dr; lc += dc;
+                    }
+                }
+                if (!found && caps.length) out.push({ f: f, t: pos, caps: caps, path: path });
+            })(f, [], []);
+            b[f] = piece;
+        }
+        function ckMoves(b, side) {
+            var caps = [], i, max = 0;
+            for (i = 0; i < 64; i++) if (b[i] && ckSide(b[i]) === side) ckCaps(b, i, side, caps);
+            if (caps.length) { caps.forEach(function (m) { if (m.caps.length > max) max = m.caps.length; }); return caps.filter(function (m) { return m.caps.length === max; }); }
+            var mv = [];
+            for (i = 0; i < 64; i++) {
+                var v = b[i]; if (!v || ckSide(v) !== side) continue;
+                var king = v === 2 || v === 4, r0 = (i / 8) | 0, c0 = i % 8;
+                for (var d = 0; d < 4; d++) {
+                    var dr = CK_D[d][0], dc = CK_D[d][1];
+                    if (!king && dr !== (side === 0 ? -1 : 1)) continue;
+                    var r = r0 + dr, c = c0 + dc;
+                    while (r >= 0 && r < 8 && c >= 0 && c < 8 && b[r * 8 + c] === 0) { mv.push({ f: i, t: r * 8 + c, caps: [], path: [r * 8 + c] }); if (!king) break; r += dr; c += dc; }
+                }
+            }
+            return mv;
+        }
+        function ckApply(b, m) {
+            var n = b.slice(), v = n[m.f]; n[m.f] = 0; m.caps.forEach(function (x) { n[x] = 0; });
+            var r = (m.t / 8) | 0;
+            if (v === 1 && r === 0) v = 2; else if (v === 3 && r === 7) v = 4;
+            n[m.t] = v; return n;
+        }
+        function ckEval(b, side) {
+            var s = 0;
+            for (var i = 0; i < 64; i++) { var v = b[i]; if (!v) continue; var r = (i / 8) | 0, sd = ckSide(v), val = (v === 2 || v === 4) ? 320 : 100 + (sd === 0 ? (7 - r) : r) * 4;
+                var c = i % 8; if (v === 1 || v === 3) { if (c === 0 || c === 7) val += 3; } else val += 6 - Math.abs(3.5 - c) - Math.abs(3.5 - r);
+                s += sd === side ? val : -val; }
+            return s;
+        }
+        function ckNega(b, d, a, be, side) {
+            var mv = ckMoves(b, side);
+            if (!mv.length) return -9000 - d;
+            if (d === 0) return ckEval(b, side);
+            mv.sort(function (x, y) { return y.caps.length - x.caps.length; });
+            var best = -1e6;
+            for (var i = 0; i < mv.length; i++) {
+                var v = -ckNega(ckApply(b, mv[i]), d - 1, -be, -a, 1 - side);
+                if (v > best) best = v; if (v > a) a = v; if (a >= be) break;
+            }
+            return best;
+        }
+        function ckBest(b, side, lvl) {
+            var mv = ckMoves(b, side); if (!mv.length) return null;
+            if (lvl <= 1 && Math.random() < 0.3) return mv[Math.floor(Math.random() * mv.length)];
+            var depth = lvl <= 1 ? 3 : lvl === 2 ? 6 : 8, best = -1e9, bm = [];
+            gShuffle(mv);
+            for (var i = 0; i < mv.length; i++) {
+                var v = -ckNega(ckApply(b, mv[i]), depth - 1, -1e9, 1e9, 1 - side);
+                if (v > best) { best = v; bm = [mv[i]]; } else if (v === best) bm.push(mv[i]);
+            }
+            return bm[Math.floor(Math.random() * bm.length)];
+        }
+
+        /* --- szachy: 64 pól, r=0 to 8. rząd (czarne u góry). Biali dodatni: P1 N2 B3 R4 Q5 K6, czarni ujemni --- */
+        var CH_VAL = [0, 100, 320, 330, 500, 900, 0];
+        var CH_N = [[-2, -1], [-2, 1], [-1, -2], [-1, 2], [1, -2], [1, 2], [2, -1], [2, 1]];
+        var CH_K = [[-1, -1], [-1, 0], [-1, 1], [0, -1], [0, 1], [1, -1], [1, 0], [1, 1]];
+        function chInit() {
+            var b = [], back = [4, 2, 3, 5, 6, 3, 2, 4], i;
+            for (i = 0; i < 64; i++) b.push(0);
+            for (i = 0; i < 8; i++) { b[i] = -back[i]; b[8 + i] = -1; b[48 + i] = 1; b[56 + i] = back[i]; }
+            return { b: b, t: 1, c: [true, true, true, true], ep: -1, hm: 0, fm: 1, k: [60, 4] };
+        }
+        function chFromFEN(fen) {
+            var p = fen.split(' '), b = [], i, k = [60, 4], map = { p: 1, n: 2, b: 3, r: 4, q: 5, k: 6 };
+            p[0].split('/').forEach(function (row, r) { var c = 0; row.split('').forEach(function (ch) { if (/\d/.test(ch)) { for (var j = 0; j < +ch; j++) b.push(0); c += +ch; } else { var lo = ch.toLowerCase(), v = map[lo] * (ch === lo ? -1 : 1); if (lo === 'k') k[ch === lo ? 1 : 0] = b.length; b.push(v); c++; } }); });
+            var c = p[2] || '-', epSq = -1; if (p[3] && p[3] !== '-') epSq = (8 - +p[3][1]) * 8 + (p[3].charCodeAt(0) - 97);
+            return { b: b, t: p[1] === 'b' ? -1 : 1, c: [c.indexOf('K') >= 0, c.indexOf('Q') >= 0, c.indexOf('k') >= 0, c.indexOf('q') >= 0], ep: epSq, hm: +(p[4] || 0), fm: +(p[5] || 1), k: k };
+        }
+        function chAtt(b, sq, by) {
+            var r = (sq / 8) | 0, c = sq % 8, i, rr, cc, v, pr = by === 1 ? r + 1 : r - 1;
+            if (pr >= 0 && pr < 8) { if (c > 0 && b[pr * 8 + c - 1] === by) return true; if (c < 7 && b[pr * 8 + c + 1] === by) return true; }
+            for (i = 0; i < 8; i++) {
+                rr = r + CH_N[i][0]; cc = c + CH_N[i][1]; if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === 2 * by) return true;
+                rr = r + CH_K[i][0]; cc = c + CH_K[i][1]; if (rr >= 0 && rr < 8 && cc >= 0 && cc < 8 && b[rr * 8 + cc] === 6 * by) return true;
+            }
+            for (i = 0; i < 8; i++) {
+                var dr = CH_K[i][0], dc = CH_K[i][1], diag = dr !== 0 && dc !== 0;
+                rr = r + dr; cc = c + dc;
+                while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
+                    v = b[rr * 8 + cc];
+                    if (v) { if (v * by > 0) { var a = Math.abs(v); if (a === 5 || (diag ? a === 3 : a === 4)) return true; } break; }
+                    rr += dr; cc += dc;
+                }
+            }
+            return false;
+        }
+        function chPseudo(st) {
+            var b = st.b, t = st.t, out = [], i, d, r, c, rr, cc, v, f, a;
+            for (f = 0; f < 64; f++) {
+                v = b[f]; if (!v || v * t < 0) continue; a = Math.abs(v); r = (f / 8) | 0; c = f % 8;
+                if (a === 1) {
+                    var dr = t === 1 ? -1 : 1, last = t === 1 ? 0 : 7, start = t === 1 ? 6 : 1;
+                    rr = r + dr;
+                    if (rr >= 0 && rr < 8) {
+                        if (!b[rr * 8 + c]) {
+                            if (rr === last) [5, 4, 3, 2].forEach(function (pp) { out.push({ f: f, t: rr * 8 + c, p: pp, fl: 0 }); }); else out.push({ f: f, t: rr * 8 + c, p: 0, fl: 0 });
+                            if (r === start && !b[(rr + dr) * 8 + c]) out.push({ f: f, t: (rr + dr) * 8 + c, p: 0, fl: 1 });
+                        }
+                        for (d = -1; d <= 1; d += 2) {
+                            cc = c + d; if (cc < 0 || cc > 7) continue;
+                            var tg = rr * 8 + cc;
+                            if (b[tg] * t < 0) { if (rr === last) [5, 4, 3, 2].forEach(function (pp) { out.push({ f: f, t: tg, p: pp, fl: 0 }); }); else out.push({ f: f, t: tg, p: 0, fl: 0 }); }
+                            else if (tg === st.ep) out.push({ f: f, t: tg, p: 0, fl: 2 });
+                        }
+                    }
+                } else if (a === 2 || a === 6) {
+                    var tb = a === 2 ? CH_N : CH_K;
+                    for (i = 0; i < 8; i++) { rr = r + tb[i][0]; cc = c + tb[i][1]; if (rr < 0 || rr > 7 || cc < 0 || cc > 7) continue; if (b[rr * 8 + cc] * t <= 0) out.push({ f: f, t: rr * 8 + cc, p: 0, fl: 0 }); }
+                    if (a === 6) {
+                        var row = t === 1 ? 56 : 0, ci = t === 1 ? 0 : 2;
+                        if (f === row + 4 && !chAtt(b, f, -t)) {
+                            if (st.c[ci] && b[row + 7] === 4 * t && !b[row + 5] && !b[row + 6] && !chAtt(b, row + 5, -t) && !chAtt(b, row + 6, -t)) out.push({ f: f, t: row + 6, p: 0, fl: 3 });
+                            if (st.c[ci + 1] && b[row] === 4 * t && !b[row + 1] && !b[row + 2] && !b[row + 3] && !chAtt(b, row + 3, -t) && !chAtt(b, row + 2, -t)) out.push({ f: f, t: row + 2, p: 0, fl: 4 });
+                        }
+                    }
+                } else {
+                    for (i = 0; i < 8; i++) {
+                        var dr2 = CH_K[i][0], dc2 = CH_K[i][1], diag = dr2 !== 0 && dc2 !== 0;
+                        if (a === 3 && !diag) continue; if (a === 4 && diag) continue;
+                        rr = r + dr2; cc = c + dc2;
+                        while (rr >= 0 && rr < 8 && cc >= 0 && cc < 8) {
+                            var x = b[rr * 8 + cc];
+                            if (x * t > 0) break;
+                            out.push({ f: f, t: rr * 8 + cc, p: 0, fl: 0 });
+                            if (x) break;
+                            rr += dr2; cc += dc2;
+                        }
+                    }
+                }
+            }
+            return out;
+        }
+        function chApply(st, m) {
+            var b = st.b.slice(), v = b[m.f], t = st.t, cap = b[m.t], c = st.c.slice(), k = st.k.slice(), ep = -1, hm = st.hm + 1;
+            b[m.f] = 0;
+            if (m.fl === 2) { b[m.t + (t === 1 ? 8 : -8)] = 0; }
+            if (m.fl === 3) { b[m.t - 1] = b[m.t + 1]; b[m.t + 1] = 0; }
+            if (m.fl === 4) { b[m.t + 1] = b[m.t - 2]; b[m.t - 2] = 0; }
+            b[m.t] = m.p ? m.p * t : v;
+            if (m.fl === 1) ep = (m.f + m.t) / 2;
+            if (Math.abs(v) === 1 || cap) hm = 0;
+            if (Math.abs(v) === 6) { k[t === 1 ? 0 : 1] = m.t; if (t === 1) { c[0] = c[1] = false; } else { c[2] = c[3] = false; } }
+            if (m.f === 63 || m.t === 63) c[0] = false; if (m.f === 56 || m.t === 56) c[1] = false;
+            if (m.f === 7 || m.t === 7) c[2] = false; if (m.f === 0 || m.t === 0) c[3] = false;
+            return { b: b, t: -t, c: c, ep: ep, hm: hm, fm: st.fm + (t === -1 ? 1 : 0), k: k };
+        }
+        function chInCheck(st) { return chAtt(st.b, st.k[st.t === 1 ? 0 : 1], -st.t); }
+        function chLegal(st) {
+            var ps = chPseudo(st), out = [], ki = st.t === 1 ? 0 : 1;
+            for (var i = 0; i < ps.length; i++) { var n = chApply(st, ps[i]); if (!chAtt(n.b, n.k[ki], n.t)) out.push(ps[i]); }
+            return out;
+        }
+        function chStatus(st) {
+            var lg = chLegal(st);
+            if (!lg.length) return chInCheck(st) ? 'mat' : 'pat';
+            if (st.hm >= 100) return 'remis50';
+            var pcs = [], i; for (i = 0; i < 64; i++) if (st.b[i] && Math.abs(st.b[i]) !== 6) pcs.push(Math.abs(st.b[i]));
+            if (!pcs.length || (pcs.length === 1 && (pcs[0] === 2 || pcs[0] === 3))) return 'remisMat';
+            return null;
+        }
+        var CH_PST = (function () { var P = [], N = [], i; for (i = 0; i < 64; i++) { var r = (i / 8) | 0, c = i % 8, cd = Math.abs(3.5 - c) + Math.abs(3.5 - r); P.push((7 - r) * 4 + (c > 1 && c < 6 ? 2 : 0)); N.push(Math.round(14 - cd * 4)); } return { p: P, n: N }; })();
+        function chEval(st) {
+            var s = 0, b = st.b;
+            for (var i = 0; i < 64; i++) {
+                var v = b[i]; if (!v) continue; var a = Math.abs(v), sg = v > 0 ? 1 : -1, val = CH_VAL[a];
+                if (a === 1) val += sg > 0 ? CH_PST.p[i] : CH_PST.p[(7 - ((i / 8) | 0)) * 8 + i % 8];
+                else if (a === 2 || a === 3) val += CH_PST.n[i];
+                s += sg * val;
+            }
+            return s;
+        }
+        function chOrder(st, ms) {
+            var b = st.b; ms.forEach(function (m) { var cap = Math.abs(b[m.t]); m.o = (cap ? 10 * CH_VAL[cap] - CH_VAL[Math.abs(b[m.f])] / 10 : 0) + (m.p ? 800 : 0) + (m.fl === 2 ? 1000 : 0); });
+            ms.sort(function (x, y) { return y.o - x.o; });
+        }
+        function chNega(st, d, a, be, ply) {
+            var ms = chLegal(st);
+            if (!ms.length) return chInCheck(st) ? -99000 + ply : 0;
+            if (d === 0) return chEval(st) * st.t;
+            chOrder(st, ms);
+            var best = -1e7;
+            for (var i = 0; i < ms.length; i++) {
+                var v = -chNega(chApply(st, ms[i]), d - 1, -be, -a, ply + 1);
+                if (v > best) best = v; if (v > a) a = v; if (a >= be) break;
+            }
+            return best;
+        }
+        function chBest(st, lvl) {
+            var ms = chLegal(st); if (!ms.length) return null;
+            if (lvl <= 1 && Math.random() < 0.25) return ms[Math.floor(Math.random() * ms.length)];
+            var depth = lvl <= 1 ? 1 : lvl === 2 ? 3 : 4, best = -1e9, bm = [];
+            gShuffle(ms); chOrder(st, ms);
+            for (var i = 0; i < ms.length; i++) {
+                var v = -chNega(chApply(st, ms[i]), depth - 1, -1e9, 1e9, 1);
+                if (v > best + 1) { best = v; bm = [ms[i]]; } else if (Math.abs(v - best) <= 1) bm.push(ms[i]);
+            }
+            return bm[Math.floor(Math.random() * bm.length)];
+        }
+        function chPerft(st, d) { if (d === 0) return 1; var ms = chLegal(st), n = 0; if (d === 1) return ms.length; for (var i = 0; i < ms.length; i++) n += chPerft(chApply(st, ms[i]), d - 1); return n; }
+
+        /* --- monopoly (uproszczone: pola, zakup, czynsz, domy, więzienie, podatki, karty) --- */
+        var MP_COL = { br: '#92400e', lb: '#7dd3fc', pk: '#f472b6', or: '#fb923c', rd: '#ef4444', ye: '#facc15', gr: '#22c55e', bl: '#3b82f6' };
+        var MP_T = [
+            ['s', 'START'], ['p', 'Łódź', 60, 'br'], ['c', 'Szansa'], ['p', 'Kielce', 60, 'br'], ['x', 'Podatek', 200], ['r', 'Dworzec Płd.', 200], ['p', 'Radom', 100, 'lb'], ['c', 'Szansa'], ['p', 'Opole', 100, 'lb'], ['p', 'Rzeszów', 120, 'lb'],
+            ['j', 'Więzienie'], ['p', 'Olsztyn', 140, 'pk'], ['u', 'Elektrownia', 150], ['p', 'Toruń', 140, 'pk'], ['p', 'Bydgoszcz', 160, 'pk'], ['r', 'Dworzec Zach.', 200], ['p', 'Lublin', 180, 'or'], ['c', 'Szansa'], ['p', 'Szczecin', 180, 'or'], ['p', 'Białystok', 200, 'or'],
+            ['f', 'Parking'], ['p', 'Katowice', 220, 'rd'], ['c', 'Szansa'], ['p', 'Poznań', 220, 'rd'], ['p', 'Gdynia', 240, 'rd'], ['r', 'Dworzec Wsch.', 200], ['p', 'Wrocław', 260, 'ye'], ['p', 'Gdańsk', 260, 'ye'], ['u', 'Wodociągi', 150], ['p', 'Sopot', 280, 'ye'],
+            ['g', 'Idź do więzienia'], ['p', 'Kraków', 300, 'gr'], ['p', 'Zakopane', 300, 'gr'], ['c', 'Szansa'], ['p', 'Wilanów', 320, 'gr'], ['r', 'Dworzec Gł.', 200], ['c', 'Szansa'], ['p', 'Warszawa', 350, 'bl'], ['x', 'Podatek', 100], ['p', 'Sopot Molo', 400, 'bl']
+        ];
+        MP_T[39][1] = 'Warszawa Ctr';
+        var MP_PCOL = ['#ef4444', '#3b82f6', '#22c55e', '#facc15'];
+        function mpGroup(col) { var r = []; MP_T.forEach(function (t, i) { if (t[0] === 'p' && t[3] === col) r.push(i); }); return r; }
+        function mpInit(n) {
+            var s = { n: n, cur: 0, pos: [], cash: [], alive: [], jail: [], owner: {}, h: {}, phase: 'roll', dice: [0, 0], dbl: 0, log: [], msg: 'Rzuć kostką.', card: '', winner: -1 };
+            for (var i = 0; i < n; i++) { s.pos.push(0); s.cash.push(1500); s.alive.push(true); s.jail.push(0); }
+            return s;
+        }
+        function mpHouseCost(i) { return Math.round(MP_T[i][2] / 2 / 10) * 10; }
+        function mpRent(s, i) {
+            var t = MP_T[i], o = s.owner[i], k, n = 0;
+            if (t[0] === 'p') {
+                var base = Math.round(t[2] / 10 / 2) * 2 + 2, grp = mpGroup(t[3]), full = grp.every(function (x) { return s.owner[x] === o; }), h = s.h[i] || 0;
+                return h ? base * [1, 3, 8, 16, 26, 40][h] : (full ? base * 2 : base);
+            }
+            if (t[0] === 'r') { for (k in s.owner) if (s.owner[k] === o && MP_T[k][0] === 'r') n++; return 25 * Math.pow(2, n - 1); }
+            for (k in s.owner) if (s.owner[k] === o && MP_T[k][0] === 'u') n++;
+            return (s.dice[0] + s.dice[1]) * (n > 1 ? 10 : 4);
+        }
+        function mpLog(s, m) { s.msg = m; s.log.unshift(m); if (s.log.length > 30) s.log.pop(); }
+        function mpCharge(s, p, amt, to, why) {
+            if (s.cash[p] >= amt) { s.cash[p] -= amt; if (to >= 0) s.cash[to] += amt; return true; }
+            if (to >= 0) s.cash[to] += s.cash[p];
+            s.cash[p] = 0; s.alive[p] = false;
+            for (var k in s.owner) if (s.owner[k] === p) { delete s.owner[k]; delete s.h[k]; }
+            return false;
+        }
+        var MP_CARDS = [['+', 100, 'Wygrałeś konkurs – dostajesz 100'], ['+', 50, 'Zwrot podatku – dostajesz 50'], ['+', 150, 'Spadek po wujku – dostajesz 150'], ['-', 50, 'Mandat za parkowanie – płacisz 50'], ['-', 100, 'Naprawa dachu – płacisz 100'], ['-', 150, 'Rachunek u dentysty – płacisz 150'], ['go', 0, 'Idź na START'], ['jail', 0, 'Idź do więzienia'], ['mv', 3, 'Cofnij się o 3 pola'], ['to', 24, 'Jedź do Poznania'], ['to', 39, 'Jedź na Molo'], ['+', 200, 'Wygrana na loterii – 200']];
+        function mpGoto(s, p, idx, collect) { if (collect && idx < s.pos[p]) { s.cash[p] += 200; } s.pos[p] = idx; }
+        function mpLand(s) {
+            var p = s.cur, i = s.pos[p], t = MP_T[i], nm = s.nameOf ? s.nameOf(p) : 'Gracz';
+            s.card = '';
+            if (t[0] === 'p' || t[0] === 'r' || t[0] === 'u') {
+                var o = s.owner[i];
+                if (o === undefined) { s.phase = 'buy'; mpLog(s, nm + ' stanął na: ' + t[1] + ' (' + t[2] + ')'); return; }
+                if (o === p) { mpLog(s, nm + ' na własnym polu: ' + t[1]); }
+                else { var rent = mpRent(s, i); var ok = mpCharge(s, p, rent, o, 'czynsz'); mpLog(s, nm + ' płaci czynsz ' + rent + (ok ? '' : ' i bankrutuje!')); }
+            } else if (t[0] === 'x') { var ok2 = mpCharge(s, p, t[2], -1); mpLog(s, nm + ' płaci podatek ' + t[2] + (ok2 ? '' : ' i bankrutuje!')); }
+            else if (t[0] === 'g') { s.pos[p] = 10; s.jail[p] = 1; s.dbl = 0; mpLog(s, nm + ' idzie do więzienia'); }
+            else if (t[0] === 'c') {
+                var cd = MP_CARDS[Math.floor(Math.random() * MP_CARDS.length)]; s.card = cd[2]; mpLog(s, nm + ': ' + cd[2]);
+                if (cd[0] === '+') s.cash[p] += cd[1]; else if (cd[0] === '-') mpCharge(s, p, cd[1], -1);
+                else if (cd[0] === 'go') { s.pos[p] = 0; s.cash[p] += 200; } else if (cd[0] === 'jail') { s.pos[p] = 10; s.jail[p] = 1; s.dbl = 0; }
+                else if (cd[0] === 'mv') { s.pos[p] = (s.pos[p] + 37) % 40; } else if (cd[0] === 'to') { mpGoto(s, p, cd[1], true); if (s.alive[p] && s.owner[s.pos[p]] === undefined && MP_T[s.pos[p]][0] === 'p') { s.phase = 'buy'; return; } }
+            }
+            s.phase = 'end';
+        }
+        function mpMove(s, steps) {
+            var p = s.cur, np = s.pos[p] + steps;
+            if (np >= 40) { s.cash[p] += 200; np -= 40; }
+            s.pos[p] = np; mpLand(s);
+        }
+        function mpRoll(s) {
+            var p = s.cur, a = 1 + Math.floor(Math.random() * 6), b = 1 + Math.floor(Math.random() * 6), nm = s.nameOf ? s.nameOf(p) : 'Gracz';
+            s.dice = [a, b]; var dbl = a === b;
+            if (s.jail[p]) {
+                if (dbl) { s.jail[p] = 0; mpLog(s, nm + ' wyrzucił dublet i wychodzi z więzienia'); mpMove(s, a + b); s.dbl = 0; return; }
+                s.jail[p]++;
+                if (s.jail[p] > 3) { mpCharge(s, p, 50, -1); s.jail[p] = 0; mpLog(s, nm + ' płaci 50 i wychodzi'); if (s.alive[p]) mpMove(s, a + b); else s.phase = 'end'; return; }
+                mpLog(s, nm + ' siedzi w więzieniu (' + a + '+' + b + ')'); s.phase = 'end'; return;
+            }
+            if (dbl) { s.dbl++; if (s.dbl >= 3) { s.pos[p] = 10; s.jail[p] = 1; s.dbl = 0; mpLog(s, nm + ': trzeci dublet – więzienie!'); s.phase = 'end'; return; } } else s.dbl = 0;
+            mpLog(s, nm + ' rzuca ' + a + '+' + b);
+            mpMove(s, a + b);
+        }
+        function mpBuy(s, yes) {
+            var p = s.cur, i = s.pos[p], t = MP_T[i], nm = s.nameOf ? s.nameOf(p) : 'Gracz';
+            if (yes && s.cash[p] >= t[2]) { s.cash[p] -= t[2]; s.owner[i] = p; mpLog(s, nm + ' kupuje ' + t[1]); } else mpLog(s, nm + ' nie kupuje');
+            s.phase = 'end';
+        }
+        function mpBuildable(s, p) {
+            var r = [];
+            MP_T.forEach(function (t, i) { if (t[0] !== 'p' || s.owner[i] !== p) return; var grp = mpGroup(t[3]); if (!grp.every(function (x) { return s.owner[x] === p; })) return; var h = s.h[i] || 0; if (h >= 5) return; if (grp.some(function (x) { return (s.h[x] || 0) < h; })) return; if (s.cash[p] < mpHouseCost(i)) return; r.push(i); });
+            return r;
+        }
+        function mpBuild(s, i) { var p = s.owner[i]; s.cash[p] -= mpHouseCost(i); s.h[i] = (s.h[i] || 0) + 1; mpLog(s, (s.nameOf ? s.nameOf(p) : 'Gracz') + ' buduje na polu ' + MP_T[i][1]); }
+        function mpEnd(s) {
+            var alive = 0, last = -1, i; for (i = 0; i < s.n; i++) if (s.alive[i]) { alive++; last = i; }
+            if (alive <= 1) { s.phase = 'over'; s.winner = last; return; }
+            if (s.dbl > 0 && s.alive[s.cur] && !s.jail[s.cur]) { s.phase = 'roll'; return; }
+            s.dbl = 0;
+            do { s.cur = (s.cur + 1) % s.n; } while (!s.alive[s.cur]);
+            s.phase = 'roll';
+        }
+        function mpAiStep(s) {
+            var p = s.cur;
+            if (s.phase === 'roll') {
+                if (s.jail[p] && s.cash[p] > 400) { s.cash[p] -= 50; s.jail[p] = 0; mpLog(s, (s.nameOf ? s.nameOf(p) : 'Gracz') + ' płaci 50 i wychodzi z więzienia'); }
+                mpRoll(s);
+            } else if (s.phase === 'buy') {
+                var t = MP_T[s.pos[p]], grp = t[0] === 'p' ? mpGroup(t[3]) : [], mine = grp.filter(function (x) { return s.owner[x] === p; }).length;
+                mpBuy(s, s.cash[p] - t[2] >= 120 || (mine >= grp.length - 1 && s.cash[p] >= t[2]));
+            } else if (s.phase === 'end') {
+                var bl = mpBuildable(s, p).filter(function (i) { return s.cash[p] - mpHouseCost(i) >= 250; });
+                if (bl.length) { mpBuild(s, bl[Math.floor(Math.random() * bl.length)]); return; }
+                mpEnd(s);
+            }
+        }
+
+        /* ====================================================================
+           GRY – widżet: wiele plansz, gracze (imię, emotka lub zdjęcie), tryb z komputerem / z drugą osobą
+           ==================================================================== */
+        var GT = {
+            ttt: { name: 'Kółko i krzyżyk', icon: '⭕', min: 2, max: 2, lvl: true },
+            c4: { name: 'Czwórki', icon: '🔴', min: 2, max: 2, lvl: true },
+            ck: { name: 'Warcaby', icon: '⛀', min: 2, max: 2, lvl: true },
+            ch: { name: 'Szachy', icon: '♞', min: 2, max: 2, lvl: true },
+            mp: { name: 'Monopoly', icon: '🎩', min: 2, max: 4, lvl: false },
+            sd: { name: 'Sudoku', icon: '🔢', min: 1, max: 1, lvl: true }
+        };
+        var GT_ORDER = ['ch', 'ck', 'mp', 'ttt', 'c4', 'sd'];
+        var G_EMO = ['😀', '😎', '🤓', '🥳', '😺', '🐶', '🦊', '🐼', '🦁', '🐸', '🦄', '🚀', '⚽', '🎸', '🌻', '👑'];
+        var GM = (function () { try { var o = JSON.parse(localStorage.getItem('sb_games') || 'null'); if (o && o.games) return o; } catch (e) {} return { players: [], games: [], cur: null }; })();
+        var gUI = { view: 'game', full: false, nw: null, busy: false, delArm: false, photoSlot: 0, mpBuild: false };
+        function gSave() { try { localStorage.setItem('sb_games', JSON.stringify(GM)); } catch (e) {} }
+        function gCur() { for (var i = 0; i < GM.games.length; i++) if (GM.games[i].id === GM.cur) return GM.games[i]; return null; }
+        function gPrep(g) { if (g.type === 'mp') g.s.nameOf = function (p) { return g.pl[p].name; }; }
+        GM.games.forEach(gPrep);
+        function gAv(p, sz) {
+            if (p.av && p.av.indexOf('data:') === 0) return `<img alt="" src="${p.av}" style="width:${sz}px;height:${sz}px;border-radius:50%;object-fit:cover;flex:0 0 auto;background:#222">`;
+            return `<span style="display:inline-flex;align-items:center;justify-content:center;width:${sz}px;height:${sz}px;border-radius:50%;background:#27272a;font-size:${Math.round(sz * .62)}px;flex:0 0 auto">${esc(p.av || '🙂')}</span>`;
+        }
+        function gIsAi(g) { var i = g.type === 'mp' ? g.s.cur : g.turn; return !!(g.pl[i] && g.pl[i].ai); }
+
+        /* ---------- tworzenie gry ---------- */
+        function gCreate(type, slots, lvl) {
+            var g = { id: Date.now() + Math.floor(Math.random() * 1000), type: type, pl: slots.map(function (s) { return { name: s.name, av: s.av, ai: !!s.ai }; }), lvl: lvl, turn: 0, over: null, undo: null, flip: false };
+            gInitState(g); gPrep(g); return g;
+        }
+        function gInitState(g) {
+            var t = g.type; g.turn = 0; g.over = null; g.undo = null;
+            if (t === 'ttt') g.s = { b: [0, 0, 0, 0, 0, 0, 0, 0, 0] };
+            else if (t === 'c4') { var b = []; for (var i = 0; i < 42; i++) b.push(0); g.s = { b: b }; }
+            else if (t === 'ck') g.s = { b: ckInit(), sel: -1, q: 0, last: null };
+            else if (t === 'ch') g.s = { st: chInit(), sel: -1, promo: null, last: null };
+            else if (t === 'sd') { var r = sdGenerate(g.lvl <= 1 ? 40 : g.lvl === 2 ? 32 : 27); g.s = { p: r.p, sol: r.sol, v: r.p.slice(), sel: -1, chk: false }; }
+            else if (t === 'mp') g.s = mpInit(g.pl.length);
+        }
+        function gNewOpen() {
+            var r = GM.players, sl = [];
+            sl.push({ ai: false, name: r[0] ? r[0].name : 'Gracz 1', av: r[0] ? r[0].av : G_EMO[0] });
+            sl.push({ ai: true, name: 'Komputer', av: '🤖' });
+            gUI.nw = { type: 'ch', slots: sl, lvl: 2 }; gUI.view = 'new'; gRender();
+        }
+        function gNewType(t) {
+            var n = gUI.nw, T = GT[t], r = GM.players;
+            n.type = t;
+            while (n.slots.length > T.max) n.slots.pop();
+            while (n.slots.length < T.min) { var i = n.slots.length; n.slots.push(i === 0 ? { ai: false, name: r[0] ? r[0].name : 'Gracz 1', av: r[0] ? r[0].av : G_EMO[0] } : { ai: true, name: 'Komputer', av: '🤖' }); }
+            gRender();
+        }
+        function gNewCount(k) {
+            var n = gUI.nw, r = GM.players;
+            while (n.slots.length > k) n.slots.pop();
+            while (n.slots.length < k) { var i = n.slots.length; n.slots.push({ ai: true, name: 'Komputer ' + i, av: '🤖' }); }
+            gRender();
+        }
+        function gSlotAi(i, ai) { var sl = gUI.nw.slots[i]; sl.ai = ai; if (ai) { sl.name = 'Komputer'; sl.av = '🤖'; } else { if (sl.name.indexOf('Komputer') === 0) sl.name = 'Gracz ' + (i + 1); if (sl.av === '🤖') sl.av = G_EMO[(i * 3) % G_EMO.length]; } gRender(); }
+        function gSlotName(i, v) { gUI.nw.slots[i].name = v; }
+        function gSlotAv(i, a) { gUI.nw.slots[i].av = G_EMO[a]; gRender(); }
+        function gSlotRoster(i, k) { var p = GM.players[k]; if (!p) return; gUI.nw.slots[i].name = p.name; gUI.nw.slots[i].av = p.av; gRender(); }
+        function gRosterDel(k) { GM.players.splice(k, 1); gSave(); gRender(); }
+        function gLvl(l) { gUI.nw.lvl = l; gRender(); }
+        function gPhoto(i) { gUI.photoSlot = i; var f = document.getElementById('g-file'); if (f) { f.value = ''; f.click(); } }
+        function gFile(inp) {
+            var f = inp.files && inp.files[0]; if (!f) return;
+            var rd = new FileReader();
+            rd.onload = function () {
+                var im = new Image();
+                im.onload = function () {
+                    var cv = document.createElement('canvas'), S = 96; cv.width = S; cv.height = S;
+                    var m = Math.min(im.width, im.height), sx = (im.width - m) / 2, sy = (im.height - m) / 2;
+                    cv.getContext('2d').drawImage(im, sx, sy, m, m, 0, 0, S, S);
+                    var sl = gUI.nw && gUI.nw.slots[gUI.photoSlot];
+                    if (sl) { try { sl.av = cv.toDataURL('image/jpeg', 0.82); } catch (e) {} gRender(); }
+                };
+                im.src = rd.result;
+            };
+            rd.readAsDataURL(f);
+        }
+        function gStart() {
+            var n = gUI.nw, T = GT[n.type];
+            n.slots.forEach(function (s, i) {
+                s.name = (s.name || '').trim() || (s.ai ? 'Komputer' : 'Gracz ' + (i + 1));
+                if (!s.ai) { var k = -1; GM.players.forEach(function (p, j) { if (p.name.toLowerCase() === s.name.toLowerCase()) k = j; }); if (k >= 0) GM.players[k].av = s.av; else GM.players.push({ id: Date.now() + i, name: s.name, av: s.av }); }
+            });
+            var g = gCreate(n.type, n.slots, n.lvl);
+            GM.games.push(g); GM.cur = g.id; gUI.view = 'game'; gUI.mpBuild = false; gUI.delArm = false; gSave(); gRender();
+        }
+        function gCancelNew() { gUI.view = 'game'; gRender(); }
+        function gSel(id) { GM.cur = id; gUI.view = 'game'; gUI.delArm = false; gUI.mpBuild = false; gSave(); gRender(); }
+        function gDel() {
+            if (!gUI.delArm) { gUI.delArm = true; gRender(); return; }
+            GM.games = GM.games.filter(function (g) { return g.id !== GM.cur; });
+            GM.cur = GM.games.length ? GM.games[GM.games.length - 1].id : null; gUI.delArm = false; gSave(); gRender();
+        }
+        function gRematch() { var g = gCur(); if (!g) return; gInitState(g); g.pl.reverse(); gPrep(g); gUI.mpBuild = false; gSave(); gRender(); }
+        function gUndo() {
+            var g = gCur(); if (!g || !g.undo || gUI.busy) return;
+            var o = JSON.parse(g.undo); g.s = o.s; g.turn = o.turn; g.over = o.over; g.undo = null; gPrep(g); gSave(); gRender();
+        }
+        function gFlip() { var g = gCur(); if (g) { g.flip = !g.flip; gRender(); } }
+        function gFull(on) { gUI.full = on; var o = document.getElementById('g-full'); if (o) o.style.display = on ? 'block' : 'none'; gRender(); }
+
+        /* ---------- ruchy ---------- */
+        function gEndMove(g, over) { if (over) g.over = over; }
+        function tttPlay(g, i) { var b = g.s.b; b[i] = g.turn + 1; var w = tttWin(b); if (w) g.over = { w: g.turn, line: w }; else if (b.every(Boolean)) g.over = { w: -1 }; else g.turn = 1 - g.turn; }
+        function c4Play(g, col) { var b = g.s.b, idx = c4Drop(b, col, g.turn + 1); if (idx < 0) return false; var q = c4WinAt(b); if (q) g.over = { w: g.turn, line: q }; else if (b.every(Boolean)) g.over = { w: -1 }; else g.turn = 1 - g.turn; g.s.last = idx; return true; }
+        function ckPlay(g, m) {
+            var s = g.s, man = s.b[m.f] === 1 || s.b[m.f] === 3;
+            s.b = ckApply(s.b, m); s.sel = -1; s.last = [m.f, m.t];
+            s.q = (m.caps.length || man) ? 0 : s.q + 1;
+            g.turn = 1 - g.turn;
+            if (!ckMoves(s.b, g.turn).length) g.over = { w: 1 - g.turn }; else if (s.q >= 50) g.over = { w: -1, why: 'remis (brak postępu)' };
+        }
+        function chPlay(g, m) {
+            var s = g.s; s.st = chApply(s.st, m); s.sel = -1; s.promo = null; s.last = [m.f, m.t];
+            g.turn = 1 - g.turn;
+            var stt = chStatus(s.st);
+            if (stt === 'mat') g.over = { w: 1 - g.turn, why: 'szach-mat' };
+            else if (stt) g.over = { w: -1, why: stt === 'pat' ? 'pat' : 'remis' };
+        }
+        function gClick(i) {
+            var g = gCur(); if (!g || g.over || gIsAi(g) || g.type === 'mp') return;
+            var snap = JSON.stringify({ s: g.s, turn: g.turn, over: g.over }), r = 0, s = g.s, t = g.type;
+            if (t === 'ttt') { if (!s.b[i]) { tttPlay(g, i); r = 2; } }
+            else if (t === 'c4') { if (c4Play(g, i % 7)) r = 2; }
+            else if (t === 'ck') {
+                var ms = ckMoves(s.b, g.turn), mine = s.b[i] && ckSide(s.b[i]) === g.turn;
+                if (mine && ms.some(function (m) { return m.f === i; })) { s.sel = i; r = 1; }
+                else if (s.sel >= 0) { var m = ms.filter(function (x) { return x.f === s.sel && x.t === i; })[0]; if (m) { ckPlay(g, m); r = 2; } else { s.sel = -1; r = 1; } }
+            } else if (t === 'ch') {
+                var st = s.st, lg = chLegal(st), own = st.b[i] * st.t > 0;
+                if (own && lg.some(function (m) { return m.f === i; })) { s.sel = i; s.promo = null; r = 1; }
+                else if (s.sel >= 0) {
+                    var cand = lg.filter(function (x) { return x.f === s.sel && x.t === i; });
+                    if (cand.length === 1) { chPlay(g, cand[0]); r = 2; }
+                    else if (cand.length > 1) { s.promo = { f: s.sel, t: i }; r = 1; }
+                    else { s.sel = -1; s.promo = null; r = 1; }
+                }
+            } else if (t === 'sd') { s.sel = i; r = 1; }
+            if (r === 2) { g.undo = snap; }
+            if (r) { gSave(); gRender(); }
+        }
+        function gPromo(p) {
+            var g = gCur(); if (!g || g.type !== 'ch' || !g.s.promo) return;
+            var pr = g.s.promo, m = chLegal(g.s.st).filter(function (x) { return x.f === pr.f && x.t === pr.t && x.p === p; })[0];
+            if (!m) return; g.undo = JSON.stringify({ s: g.s, turn: g.turn, over: g.over }); chPlay(g, m); gSave(); gRender();
+        }
+        function gSd(n) {
+            var g = gCur(); if (!g || g.type !== 'sd' || g.over) return; var s = g.s;
+            if (n === 'chk') { s.chk = !s.chk; gRender(); return; }
+            if (s.sel < 0 || s.p[s.sel]) return;
+            if (n === 'hint') s.v[s.sel] = s.sol[s.sel]; else s.v[s.sel] = n;
+            if (s.v.every(function (x, k) { return x === s.sol[k]; })) g.over = { w: 0 };
+            gSave(); gRender();
+        }
+        function gMp(a, x) {
+            var g = gCur(); if (!g || g.type !== 'mp' || g.over || gIsAi(g)) return; var s = g.s;
+            if (a === 'roll' && s.phase === 'roll') mpRoll(s);
+            else if (a === 'jailpay' && s.phase === 'roll' && s.jail[s.cur] && s.cash[s.cur] >= 50) { s.cash[s.cur] -= 50; s.jail[s.cur] = 0; mpLog(s, g.pl[s.cur].name + ' płaci 50 i wychodzi'); }
+            else if (a === 'buy' && s.phase === 'buy') mpBuy(s, true);
+            else if (a === 'pass' && s.phase === 'buy') mpBuy(s, false);
+            else if (a === 'end' && s.phase === 'end') mpEnd(s);
+            else if (a === 'bmenu') { gUI.mpBuild = !gUI.mpBuild; gRender(); return; }
+            else if (a === 'build') { mpBuild(s, x); }
+            gMpNorm(g); gSave(); gRender();
+        }
+        function gMpNorm(g) {
+            var s = g.s, guard = 0;
+            while (s.phase !== 'over' && !s.alive[s.cur] && guard++ < 6) mpEnd(s);
+            var al = 0, last = -1; s.alive.forEach(function (a, i) { if (a) { al++; last = i; } });
+            if (al <= 1) { s.phase = 'over'; s.winner = last; }
+            if (s.phase === 'over') g.over = { w: s.winner };
+        }
+        function gMaybeAi() {
+            var g = gCur(); if (!g || g.over || gUI.view !== 'game' || gUI.busy || !gIsAi(g)) return;
+            gUI.busy = true; var id = g.id;
+            setTimeout(function () {
+                gUI.busy = false; var g2 = gCur(); if (!g2 || g2.id !== id || g2.over || !gIsAi(g2)) { gRender(); return; }
+                var t = g2.type, s = g2.s, lvl = g2.lvl, mv;
+                try {
+                    if (t === 'ttt') { mv = tttBest(s.b, g2.turn + 1, lvl); if (mv >= 0) tttPlay(g2, mv); }
+                    else if (t === 'c4') { mv = c4Best(s.b, g2.turn + 1, lvl); if (mv >= 0) c4Play(g2, mv); }
+                    else if (t === 'ck') { mv = ckBest(s.b, g2.turn, lvl); if (mv) ckPlay(g2, mv); }
+                    else if (t === 'ch') { mv = chBest(s.st, lvl); if (mv) chPlay(g2, mv); }
+                    else if (t === 'mp') { mpAiStep(s); gMpNorm(g2); }
+                } catch (e) { g2.over = { w: -1, why: 'błąd silnika' }; }
+                gSave(); gRender();
+            }, t0(g));
+        }
+        function t0(g) { return g.type === 'mp' ? 750 : 420; }
+
+        /* ---------- widoki ---------- */
+        function gStatus(g) {
+            var nm = function (i) { return esc(g.pl[i].name); };
+            if (g.over) {
+                if (g.over.w >= 0) return `🏆 Wygrywa ${nm(g.over.w)}!${g.over.why ? ' (' + g.over.why + ')' : ''}`;
+                return '🤝 Remis' + (g.over.why ? ' (' + g.over.why + ')' : '');
+            }
+            if (g.type === 'mp') return g.s.msg ? esc(g.s.msg) : '';
+            if (g.type === 'sd') return g.s.chk ? 'Błędne pola są zaznaczone na czerwono' : 'Wybierz pole i wpisz cyfrę';
+            var who = gIsAi(g) ? `${nm(g.turn)} myśli…` : `Ruch: ${nm(g.turn)}`;
+            if (g.type === 'ch' && chInCheck(g.s.st)) who += ' – SZACH!';
+            return who;
+        }
+        function gBoardTTT(g) {
+            var b = g.s.b, line = g.over && g.over.line || [], h = '';
+            for (var i = 0; i < 9; i++) h += `<button onclick="gClick(${i})" class="g-c" style="${line.indexOf(i) >= 0 ? 'background:#3f3f46;' : ''}color:${b[i] === 1 ? '#f87171' : '#60a5fa'}">${b[i] === 1 ? '✕' : b[i] === 2 ? '◯' : ''}</button>`;
+            return `<div class="g-board" data-n="3" style="display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);grid-gap:4px">${h}</div>`;
+        }
+        function gBoardC4(g) {
+            var b = g.s.b, line = g.over && g.over.line || [], h = '';
+            for (var i = 0; i < 42; i++) { var v = b[i], col = v === 1 ? '#ef4444' : v === 2 ? '#facc15' : '#0b1220'; h += `<button onclick="gClick(${i})" class="g-c" style="background:#1d4ed8;padding:8%"><span style="display:block;width:100%;height:100%;border-radius:50%;background:${col};${line.indexOf(i) >= 0 ? 'box-shadow:0 0 0 3px #fff;' : ''}"></span></button>`; }
+            return `<div class="g-board" data-n="7" style="display:grid;grid-template-columns:repeat(7,1fr);grid-template-rows:repeat(6,1fr);background:#1d4ed8;border-radius:8px;padding:2px;box-sizing:border-box;height:auto"></div>`.replace('></div>', '>' + h + '</div>');
+        }
+        function gBoardCK(g) {
+            var s = g.s, ms = g.over ? [] : ckMoves(s.b, g.turn), dest = {}, from = {}, h = '', i;
+            ms.forEach(function (m) { from[m.f] = 1; if (s.sel === m.f) dest[m.t] = 1; });
+            for (var rr = 0; rr < 8; rr++) for (var cc = 0; cc < 8; cc++) {
+                var r = g.flip ? 7 - rr : rr, c = g.flip ? 7 - cc : cc; i = r * 8 + c;
+                var dark = (r + c) % 2 === 1, v = s.b[i], bg = dark ? '#7c5a3a' : '#e8d3a8', pc = '';
+                if (s.last && (s.last[0] === i || s.last[1] === i)) bg = dark ? '#a3782c' : '#f0dc8a';
+                if (s.sel === i) bg = '#4ade80';
+                if (v) { var white = v <= 2, king = v === 2 || v === 4; pc = `<span class="g-pc" style="background:${white ? 'radial-gradient(circle at 35% 30%,#fff,#d4d4d8 70%,#a1a1aa)' : 'radial-gradient(circle at 35% 30%,#52525b,#18181b 70%)'};${!g.over && from[i] && !gIsAi(g) && ckSide(v) === g.turn ? 'box-shadow:0 0 0 3px #22c55e;' : ''}color:${white ? '#92400e' : '#fbbf24'}">${king ? '♛\uFE0E' : ''}</span>`; }
+                else if (dest[i]) pc = '<span style="width:28%;height:28%;border-radius:50%;background:rgba(34,197,94,.85)"></span>';
+                h += `<button onclick="gClick(${i})" class="g-c" style="background:${bg}">${pc}</button>`;
+            }
+            return `<div class="g-board" data-n="8" style="display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)">${h}</div>`;
+        }
+        var CH_G = ['', '♟\uFE0E', '♞\uFE0E', '♝\uFE0E', '♜\uFE0E', '♛\uFE0E', '♚\uFE0E'];
+        function gBoardCH(g) {
+            var s = g.s, st = s.st, lg = g.over ? [] : chLegal(st), dest = {}, h = '', i, chk = chInCheck(st) ? st.k[st.t === 1 ? 0 : 1] : -1;
+            lg.forEach(function (m) { if (m.f === s.sel) dest[m.t] = 1; });
+            for (var rr = 0; rr < 8; rr++) for (var cc = 0; cc < 8; cc++) {
+                var r = g.flip ? 7 - rr : rr, c = g.flip ? 7 - cc : cc; i = r * 8 + c;
+                var dark = (r + c) % 2 === 1, v = st.b[i], bg = dark ? '#b58863' : '#f0d9b5', pc = '';
+                if (s.last && (s.last[0] === i || s.last[1] === i)) bg = dark ? '#cdaa4e' : '#f5e58a';
+                if (i === chk) bg = '#f87171';
+                if (s.sel === i) bg = '#4ade80';
+                if (v) pc = `<span style="font-size:.95em;line-height:1;color:${v > 0 ? '#fff' : '#111'};text-shadow:${v > 0 ? '0 0 2px #000,0 0 2px #000,0 1px 1px #000' : '0 0 1px #fff,0 0 2px rgba(255,255,255,.6)'}">${CH_G[Math.abs(v)]}</span>`;
+                if (dest[i]) pc += `<span style="position:absolute;width:${v ? '86%' : '30%'};height:${v ? '86%' : '30%'};border-radius:50%;${v ? 'border:3px solid rgba(34,197,94,.9)' : 'background:rgba(34,197,94,.8)'}"></span>`;
+                h += `<button onclick="gClick(${i})" class="g-c" style="background:${bg};position:relative">${pc}</button>`;
+            }
+            return `<div class="g-board" data-n="8" style="display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)">${h}</div>`;
+        }
+        function gBoardSD(g) {
+            var s = g.s, h = '', sv = s.sel >= 0 ? s.v[s.sel] : 0;
+            for (var i = 0; i < 81; i++) {
+                var r = (i / 9) | 0, c = i % 9, v = s.v[i], given = s.p[i] !== 0, bad = s.chk && v && v !== s.sol[i];
+                var bg = i === s.sel ? '#1e3a8a' : (s.sel >= 0 && ((s.sel / 9 | 0) === r || s.sel % 9 === c || ((s.sel / 27 | 0) === (r / 3 | 0) && ((s.sel % 9) / 3 | 0) === (c / 3 | 0)))) ? '#27272a' : '#111113';
+                if (sv && v === sv && i !== s.sel) bg = '#3b3b52';
+                h += `<button onclick="gClick(${i})" class="g-c" style="background:${bg};border-right:${c % 3 === 2 && c < 8 ? 2 : 1}px solid #52525b;border-bottom:${r % 3 === 2 && r < 8 ? 2 : 1}px solid #52525b;color:${bad ? '#f87171' : given ? '#e4e4e7' : '#60a5fa'};font-weight:${given ? 800 : 600};font-size:.62em">${v || ''}</button>`;
+            }
+            return `<div class="g-board" data-n="9" style="display:grid;grid-template-columns:repeat(9,1fr);grid-template-rows:repeat(9,1fr);border:2px solid #71717a;box-sizing:border-box">${h}</div>`;
+        }
+        function gMpTile(s, g, i) {
+            var t = MP_T[i], r, c;
+            if (i <= 10) { r = 10; c = 10 - i; } else if (i <= 20) { r = 10 - (i - 10); c = 0; } else if (i <= 30) { r = 0; c = i - 20; } else { r = i - 30; c = 10; }
+            var bar = t[0] === 'p' ? `<i style="display:block;height:22%;background:${MP_COL[t[3]]}"></i>` : '', ow = s.owner[i], hs = s.h[i] || 0;
+            var ico = { s: '➡', c: '❓', x: '💸', r: '🚂', u: '💡', j: '🔒', f: '🅿', g: '👮' }[t[0]] || '';
+            var toks = ''; for (var p = 0; p < s.n; p++) if (s.alive[p] && s.pos[p] === i) toks += `<b style="display:inline-block;width:.75em;height:.75em;border-radius:50%;background:${MP_PCOL[p]};border:1px solid #fff;margin:0 1px"></b>`;
+            var hh = hs ? (hs >= 5 ? '<b style="color:#ef4444">▲</b>' : '<b style="color:#22c55e">' + '■'.repeat(hs) + '</b>') : '';
+            return `<div style="grid-row:${r + 1};grid-column:${c + 1};background:#f5f0e1;color:#111;border:1px solid #444;display:flex;flex-direction:column;overflow:hidden;position:relative;font-size:.25em;line-height:1.05;text-align:center;box-sizing:border-box;${ow !== undefined ? 'box-shadow:inset 0 -5px 0 ' + MP_PCOL[ow] + ';' : ''}">${bar}<span style="flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 1px;overflow:hidden">${ico ? '<span style="font-size:1.5em">' + ico + '</span>' : ''}<span>${esc(t[1])}</span>${t[2] && t[0] !== 'x' ? '<span style="color:#555">' + t[2] + '</span>' : ''}${hh}</span><span style="position:absolute;left:0;right:0;bottom:1px;line-height:1">${toks}</span></div>`;
+        }
+        function gBoardMP(g) {
+            var s = g.s, h = '', i, human = !gIsAi(g) && !g.over, ph = s.phase, cur = g.pl[s.cur];
+            for (i = 0; i < 40; i++) h += gMpTile(s, g, i);
+            var btn = function (lbl, act, col) { return `<button onclick="${act}" class="g-btn" style="background:${col || '#2563eb'}">${lbl}</button>`; };
+            var acts = '';
+            if (g.over) acts = `<div style="font-size:1.2em;font-weight:800">🏆 ${esc(g.pl[g.over.w] ? g.pl[g.over.w].name : '')}</div>`;
+            else if (!human) acts = '<div style="opacity:.7">Komputer myśli…</div>';
+            else if (gUI.mpBuild) { var bl = mpBuildable(s, s.cur); acts = bl.map(function (k) { return btn(esc(MP_T[k][1]) + ' (' + mpHouseCost(k) + ')', `gMp('build',${k})`, '#15803d'); }).join('') + btn('Wróć', "gMp('bmenu')", '#52525b'); if (!bl.length) acts = '<div style="opacity:.7">Brak pól do zabudowy</div>' + btn('Wróć', "gMp('bmenu')", '#52525b'); }
+            else if (ph === 'roll') acts = btn('🎲 Rzuć kostką', "gMp('roll')") + (s.jail[s.cur] && s.cash[s.cur] >= 50 ? btn('Zapłać 50 i wyjdź', "gMp('jailpay')", '#b45309') : '') + (mpBuildable(s, s.cur).length ? btn('🏠 Buduj', "gMp('bmenu')", '#15803d') : '');
+            else if (ph === 'buy') acts = btn('Kup za ' + MP_T[s.pos[s.cur]][2], "gMp('buy')", '#15803d') + btn('Nie kupuj', "gMp('pass')", '#52525b');
+            else if (ph === 'end') acts = btn('Koniec tury', "gMp('end')") + (mpBuildable(s, s.cur).length ? btn('🏠 Buduj', "gMp('bmenu')", '#15803d') : '');
+            var center = `<div style="grid-row:2/11;grid-column:2/11;background:#14532d;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:.3em;overflow:hidden;font-size:.36em;line-height:1.25;color:#ecfdf5"><div style="font-weight:800;font-size:1.3em">${esc(cur.name)} <span style="color:${MP_PCOL[s.cur]}">●</span> ${s.cash[s.cur]} zł</div><div style="font-size:2em;margin:.1em 0">${s.dice[0] ? '🎲 ' + s.dice[0] + ' + ' + s.dice[1] : ''}</div><div style="margin-bottom:.4em;max-width:95%">${esc(s.msg || '')}</div><div style="display:flex;flex-wrap:wrap;justify-content:center">${acts}</div></div>`;
+            return `<div class="g-board" data-n="11" style="display:grid;grid-template-columns:repeat(11,1fr);grid-template-rows:repeat(11,1fr);background:#0f172a">${h}${center}</div>`;
+        }
+        function gSide(g) {
+            var h = '', T = GT[g.type], i;
+            for (i = 0; i < g.pl.length; i++) {
+                var p = g.pl[i], on = !g.over && (g.type === 'mp' ? g.s.cur === i : g.turn === i), dead = g.type === 'mp' && !g.s.alive[i], mark = '';
+                if (g.type === 'ttt') mark = i === 0 ? '<b style="color:#f87171">✕</b>' : '<b style="color:#60a5fa">◯</b>';
+                else if (g.type === 'c4') mark = `<b style="color:${i === 0 ? '#ef4444' : '#facc15'}">●</b>`;
+                else if (g.type === 'ck' || g.type === 'ch') mark = i === 0 ? '⚪' : '⚫';
+                else if (g.type === 'mp') { var cnt = 0; for (var k in g.s.owner) if (g.s.owner[k] === i) cnt++; mark = `<b style="color:${MP_PCOL[i]}">●</b> <span style="opacity:.8">${g.s.cash[i]} zł · ${cnt} pól</span>`; }
+                h += `<div class="g-pl${on ? ' on' : ''}" style="${dead ? 'opacity:.35;' : ''}">${gAv(p, 40)}<div style="min-width:0;flex:1"><div style="font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}${p.ai ? ' <span style="opacity:.6;font-weight:600">(komp.)</span>' : ''}</div><div style="font-size:.8em">${mark}</div></div></div>`;
+            }
+            var st = `<div class="g-st">${gStatus(g)}</div>`, extra = '';
+            if (g.type === 'ch' && g.s.promo) extra = `<div style="display:flex;margin:.3rem 0">${[5, 4, 3, 2].map(function (p) { return `<button onclick="gPromo(${p})" class="g-btn" style="font-size:1.6em;padding:.1em .5em;margin-right:.3rem">${CH_G[p]}</button>`; }).join('')}</div>`;
+            if (g.type === 'sd') { var pad = ''; for (i = 1; i <= 9; i++) pad += `<button onclick="gSd(${i})" class="g-btn" style="background:#27272a;font-size:1.2em;padding:.35em 0">${i}</button>`; extra = `<div style="display:grid;grid-template-columns:repeat(5,1fr);grid-gap:.25rem;margin:.3rem 0">${pad}<button onclick="gSd(0)" class="g-btn" style="background:#52525b;padding:.35em 0">⌫</button></div><div style="display:flex;flex-wrap:wrap"><button onclick="gSd('hint')" class="g-btn" style="background:#b45309">💡 Podpowiedź</button><button onclick="gSd('chk')" class="g-btn" style="background:#0f766e">✔ Sprawdź</button></div>`; }
+            var ctl = `<div style="display:flex;flex-wrap:wrap;margin-top:.4rem">`
+                + (g.type !== 'mp' && g.type !== 'sd' && g.undo ? '<button onclick="gUndo()" class="g-btn" style="background:#52525b">↩ Cofnij</button>' : '')
+                + ((g.type === 'ch' || g.type === 'ck') ? '<button onclick="gFlip()" class="g-btn" style="background:#52525b">⇅ Obróć</button>' : '')
+                + `<button onclick="gRematch()" class="g-btn" style="background:#1d4ed8">♻ Od nowa</button><button onclick="gDel()" class="g-btn" style="background:${gUI.delArm ? '#dc2626' : '#3f3f46'}">${gUI.delArm ? 'Na pewno?' : '🗑 Usuń'}</button></div>`;
+            return `<div class="g-side">${h}${st}${extra}${ctl}</div>`;
+        }
+        function gGameView(g) {
+            var b = g.type === 'ttt' ? gBoardTTT(g) : g.type === 'c4' ? gBoardC4(g) : g.type === 'ck' ? gBoardCK(g) : g.type === 'ch' ? gBoardCH(g) : g.type === 'sd' ? gBoardSD(g) : gBoardMP(g);
+            return `<div class="g-body"><div class="g-bw">${b}</div>${gSide(g)}</div>`;
+        }
+        function gNewView() {
+            var n = gUI.nw, T = GT[n.type], h = '', i, k;
+            var types = GT_ORDER.map(function (t) { return `<button onclick="gNewType('${t}')" class="g-opt${n.type === t ? ' on' : ''}">${GT[t].icon} ${GT[t].name}</button>`; }).join('');
+            var cnt = '';
+            if (T.max > T.min) for (k = T.min; k <= T.max; k++) cnt += `<button onclick="gNewCount(${k})" class="g-opt${n.slots.length === k ? ' on' : ''}">${k} graczy</button>`;
+            var anyAi = n.slots.some(function (s) { return s.ai; }), lvl = '';
+            if (T.lvl && (anyAi || n.type === 'sd')) lvl = `<div class="g-lb">${n.type === 'sd' ? 'Trudność' : 'Poziom komputera'}</div><div class="g-row2">${['Łatwy', 'Średni', 'Trudny'].map(function (l, j) { return `<button onclick="gLvl(${j + 1})" class="g-opt${n.lvl === j + 1 ? ' on' : ''}">${l}</button>`; }).join('')}</div>`;
+            n.slots.forEach(function (s, si) {
+                var rost = GM.players.map(function (p, pk) { return `<span class="g-rch"><button onclick="gSlotRoster(${si},${pk})" class="g-opt" style="display:inline-flex;align-items:center;padding:.15em .5em .15em .2em">${gAv(p, 24)}<span style="margin-left:.3rem">${esc(p.name)}</span></button><button onclick="gRosterDel(${pk})" class="g-x" title="Usuń z listy">✕</button></span>`; }).join('');
+                var emo = G_EMO.map(function (e, ei) { return `<button onclick="gSlotAv(${si},${ei})" class="g-emo${s.av === e ? ' on' : ''}">${e}</button>`; }).join('');
+                var who = T.min === 1 ? 'Gracz' : 'Gracz ' + (si + 1);
+                h += `<div class="g-slot"><div style="display:flex;align-items:center;margin-bottom:.35rem">${gAv(s, 44)}<b style="margin:0 .6rem">${who}</b>`
+                    + (n.type === 'sd' ? '' : `<button onclick="gSlotAi(${si},false)" class="g-opt${!s.ai ? ' on' : ''}">Człowiek</button><button onclick="gSlotAi(${si},true)" class="g-opt${s.ai ? ' on' : ''}">Komputer</button>`) + '</div>'
+                    + (s.ai ? '' : `<input value="${esc(s.name)}" oninput="gSlotName(${si},this.value)" maxlength="16" placeholder="Imię" class="g-inp"><div class="g-emos">${emo}<button onclick="gPhoto(${si})" class="g-emo" title="Zdjęcie z galerii">📷</button></div>${rost ? '<div style="margin-top:.3rem">' + rost + '</div>' : ''}`) + '</div>';
+            });
+            return `<div class="g-scroll"><div class="g-lb">Gra</div><div class="g-row2">${types}</div>${cnt ? '<div class="g-lb">Liczba graczy</div><div class="g-row2">' + cnt + '</div>' : ''}${lvl}<div class="g-lb">Gracze</div>${h}<div style="display:flex;margin:.5rem 0"><button onclick="gStart()" class="g-btn" style="background:#16a34a;font-size:1.05em;padding:.6em 1.6em">▶ Start</button><button onclick="gCancelNew()" class="g-btn" style="background:#3f3f46">Anuluj</button></div></div>`;
+        }
+        function gHTML() {
+            var chips = GM.games.map(function (g) {
+                var nm = g.pl.map(function (p) { return p.name; }).join('–');
+                return `<button onclick="gSel(${g.id})" class="g-chip${g.id === GM.cur && gUI.view === 'game' ? ' on' : ''}"><span>${GT[g.type].icon}</span> ${esc(nm.length > 18 ? nm.slice(0, 17) + '…' : nm)}${g.over ? ' ✔' : ''}</button>`;
+            }).join('');
+            var top = `<div class="g-top">${chips}<button onclick="gNewOpen()" class="g-chip" style="background:#16a34a;color:#fff">＋ Nowa gra</button><span style="flex:1"></span><button onclick="gFull(${gUI.full ? 'false' : 'true'})" class="g-chip">${gUI.full ? '✕ Zamknij' : '⛶ Pełny ekran'}</button></div>`;
+            var body, g = gCur();
+            if (gUI.view === 'new' && gUI.nw) body = gNewView();
+            else if (!g) body = `<div style="flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:1rem"><div style="font-size:3rem">♟ 🎲 ⭕</div><div style="margin:.5rem 0 1rem;opacity:.8">Szachy, warcaby, monopoly, kółko i krzyżyk, czwórki i sudoku.<br>Z komputerem albo z drugą osobą, na wielu planszach naraz.</div><button onclick="gNewOpen()" class="g-btn" style="background:#16a34a;font-size:1.1em;padding:.6em 1.6em">＋ Nowa gra</button></div>`;
+            else body = gGameView(g);
+            return `<div class="g-wrap">${top}${body}</div>`;
+        }
+        function gRoot() { return document.getElementById(gUI.full ? 'g-full-root' : 'g-root'); }
+        function gRender() {
+            var w = document.getElementById('g-root'), f = document.getElementById('g-full-root');
+            if (w && gUI.full) w.innerHTML = `<div class="g-wrap" style="align-items:center;justify-content:center;text-align:center"><div style="opacity:.8;margin-bottom:.6rem">Gry otwarte na pełnym ekranie</div><button onclick="gFull(false)" class="g-btn" style="background:#2563eb">✕ Zamknij pełny ekran</button></div>`;
+            var root = gRoot(); if (!root) return;
+            root.innerHTML = gHTML(); gLayout(); gMaybeAi();
+        }
+        function gLayout() {
+            var root = gRoot(); if (!root) return;
+            var body = root.querySelector('.g-body'), bd = root.querySelector('.g-board'), top = root.querySelector('.g-top');
+            if (!body || !bd) return;
+            var rw = root.clientWidth, rh = root.clientHeight - (top ? top.offsetHeight : 0) - 4;
+            if (rw < 50 || rh < 50) return;
+            var row = rw > rh * 1.15, sz = row ? Math.min(rh, rw * 0.66) : Math.min(rw, rh * 0.68);
+            sz = Math.max(140, Math.floor(sz)); body.className = 'g-body ' + (row ? 'g-r' : 'g-c2'); body.style.height = rh + 'px';
+            bd.style.width = sz + 'px'; bd.style.height = sz + 'px'; bd.style.fontSize = (sz / (+bd.getAttribute('data-n') || 8)) + 'px';
+        }
+        function gMount() { gRender(); }
+        window.addEventListener('resize', function () { if (document.getElementById('g-root') || gUI.full) gLayout(); });
 
         /* === WYGLĄD: motyw metalu + ramka === */
         function applyLook() {
