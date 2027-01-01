@@ -179,17 +179,18 @@
         }
 
 
+.calfun { flex: 0 0 auto; display: flex; align-items: center; margin-bottom: .4rem; padding: .45rem .7rem; border-radius: .9rem; background: rgba(255,255,255,.05); border: 1px solid var(--border-color); font-size: .88rem; font-size: clamp(.78rem, 1.5vw, 1rem); line-height: 1.3; color: var(--text-primary); }
         .wxh-hero { flex: 0 0 38%; min-width: 0; border-radius: 1rem; padding: .4rem .5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); color: #fff; }
         .wxh-ic { font-size: 3.2rem; font-size: clamp(2.2rem, 6.5vw, 4.6rem); line-height: 1; animation: wxhf 5s ease-in-out infinite; filter: drop-shadow(0 4px 10px rgba(0,0,0,.35)); }
         @keyframes wxhf { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
-        .wxh-tp { font-weight: 800; font-size: 2rem; font-size: clamp(1.6rem, 4.6vw, 3.2rem); line-height: 1.05; margin-top: .15rem; }
+        .wxh-tp { font-weight: 800; font-size: 2rem; font-size: clamp(1.8rem, 5.2vw, 3.6rem); line-height: 1.05; margin-top: .15rem; color: #4ade80; text-shadow: 0 0 .5rem rgba(74,222,128,.75), 0 0 1.2rem rgba(34,197,94,.45); }
         .wxh-sm { font-size: .78rem; opacity: .85; }
         .wxh-ds { font-weight: 700; font-size: .85rem; margin-top: .1rem; }
         .wxh-pl { font-size: .68rem; opacity: .7; margin-top: .1rem; }
         .wxh-grid { flex: 1 1 0; min-width: 0; margin-left: .45rem; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); grid-gap: .35rem; }
         .wxh-t { background: rgba(255,255,255,.05); border: 1px solid var(--border-color); border-radius: .7rem; padding: .2rem .45rem; display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 0; overflow: hidden; }
         .wxh-t span { font-size: .62rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); white-space: nowrap; }
-        .wxh-t b { font-size: .95rem; font-weight: 800; color: var(--text-primary); white-space: nowrap; line-height: 1.15; }
+        .wxh-t b { font-size: .95rem; font-size: clamp(.72rem, 1.5vw, .95rem); font-weight: 800; color: var(--text-primary); white-space: nowrap; line-height: 1.15; }
         .wxh-t em { font-style: normal; font-size: .65rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .wxh-empty { margin: auto; color: var(--text-secondary); font-size: .85rem; text-align: center; }
 
@@ -203,8 +204,13 @@
         body.mt-chrome .widget-card { background-image: linear-gradient(180deg, #1a2028, #0d1015); }
         .mt { background-image: var(--mt-g); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
         body.night-mode .mt { background-image: none !important; -webkit-text-fill-color: currentColor; }
-        .wxdc { flex: 0 0 auto; min-width: 3.6rem; padding: .35rem .5rem; margin-right: .4rem; border-radius: .8rem; border: 1px solid var(--border-color); background-color: rgba(255,255,255,.04); font-size: .8rem; font-weight: 700; color: var(--text-primary); text-align: center; }
-        .wxdc.on { border-color: var(--accent-color); }
+        .wxdc { flex: 1 1 0; min-width: 0; margin-right: .3rem; padding: .3rem .1rem; border-radius: .8rem; border: 1px solid var(--border-color); background-color: rgba(255,255,255,.04); color: var(--text-primary); text-align: center; display: flex; flex-direction: column; align-items: center; }
+        .wxdc:last-child { margin-right: 0; }
+        .wxdc.on { border-color: var(--accent-color); background-color: rgba(255,255,255,.12); }
+        .wxdc.past { opacity: .62; }
+        .wxdc-l { font-size: .62rem; font-weight: 700; color: var(--text-secondary); white-space: nowrap; }
+        .wxdc-i { font-size: 1.4rem; font-size: clamp(1.1rem, 2.4vw, 1.7rem); line-height: 1.2; }
+        .wxdc b { font-size: .85rem; } .wxdc small { font-size: .7rem; color: var(--text-secondary); }
 
         /* Reorder controls shown when dock is visible */
         .widget-move-bar {
@@ -652,7 +658,14 @@
                     <input type="range" id="font-clock" min="70" max="300" step="5" value="100" class="w-full" oninput="setClockScale(this.value)">
                 </div>
 </div></details>
-                <details class="cfg-sec"><summary>📅 Kalendarz i grafik</summary><div class="cfg-body"><!-- Calendar Style Selector -->
+                <details class="cfg-sec"><summary>📅 Kalendarz i grafik</summary><div class="cfg-body">
+                <div><span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Nagłówek nad kalendarzem kroczącym</span>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" id="cal-fun-btns">
+                    <button onclick="setCalFun('off')" data-fun="off" class="py-2 rounded-xl text-xs font-bold border transition">Wyłączony</button>
+                    <button onclick="setCalFun('joke')" data-fun="joke" class="py-2 rounded-xl text-xs font-bold border transition">Dowcip dnia</button>
+                    <button onclick="setCalFun('hist')" data-fun="hist" class="py-2 rounded-xl text-xs font-bold border transition">Dziś w historii</button>
+                    <button onclick="setCalFun('photo')" data-fun="photo" class="py-2 rounded-xl text-xs font-bold border transition">Moje zdjęcia</button>
+                </div></div><!-- Calendar Style Selector -->
                 <div>
                     <span class="block text-xs font-bold uppercase tracking-wider text-zinc-400 mb-2">Styl kalendarza</span>
                     <div class="grid grid-cols-2 gap-2" id="config-cal-styles">
@@ -660,7 +673,6 @@
                         <button onclick="setCalendarStyle('flip')" data-calstyle="flip" class="py-2 rounded-xl text-xs font-bold border transition">Kalendarz Flip</button>
                         <button onclick="setCalendarStyle('week')" data-calstyle="week" class="py-2 rounded-xl text-xs font-bold border transition">Tygodniowy (Pn–Nd)</button>
                         <button onclick="setCalendarStyle('roll')" data-calstyle="roll" class="py-2 rounded-xl text-xs font-bold border transition">Kroczący (−3 / +3 dni)</button>
-                        <button onclick="setCalendarStyle('wxday')" data-calstyle="wxday" class="py-2 rounded-xl text-xs font-bold border transition">Dzień + pogoda (kroczący)</button>
                         <button onclick="setCalendarStyle('retro')" data-calstyle="retro" class="py-2 rounded-xl text-xs font-bold border transition">Dzienny retro (lata 90)</button>
                     </div>
                 </div>
@@ -866,7 +878,8 @@
             activeWidgets: JSON.parse(localStorage.getItem('sb_active_widgets')) || ['clock', 'calendar', 'weather', 'media'],
             clockStyle: localStorage.getItem('sb_clock_style') || 'digital',
             neonColor: localStorage.getItem('sb_neon_color') || '#22d3ee',
-            calStyle: localStorage.getItem('sb_cal_style') || 'monthly',
+            calStyle: (localStorage.getItem('sb_cal_style') === 'wxday' ? 'roll' : localStorage.getItem('sb_cal_style')) || 'monthly',
+            calFun: localStorage.getItem('sb_cal_fun') || 'joke',
             nightMode: localStorage.getItem('sb_night_mode') === 'true',
             oled: localStorage.getItem('sb_oled') !== 'false',
             brightness: Number(localStorage.getItem('sb_brightness') || 100),
@@ -958,6 +971,7 @@
             localStorage.setItem('sb_clock_style', state.clockStyle);
             localStorage.setItem('sb_neon_color', state.neonColor);
             localStorage.setItem('sb_cal_style', state.calStyle);
+            localStorage.setItem('sb_cal_fun', state.calFun);
             localStorage.setItem('sb_night_mode', state.nightMode);
             localStorage.setItem('sb_oled', state.oled);
             localStorage.setItem('sb_brightness', state.brightness);
@@ -1616,7 +1630,7 @@
         let calCur = (() => { const n = new Date(); n.setHours(12, 0, 0, 0); return n; })();
         const calNoon = d => { const x = new Date(d); x.setHours(12, 0, 0, 0); return x; };
         function calUnit() { return state.calStyle === 'monthly' ? 'm' : state.calStyle === 'week' ? 'w' : 'd'; }
-        const calStart = () => { if (state.calStyle === 'roll' || state.calStyle === 'wxday') { const x = new Date(calCur); x.setDate(x.getDate() - 3); return x; } return mondayOf(0); };
+        const calStart = () => { if (state.calStyle === 'roll') { const x = new Date(calCur); x.setDate(x.getDate() - 3); return x; } return mondayOf(0); };
         function armCalReset() {
             clearTimeout(calResetTimer);
             calResetTimer = setTimeout(() => {
@@ -1652,7 +1666,7 @@
         function calLabel() {
             const d = calCur, u = calUnit();
             if (u === 'm') return `${PL_MONTHS_NOM[d.getMonth()]} ${d.getFullYear()}`;
-            if (u === 'w' || state.calStyle === 'roll' || state.calStyle === 'wxday') {
+            if (u === 'w' || state.calStyle === 'roll') {
                 const mon = calStart(), sun = new Date(mon); sun.setDate(mon.getDate() + 6);
                 return mon.getMonth() === sun.getMonth() ? `${mon.getDate()}–${sun.getDate()} ${PL_MONTHS_SHORT[sun.getMonth()]} ${sun.getFullYear()}` : `${mon.getDate()} ${PL_MONTHS_SHORT[mon.getMonth()]} – ${sun.getDate()} ${PL_MONTHS_SHORT[sun.getMonth()]} ${sun.getFullYear()}`;
             }
@@ -1677,7 +1691,6 @@
         function setBrush(b) { calBrush = b; renderGrid(); }
 
         function calDayTap(key) {
-            if (!calBrush && state.calStyle === 'wxday' && key !== dkeyOf(calCur)) { const p = key.split('-'); calCur = new Date(+p[0], +p[1] - 1, +p[2], 12, 0, 0, 0); calSyncView(); updateCalendarUI(); armCalReset(); return; }
             if (!calBrush) { openDayModal(key); return; }
             const e = shifts[key] || {};
             if (calBrush === '-') {
@@ -1712,11 +1725,45 @@
             if (e.n) parts.push(`<b style="color:#fbbf24">!</b> ${esc(e.n)}`);
             return parts.join(compact ? ' · ' : '<br>');
         }
+        /* === NAGŁÓWEK KALENDARZA KROCZĄCEGO: dowcip / ciekawostka z historii / zdjęcia === */
+        const CAL_JOKES = ["Kto rano wstaje, ten się potem wysypia w fotelu.","Lepszy wróbel w garści niż gołąb na dachu, ale gołąb ma lepszy widok.","Nie odkładaj na jutro tego, co możesz odłożyć na pojutrze.","Darowanemu koniowi w zęby się nie zagląda – chyba że to kredyt.","Jak cię widzą, tak cię piszą. Jak cię nie widzą, to piszą SMS-a.","Wszystkie drogi prowadzą do Rzymu, a moja do lodówki.","Kawa to nie uzależnienie. To po prostu codzienna relacja na poziomie zaawansowanym.","Poniedziałek nie jest zły. Po prostu wszyscy się na niego umówili.","Co ma wisieć, nie utonie – ale pranie i tak schnie trzy dni.","Bez pracy nie ma kołaczy, bez urlopu nie ma sił.","Lepiej późno niż wcale, a najlepiej w piątek o 15:59.","Kto pod kim dołki kopie, ten ma najlepiej ogrodzony ogródek.","Jedzenie po 18:00 nie tuczy – tuczy to, co się je o 17:59 i dalej.","Trzeba mieć w życiu plan. Najlepiej taki, który zakłada drzemkę.","Lepsza kawa dziś niż obietnica kawy jutro.","Na bezrybiu i rak ryba, a na bezkawiu i człowiek to cień.","Czego Jaś się nie nauczy, tego Jan wygoogla.","Jeśli życie daje ci cytryny – poproś o tequilę. Albo herbatę z cytryną, zależy od pory.","Nie ma złej pogody, jest tylko za cienki sweter.","Śpij, póki możesz. Budzik i tak dzwoni o jeden dzwonek za wcześnie.","Im dalej w las, tym więcej drzew, a zasięg gorszy.","Punktualność jest grzecznością królów, a spóźnienie – hobby reszty z nas.","Uśmiechaj się! To zmniejsza liczbę pytań, co się stało.","Mądrej głowie dość dwie kawy.","Co dwie głowy, to nie jedna – ale jedna lodówka to zawsze za mało na święta.","Nie ma rzeczy niemożliwych, są tylko rzeczy, na które brakuje czasu do wtorku.","Diety zaczynają się w poniedziałek, a poniedziałki są co tydzień. Sprytne.","Jak kraść, to miliony; jak spać, to do południa.","Kot zawsze spada na cztery łapy i dlatego nie bierze niczego na serio.","Czas to pieniądz, dlatego tak rzadko mamy go za dużo.","Gdzie kucharek sześć, tam nie ma co jeść – chyba że to pizzeria.","Ranek mądrzejszy od wieczora, ale wieczór ma lepsze seriale.","Nie chwal dnia przed wieczorem, ani zupy przed soleniem.","Cicha woda brzegi rwie, a cicha kawa rano – nerwy.","Ciesz się drobiazgami: ciepła kołdra, dobra muzyka i pilot, który się znalazł.","Prawdziwa przyjaźń to ktoś, kto mówi ci, że masz coś w zębach.","Nie martw się na zapas – zapas zmartwień i tak dostarczają codziennie.","Świat należy do tych, którzy wstają wcześnie. Reszta ma za to lepsze sny.","Szukaj dobrych rzeczy: o tej porze roku to zwykle ciepła herbata.","Herbata w kubku ostygnie szybciej, niż zdążysz ją zauważyć."];
+        let calHist = {}, calHistBusy = {};
+        try { calHist = JSON.parse(localStorage.getItem('sb_cal_hist') || '{}'); } catch (e) {}
+        function calFunFetchHist(mm, dd) {
+            const k = mm + '-' + dd;
+            if (calHist[k] || calHistBusy[k]) return;
+            calHistBusy[k] = true;
+            fetch(`https://pl.wikipedia.org/api/rest_v1/feed/onthisday/events/${mm}/${dd}`).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
+                const ev = (d.events || []).filter(e => e.text && e.text.length < 190 && e.year).slice(0, 12).map(e => ({ y: e.year, t: e.text }));
+                if (ev.length) { calHist = {}; calHist[k] = ev; try { localStorage.setItem('sb_cal_hist', JSON.stringify(calHist)); } catch (e) {} if (calActive() && state.calStyle === 'roll') updateCalendarUI(); }
+            }).catch(() => {}).then(() => { delete calHistBusy[k]; });
+        }
+        function calFunHTML() {
+            const mode = state.calFun;
+            if (!mode || mode === 'off') return '';
+            const dn = Math.floor(calCur.getTime() / 864e5);
+            const joke = () => `<div class="calfun"><span style="font-size:1.6rem;margin-right:.6rem">😄</span><div>${esc(CAL_JOKES[((dn % CAL_JOKES.length) + CAL_JOKES.length) % CAL_JOKES.length])}</div></div>`;
+            if (mode === 'photo') {
+                if (PH.list.length) return `<div class="calfun" style="padding:0;overflow:hidden"><img alt="" src="${PH.list[((dn % PH.list.length) + PH.list.length) % PH.list.length].data}" style="width:100%;height:7.5rem;object-fit:cover;display:block"></div>`;
+                return joke();
+            }
+            if (mode === 'hist') {
+                const mm = pad2(calCur.getMonth() + 1), dd = pad2(calCur.getDate()), ev = calHist[mm + '-' + dd];
+                if (!ev) { calFunFetchHist(mm, dd); return joke(); }
+                const e = ev[((dn % ev.length) + ev.length) % ev.length];
+                return `<div class="calfun"><span style="font-size:1.6rem;margin-right:.6rem">📜</span><div><b>${dd}.${mm}.${e.y}</b> – ${esc(e.t)}</div></div>`;
+            }
+            return joke();
+        }
+        function setCalFun(m) { state.calFun = m; saveState(); syncCalFunControls(); if (calActive()) updateCalendarUI(); }
+        function syncCalFunControls() {
+            document.querySelectorAll('#cal-fun-btns button').forEach(b => { const a = b.dataset.fun === state.calFun; b.className = `py-2 rounded-xl text-xs font-bold border transition ${a ? 'bg-theme-accent text-black border-transparent' : 'bg-black text-zinc-400 border-zinc-800'}`; });
+        }
         function updateWeekUI() {
             const dyn = document.getElementById('cal-body');
             if (!dyn) return;
             const mon = calStart(), sun = new Date(mon); sun.setDate(mon.getDate() + 6);
-            const tk = todayKey(), ck = dkeyOf(calCur), isRoll = state.calStyle === 'roll' || state.calStyle === 'wxday';
+            const tk = todayKey(), ck = dkeyOf(calCur), isRoll = state.calStyle === 'roll';
             const label = mon.getMonth() === sun.getMonth()
                 ? `${mon.getDate()}–${sun.getDate()} ${PL_MONTHS_SHORT[sun.getMonth()]} ${sun.getFullYear()}`
                 : `${mon.getDate()} ${PL_MONTHS_SHORT[mon.getMonth()]} – ${sun.getDate()} ${PL_MONTHS_SHORT[sun.getMonth()]} ${sun.getFullYear()}`;
@@ -1742,14 +1789,8 @@
                     <span class="wk-day"><span class="block font-bold ${wkend ? 'text-red-400' : 'text-theme-secondary'}" style="font-size:.75rem">${DAY_SHORT[d.getDay()]}</span><span class="block mono-digits font-extrabold ${isToday ? 'text-theme-accent' : 'text-theme-primary'}" style="font-size:1.35rem">${d.getDate()}</span></span>
                     <span class="flex-1 min-w-0 text-[12px] leading-tight text-theme-primary" style="overflow:hidden;text-overflow:ellipsis">${entryLineHTML(key, true) || '<span class="text-zinc-600">—</span>'}</span></button>`;
             }
-            if (state.calStyle === 'wxday') {
-                dyn.innerHTML = `
-                <div style="flex:1 1 0;min-height:0;display:flex;overflow:hidden">${wxDayHeroHTML(ck)}</div>
-                <div class="wk-grid" style="flex:0 0 36%;min-height:0;margin-top:.4rem">${rows}</div>
-                <div class="pend-line text-center">${pendHTML()}</div>`;
-                return;
-            }
             dyn.innerHTML = `
+                ${isRoll ? calFunHTML() : ''}
                 <div class="${grid ? 'wk-grid' : 'flex flex-col flex-1 min-h-0 gap-1'}">${rows}</div>
                 <div class="pend-line text-center">${pendHTML()}</div>`;
         }
@@ -1772,17 +1813,17 @@
                     + tile('Słońce', w.sunrise.slice(11, 16) + ' – ' + w.sunset.slice(11, 16), w.uv != null ? 'UV ' + Math.round(w.uv * 10) / 10 : '')
                     + tile('Księżyc', wxMoon(new Date()).e + ' ' + wxMoon(new Date()).pct + '%', wxMoon(new Date()).n);
             } else {
-                const dy = w.days.find(x => x.date === key);
-                if (!dy) return `<div class="wxh-empty">Prognoza dostępna tylko na najbliższe 10 dni.</div>`;
+                const dy = (w.past || []).concat(w.days).find(x => x.date === key);
+                if (!dy) return `<div class="wxh-empty">Brak danych dla tego dnia.</div>`;
                 inf = wmoInfo(dy.code, true);
                 big = fmtT(dy.max) + '°'; small = 'min ' + fmtT(dy.min) + '°';
                 const moon = wxMoon(new Date(key + 'T12:00:00'));
                 tiles = tile('Wiatr maks.', dy.wmax != null ? Math.round(dy.wmax) + ' km/h' : '--', dy.gmax != null ? 'porywy ' + Math.round(dy.gmax) : '')
-                    + tile('Szansa opadów', dy.pop != null ? dy.pop + '%' : '--', '')
+                    + tile(dy.pop != null ? 'Szansa opadów' : 'Opady', dy.pop != null ? dy.pop + '%' : (dy.psum != null ? Math.round(dy.psum * 10) / 10 + ' mm' : '--'), '')
                     + tile('Suma opadów', dy.psum != null ? Math.round(dy.psum * 10) / 10 + ' mm' : '--', '')
                     + tile('Słońce', dy.rise.slice(11, 16) + ' – ' + dy.set.slice(11, 16), '')
                     + tile('Księżyc', moon.e + ' ' + moon.pct + '%', moon.n)
-                    + tile('Prognoza', 'na ' + parseInt(key.slice(8, 10), 10) + '.' + key.slice(5, 7), '');
+                    + tile(key < tk ? 'Dzień' : 'Prognoza', 'na ' + parseInt(key.slice(8, 10), 10) + '.' + key.slice(5, 7), key < tk ? 'minął' : '');
             }
             const sk = skyFor(inf.fx, isDay) || ['#1d2433', '#3a4a63'];
             return `<div class="wxh-hero" style="background:linear-gradient(160deg,${sk[0]},${sk[1]})"><div class="wxh-ic">${inf.icon}</div><div class="wxh-tp">${big}</div><div class="wxh-sm">${small}</div><div class="wxh-ds">${inf.desc}</div>${place ? `<div class="wxh-pl">${esc(place)}</div>` : ''}</div><div class="wxh-grid">${tiles}</div>`;
@@ -1891,7 +1932,7 @@
         }
 
         function getCalendarHTML() {
-            if (state.calStyle === 'week' || state.calStyle === 'roll' || state.calStyle === 'wxday' || state.calStyle === 'retro') {
+            if (state.calStyle === 'week' || state.calStyle === 'roll' || state.calStyle === 'retro') {
                 return `<div class="cal-root"><div id="cal-dyn" class="flex flex-col h-full min-w-0 min-h-0 overflow-hidden"><div id="cal-head" class="shrink-0"></div><div id="cal-body" class="flex flex-col flex-1 min-h-0 min-w-0" style="margin-top:.4rem"></div></div></div>`;
             }
             if (state.calStyle === 'flip') {
@@ -2022,7 +2063,7 @@
             const today = now.getDate(), tY = now.getFullYear(), tM = now.getMonth();
             calSyncView();
             const head = document.getElementById('cal-head'); if (head) head.innerHTML = calHeadHTML();
-            if (state.calStyle === 'week' || state.calStyle === 'roll' || state.calStyle === 'wxday') { updateWeekUI(); return; }
+            if (state.calStyle === 'week' || state.calStyle === 'roll') { updateWeekUI(); return; }
             if (state.calStyle === 'retro') { updateRetroUI(); return; }
 
             if (state.calStyle === 'flip') {
@@ -2111,6 +2152,22 @@
 
         function wxActive() { return state.activeWidgets.includes('weather') || state.activeWidgets.includes('wxdetail'); }
 
+        async function wxFetchPast(p, key) {
+            try {
+                const url = `https://api.open-meteo.com/v1/forecast?latitude=${p.lat}&longitude=${p.lon}`
+                    + `&daily=weather_code,temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_sum,wind_speed_10m_max,wind_gusts_10m_max`
+                    + `&timezone=auto&past_days=2&forecast_days=1&wind_speed_unit=kmh`;
+                const r = await fetch(url); if (!r.ok) return;
+                const d = await r.json();
+                if (key !== placeKey(activePlace()) || !weatherData) return;
+                const past = [];
+                for (let i = 0; i < d.daily.time.length - 1; i++) past.push({ date: d.daily.time[i], code: d.daily.weather_code[i], max: d.daily.temperature_2m_max[i], min: d.daily.temperature_2m_min[i], pop: null, wmax: d.daily.wind_speed_10m_max[i], gmax: d.daily.wind_gusts_10m_max[i], psum: d.daily.precipitation_sum[i], rise: d.daily.sunrise[i], set: d.daily.sunset[i] });
+                weatherData.past = past;
+                wxCacheAll[key] = weatherData;
+                try { localStorage.setItem('sb_wx_cache', JSON.stringify(wxCacheAll)); } catch (e) {}
+                if (state.activeWidgets.includes('wxdetail')) renderGrid();
+            } catch (e) {}
+        }
         async function fetchWeather(manual) {
             const p = activePlace();
             const key = placeKey(p);
@@ -2159,7 +2216,8 @@
                 Object.keys(wxCacheAll).forEach(k => { if (!keep.has(k)) delete wxCacheAll[k]; });
                 try { localStorage.setItem('sb_wx_cache', JSON.stringify(wxCacheAll)); } catch (e) {}
                 if (wxActive()) renderGrid();
-                try { if (calActive() && (state.calStyle === 'retro' || state.calStyle === 'wxday')) updateCalendarUI(); } catch (e2) {}
+                try { if (calActive() && state.calStyle === 'retro') updateCalendarUI(); } catch (e2) {}
+                wxFetchPast(p, key);
             } catch (e) {
                 if (key !== placeKey(activePlace())) return;
                 if (!weatherData) weatherError = true; else weatherData.stale = true;
@@ -2295,13 +2353,22 @@
             updateSunPos();
         }
 
+        let wxdSel = null, wxdTimer = null;
+        function wxdPick(key) {
+            wxdSel = key === todayKey() ? null : key;
+            clearTimeout(wxdTimer);
+            if (wxdSel) wxdTimer = setTimeout(() => { wxdSel = null; if (state.activeWidgets.includes('wxdetail')) renderGrid(); }, 60000);
+            renderGrid();
+        }
         function getWxDetailPanelHTML() {
-            const w = weatherData;
-            let key = todayKey();
-            let sel = 0;
-            if (w && wxPreview && wxPreview.t === 'd' && w.days[wxPreview.i]) { key = w.days[wxPreview.i].date; sel = wxPreview.i; }
-            const chips = w ? w.days.map((dy, i) => `<button onclick="wxPickDay(${i})" class="wxdc${i === sel ? ' on' : ''}">${i === 0 ? 'DZIŚ' : PL_DAYS_SHORT[new Date(dy.date + 'T12:00:00').getDay()] + ' ' + parseInt(dy.date.slice(8, 10), 10)}</button>`).join('') : '';
-            return `<div class="flex flex-col h-full min-h-0 min-w-0"><div class="no-scrollbar shrink-0" style="display:flex;overflow-x:auto;margin-bottom:.5rem">${chips}</div><div class="wxd-wrap no-scrollbar flex-1 min-h-0" style="overflow-y:auto">${wxDetailHTML(key)}</div></div>`;
+            const w = weatherData, tk = todayKey(), key = wxdSel || tk;
+            if (!w) return `<div class="w-full h-full flex items-center justify-center text-theme-secondary text-sm text-center p-2">Brak danych pogodowych (sprawdź internet).</div>`;
+            const all = (w.past || []).concat(w.days.slice(0, 6));
+            const chips = all.map(dy => {
+                const past = dy.date < tk, today = dy.date === tk, d = new Date(dy.date + 'T12:00:00');
+                return `<button onclick="wxdPick('${dy.date}')" class="wxdc${dy.date === key ? ' on' : ''}${past ? ' past' : ''}"><span class="wxdc-l">${today ? 'DZIŚ' : PL_DAYS_SHORT[d.getDay()] + ' ' + d.getDate()}</span><span class="wxdc-i">${wmoInfo(dy.code, true).icon}</span><b>${fmtT(dy.max)}°</b><small>${fmtT(dy.min)}°</small></button>`;
+            }).join('');
+            return `<div class="flex flex-col h-full min-h-0 min-w-0"><div style="flex:1 1 0;min-height:0;display:flex;overflow:hidden">${wxDayHeroHTML(key)}</div><div class="shrink-0" style="display:flex;margin-top:.45rem">${chips}</div></div>`;
         }
         function getWeatherHTML() {
             const p = activePlace();
@@ -3235,11 +3302,13 @@
                 </div>`;
         }
         function getMerossHTML() {
-            const inp = 'w-full bg-black border border-zinc-800 rounded-lg px-2 py-1.5 text-xs text-white outline-none';
-            return `<div id="ms-root" class="w-full h-full flex flex-col items-center justify-center gap-2 p-2 min-h-0 min-w-0 overflow-hidden">
-                <div class="flex items-center gap-2 text-xs text-theme-secondary shrink-0"><i id="ms-dot" class="inline-block rounded-full" style="width:10px;height:10px;background:#71717a"></i><span id="ms-name" class="font-bold"></span><button onclick="msCfgToggle()" class="rounded-xl bg-zinc-900 border border-zinc-600 text-zinc-100 flex items-center justify-center active:scale-95" style="min-width:3.2rem;height:3.2rem;font-size:1.7rem;line-height:1" title="Ustawienia gniazdka">⚙</button></div>
+            return `<div id="ms-root" class="w-full h-full flex flex-col items-center min-h-0 min-w-0 overflow-hidden" style="padding:.1rem">
+                <div class="w-full flex justify-end shrink-0"><button onclick="msCfgToggle()" class="rounded-xl bg-zinc-900 border border-zinc-600 text-zinc-100 flex items-center justify-center active:scale-95" style="min-width:3.2rem;height:3.2rem;font-size:1.7rem;line-height:1" title="Ustawienia gniazdka">⚙</button></div>
+                <div class="flex-1 min-h-0 w-full flex flex-col items-center justify-center" style="padding-bottom:.6rem">
+                <div class="flex items-center text-xs text-theme-secondary shrink-0" style="margin-bottom:1rem"><i id="ms-dot" class="inline-block rounded-full" style="width:10px;height:10px;background:#71717a;margin-right:.55rem"></i><span id="ms-name" class="font-bold"></span></div>
                 <button id="ms-btn" onclick="msToggle()" class="rounded-full flex items-center justify-center shrink-0" style="width:7rem;height:7rem;border:4px solid #52525b;background:rgba(0,0,0,.35);color:#a1a1aa" aria-label="Włącz lub wyłącz gniazdko"><svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 6a7.75 7.75 0 1 0 10 0"/><path d="M12 4l0 8"/></svg></button>
-                <div id="ms-status" class="text-sm font-bold text-center shrink-0" style="line-height:1.25"></div>
+                <div id="ms-status" class="text-sm font-bold text-center shrink-0" style="line-height:1.25;margin-top:1.1rem"></div>
+                </div>
                 </div>`;
         }
 
@@ -4136,6 +4205,7 @@
         function renderConfigModal() {
             syncFontControls();
             syncLookControls();
+            syncCalFunControls();
             renderBackupUI();
             renderSsConfig();
             renderPagesBox();
