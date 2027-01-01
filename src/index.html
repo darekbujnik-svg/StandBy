@@ -179,6 +179,20 @@
         }
 
 
+        .wxh-hero { flex: 0 0 38%; min-width: 0; border-radius: 1rem; padding: .4rem .5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); color: #fff; }
+        .wxh-ic { font-size: 3.2rem; font-size: clamp(2.2rem, 6.5vw, 4.6rem); line-height: 1; animation: wxhf 5s ease-in-out infinite; filter: drop-shadow(0 4px 10px rgba(0,0,0,.35)); }
+        @keyframes wxhf { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+        .wxh-tp { font-weight: 800; font-size: 2rem; font-size: clamp(1.6rem, 4.6vw, 3.2rem); line-height: 1.05; margin-top: .15rem; }
+        .wxh-sm { font-size: .78rem; opacity: .85; }
+        .wxh-ds { font-weight: 700; font-size: .85rem; margin-top: .1rem; }
+        .wxh-pl { font-size: .68rem; opacity: .7; margin-top: .1rem; }
+        .wxh-grid { flex: 1 1 0; min-width: 0; margin-left: .45rem; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); grid-gap: .35rem; }
+        .wxh-t { background: rgba(255,255,255,.05); border: 1px solid var(--border-color); border-radius: .7rem; padding: .2rem .45rem; display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 0; overflow: hidden; }
+        .wxh-t span { font-size: .62rem; text-transform: uppercase; letter-spacing: .06em; color: var(--text-secondary); white-space: nowrap; }
+        .wxh-t b { font-size: .95rem; font-weight: 800; color: var(--text-primary); white-space: nowrap; line-height: 1.15; }
+        .wxh-t em { font-style: normal; font-size: .65rem; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .wxh-empty { margin: auto; color: var(--text-secondary); font-size: .85rem; text-align: center; }
+
         /* === WYGLĄD: ramka + metalowe motywy === */
         body.frame-on .widget-card { border-radius: 1.1rem; --fr-a: #3f3f46; --fr-b: #0a0a0c; box-shadow: inset 0 0 0 2px var(--fr-a), inset 0 0 0 6px var(--fr-b), 0 6px 16px rgba(0,0,0,.55); }
         body.frame-on.mt-rust .widget-card { --fr-a: #6b3a22; --fr-b: #1a0f0a; }
@@ -646,6 +660,7 @@
                         <button onclick="setCalendarStyle('flip')" data-calstyle="flip" class="py-2 rounded-xl text-xs font-bold border transition">Kalendarz Flip</button>
                         <button onclick="setCalendarStyle('week')" data-calstyle="week" class="py-2 rounded-xl text-xs font-bold border transition">Tygodniowy (Pn–Nd)</button>
                         <button onclick="setCalendarStyle('roll')" data-calstyle="roll" class="py-2 rounded-xl text-xs font-bold border transition">Kroczący (−3 / +3 dni)</button>
+                        <button onclick="setCalendarStyle('wxday')" data-calstyle="wxday" class="py-2 rounded-xl text-xs font-bold border transition">Dzień + pogoda (kroczący)</button>
                         <button onclick="setCalendarStyle('retro')" data-calstyle="retro" class="py-2 rounded-xl text-xs font-bold border transition">Dzienny retro (lata 90)</button>
                     </div>
                 </div>
@@ -713,6 +728,7 @@
     <!-- screensaver overlay -->
     <div id="ss-overlay" class="hidden" style="position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;z-index:300;background:#000" onpointerdown="ssStop('touch')">
         <canvas id="ss-canvas" style="width:100%;height:100%;display:block"></canvas>
+        <video id="ss-video" muted loop playsinline preload="auto" src="media/fire.mp4" onerror="ssVideoFail()" style="position:absolute;left:0;top:0;width:100%;height:100%;object-fit:cover;display:none;background:#000"></video>
         <img id="ss-photo" alt="" style="position:absolute;left:0;top:0;width:100%;height:100%;display:none;background:#000">
         <div id="ss-clock" style="position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;color:#fff;font-family:Inter,system-ui,sans-serif;white-space:nowrap">
             <div id="ss-time" style="font-size:clamp(4.5rem,18vw,13rem);font-weight:600;line-height:1;letter-spacing:.03em;color:transparent;-webkit-text-stroke:1.6px rgba(255,255,255,.85)"></div>
@@ -1086,7 +1102,7 @@
                     if (state.clockStyle === 'flip') {
                         return `
                         <div class="w-full h-full flex flex-col items-center justify-center gap-3 p-2">
-                            <div id="clk-flip-date" class="text-theme-accent font-bold uppercase tracking-widest" style="font-size: clamp(0.7rem, 1.5vw, 1.1rem);"></div>
+                            <div class="flex flex-col items-center" style="line-height:1.05"><div id="clk-flip-day" class="text-theme-accent font-extrabold uppercase tracking-widest" style="font-size: clamp(1.9rem, 4.4vw, 3.3rem);"></div><div id="clk-flip-date" class="text-theme-accent font-bold uppercase tracking-widest" style="font-size: clamp(0.7rem, 1.5vw, 1.1rem);margin-top:.25rem"></div></div>
                             <div class="flex items-center justify-center gap-3 w-full max-w-md flex-1 max-h-[65%]">
                                 <div class="flip-card w-1/2 h-full rounded-2xl flex items-center justify-center">
                                     <span id="clk-h" class="mono-digits font-extrabold text-theme-primary leading-none" style="font-size: clamp(2.5rem, 9vw, 8rem);">00</span>
@@ -1349,7 +1365,9 @@
             if (dateEl) dateEl.textContent = `${now.getDate()} ${PL_MONTHS_GEN[now.getMonth()]} ${now.getFullYear()}`;
             updateExtraClocks(now, s);
             updateWxLocalTime();
-            if (flipDate) flipDate.textContent = `${PL_DAYS[now.getDay()]} • ${now.getDate()} ${PL_MONTHS_GEN[now.getMonth()]}`;
+            if (flipDate) flipDate.textContent = `${now.getDate()} ${PL_MONTHS_GEN[now.getMonth()]}`;
+            const flipDay = document.getElementById('clk-flip-day');
+            if (flipDay) flipDay.textContent = PL_DAYS[now.getDay()];
 
             // Analog hands
             const ticks = document.getElementById('analog-ticks');
@@ -1598,7 +1616,7 @@
         let calCur = (() => { const n = new Date(); n.setHours(12, 0, 0, 0); return n; })();
         const calNoon = d => { const x = new Date(d); x.setHours(12, 0, 0, 0); return x; };
         function calUnit() { return state.calStyle === 'monthly' ? 'm' : state.calStyle === 'week' ? 'w' : 'd'; }
-        const calStart = () => { if (state.calStyle === 'roll') { const x = new Date(calCur); x.setDate(x.getDate() - 3); return x; } return mondayOf(0); };
+        const calStart = () => { if (state.calStyle === 'roll' || state.calStyle === 'wxday') { const x = new Date(calCur); x.setDate(x.getDate() - 3); return x; } return mondayOf(0); };
         function armCalReset() {
             clearTimeout(calResetTimer);
             calResetTimer = setTimeout(() => {
@@ -1634,7 +1652,7 @@
         function calLabel() {
             const d = calCur, u = calUnit();
             if (u === 'm') return `${PL_MONTHS_NOM[d.getMonth()]} ${d.getFullYear()}`;
-            if (u === 'w' || state.calStyle === 'roll') {
+            if (u === 'w' || state.calStyle === 'roll' || state.calStyle === 'wxday') {
                 const mon = calStart(), sun = new Date(mon); sun.setDate(mon.getDate() + 6);
                 return mon.getMonth() === sun.getMonth() ? `${mon.getDate()}–${sun.getDate()} ${PL_MONTHS_SHORT[sun.getMonth()]} ${sun.getFullYear()}` : `${mon.getDate()} ${PL_MONTHS_SHORT[mon.getMonth()]} – ${sun.getDate()} ${PL_MONTHS_SHORT[sun.getMonth()]} ${sun.getFullYear()}`;
             }
@@ -1659,6 +1677,7 @@
         function setBrush(b) { calBrush = b; renderGrid(); }
 
         function calDayTap(key) {
+            if (!calBrush && state.calStyle === 'wxday' && key !== dkeyOf(calCur)) { const p = key.split('-'); calCur = new Date(+p[0], +p[1] - 1, +p[2], 12, 0, 0, 0); calSyncView(); updateCalendarUI(); armCalReset(); return; }
             if (!calBrush) { openDayModal(key); return; }
             const e = shifts[key] || {};
             if (calBrush === '-') {
@@ -1697,7 +1716,7 @@
             const dyn = document.getElementById('cal-body');
             if (!dyn) return;
             const mon = calStart(), sun = new Date(mon); sun.setDate(mon.getDate() + 6);
-            const tk = todayKey(), ck = dkeyOf(calCur), isRoll = state.calStyle === 'roll';
+            const tk = todayKey(), ck = dkeyOf(calCur), isRoll = state.calStyle === 'roll' || state.calStyle === 'wxday';
             const label = mon.getMonth() === sun.getMonth()
                 ? `${mon.getDate()}–${sun.getDate()} ${PL_MONTHS_SHORT[sun.getMonth()]} ${sun.getFullYear()}`
                 : `${mon.getDate()} ${PL_MONTHS_SHORT[mon.getMonth()]} – ${sun.getDate()} ${PL_MONTHS_SHORT[sun.getMonth()]} ${sun.getFullYear()}`;
@@ -1723,9 +1742,50 @@
                     <span class="wk-day"><span class="block font-bold ${wkend ? 'text-red-400' : 'text-theme-secondary'}" style="font-size:.75rem">${DAY_SHORT[d.getDay()]}</span><span class="block mono-digits font-extrabold ${isToday ? 'text-theme-accent' : 'text-theme-primary'}" style="font-size:1.35rem">${d.getDate()}</span></span>
                     <span class="flex-1 min-w-0 text-[12px] leading-tight text-theme-primary" style="overflow:hidden;text-overflow:ellipsis">${entryLineHTML(key, true) || '<span class="text-zinc-600">—</span>'}</span></button>`;
             }
+            if (state.calStyle === 'wxday') {
+                dyn.innerHTML = `
+                <div style="flex:1 1 0;min-height:0;display:flex;overflow:hidden">${wxDayHeroHTML(ck)}</div>
+                <div class="wk-grid" style="flex:0 0 36%;min-height:0;margin-top:.4rem">${rows}</div>
+                <div class="pend-line text-center">${pendHTML()}</div>`;
+                return;
+            }
             dyn.innerHTML = `
                 <div class="${grid ? 'wk-grid' : 'flex flex-col flex-1 min-h-0 gap-1'}">${rows}</div>
                 <div class="pend-line text-center">${pendHTML()}</div>`;
+        }
+        /* === Styl "Dzień + pogoda": grafika pogodowa i dane wybranego dnia nad paskiem kroczącym === */
+        function wxDayHeroHTML(key) {
+            const w = weatherData, tk = todayKey();
+            const tile = (l, v, sub) => `<div class="wxh-t"><span>${l}</span><b>${v}</b>${sub ? `<em>${sub}</em>` : ''}</div>`;
+            if (!w) return `<div class="wxh-empty">Brak danych pogodowych (sprawdź internet).</div>`;
+            const place = activePlace ? (activePlace().name || '') : '';
+            let inf, isDay = true, big, small, tiles = '', fxDesc;
+            if (key === tk) {
+                inf = wmoInfo(w.code, w.isDay); isDay = w.isDay;
+                big = fmtT(w.temp) + '°'; small = 'odczuwalna ' + fmtT(w.feels) + '°';
+                const b = wxBft(w.wind || 0), di = Math.round(((w.windDir || 0) % 360) / 45) % 8, p = w.pmsl != null ? w.pmsl : w.press, tr = w.ptrend;
+                const arrow = `<i style="display:inline-block;transform:rotate(${Math.round((w.windDir || 0) + 180)}deg);font-style:normal">↑</i>`;
+                tiles = tile('Wiatr', `${arrow} ${Math.round(w.wind || 0)} km/h`, `${WX_DIRS[di]} · ${b.n}°B${w.gust != null ? ' · porywy ' + Math.round(w.gust) : ''}`)
+                    + tile('Ciśnienie', p != null ? Math.round(p) + ' hPa' : '--', tr == null ? '' : (tr > 0.9 ? '↗ rośnie' : tr < -0.9 ? '↘ spada' : '→ stałe'))
+                    + tile('Wilgotność', w.hum != null ? w.hum + '%' : '--', w.cloud != null ? 'chmury ' + Math.round(w.cloud) + '%' : '')
+                    + tile('Opady', (w.precip != null ? Math.round(w.precip * 10) / 10 : 0) + ' mm', 'szansa ' + (w.pop != null ? w.pop : 0) + '%')
+                    + tile('Słońce', w.sunrise.slice(11, 16) + ' – ' + w.sunset.slice(11, 16), w.uv != null ? 'UV ' + Math.round(w.uv * 10) / 10 : '')
+                    + tile('Księżyc', wxMoon(new Date()).e + ' ' + wxMoon(new Date()).pct + '%', wxMoon(new Date()).n);
+            } else {
+                const dy = w.days.find(x => x.date === key);
+                if (!dy) return `<div class="wxh-empty">Prognoza dostępna tylko na najbliższe 10 dni.</div>`;
+                inf = wmoInfo(dy.code, true);
+                big = fmtT(dy.max) + '°'; small = 'min ' + fmtT(dy.min) + '°';
+                const moon = wxMoon(new Date(key + 'T12:00:00'));
+                tiles = tile('Wiatr maks.', dy.wmax != null ? Math.round(dy.wmax) + ' km/h' : '--', dy.gmax != null ? 'porywy ' + Math.round(dy.gmax) : '')
+                    + tile('Szansa opadów', dy.pop != null ? dy.pop + '%' : '--', '')
+                    + tile('Suma opadów', dy.psum != null ? Math.round(dy.psum * 10) / 10 + ' mm' : '--', '')
+                    + tile('Słońce', dy.rise.slice(11, 16) + ' – ' + dy.set.slice(11, 16), '')
+                    + tile('Księżyc', moon.e + ' ' + moon.pct + '%', moon.n)
+                    + tile('Prognoza', 'na ' + parseInt(key.slice(8, 10), 10) + '.' + key.slice(5, 7), '');
+            }
+            const sk = skyFor(inf.fx, isDay) || ['#1d2433', '#3a4a63'];
+            return `<div class="wxh-hero" style="background:linear-gradient(160deg,${sk[0]},${sk[1]})"><div class="wxh-ic">${inf.icon}</div><div class="wxh-tp">${big}</div><div class="wxh-sm">${small}</div><div class="wxh-ds">${inf.desc}</div>${place ? `<div class="wxh-pl">${esc(place)}</div>` : ''}</div><div class="wxh-grid">${tiles}</div>`;
         }
         /* === SZCZEGÓŁOWA POGODA W WIDOKU DNIA === */
         const WX_DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -1831,7 +1891,7 @@
         }
 
         function getCalendarHTML() {
-            if (state.calStyle === 'week' || state.calStyle === 'roll' || state.calStyle === 'retro') {
+            if (state.calStyle === 'week' || state.calStyle === 'roll' || state.calStyle === 'wxday' || state.calStyle === 'retro') {
                 return `<div class="cal-root"><div id="cal-dyn" class="flex flex-col h-full min-w-0 min-h-0 overflow-hidden"><div id="cal-head" class="shrink-0"></div><div id="cal-body" class="flex flex-col flex-1 min-h-0 min-w-0" style="margin-top:.4rem"></div></div></div>`;
             }
             if (state.calStyle === 'flip') {
@@ -1962,7 +2022,7 @@
             const today = now.getDate(), tY = now.getFullYear(), tM = now.getMonth();
             calSyncView();
             const head = document.getElementById('cal-head'); if (head) head.innerHTML = calHeadHTML();
-            if (state.calStyle === 'week' || state.calStyle === 'roll') { updateWeekUI(); return; }
+            if (state.calStyle === 'week' || state.calStyle === 'roll' || state.calStyle === 'wxday') { updateWeekUI(); return; }
             if (state.calStyle === 'retro') { updateRetroUI(); return; }
 
             if (state.calStyle === 'flip') {
@@ -2099,7 +2159,7 @@
                 Object.keys(wxCacheAll).forEach(k => { if (!keep.has(k)) delete wxCacheAll[k]; });
                 try { localStorage.setItem('sb_wx_cache', JSON.stringify(wxCacheAll)); } catch (e) {}
                 if (wxActive()) renderGrid();
-                try { if (calActive() && (state.calStyle === 'retro')) updateCalendarUI(); } catch (e2) {}
+                try { if (calActive() && (state.calStyle === 'retro' || state.calStyle === 'wxday')) updateCalendarUI(); } catch (e2) {}
             } catch (e) {
                 if (key !== placeKey(activePlace())) return;
                 if (!weatherData) weatherError = true; else weatherData.stale = true;
@@ -3186,7 +3246,7 @@
         /* ====================================================================
            WYGASZACZ (animacje) + CZUJNIK ŚWIATŁA / JASNOŚĆ AUTOMATYCZNA
            ==================================================================== */
-        const SS_THEMES_LIST = [['fire', '🔥', 'Kominek'], ['dim', '🌑', 'Przyciemnij bieżący ekran'], ['black', '⬛', 'Czarny + zegar'], ['photo', '🖼', 'Zdjęcia z galerii']];
+        const SS_THEMES_LIST = [['fire', '🔥', 'Kominek (film)'], ['dim', '🌑', 'Przyciemnij bieżący ekran'], ['black', '⬛', 'Czarny + zegar'], ['photo', '🖼', 'Zdjęcia z galerii']];
         let ssCfg = { theme: 'fire', idle: 0, dark: false, lux: 15, motion: false, auto: false, eco: false, pint: 5, pclock: false, pfill: false, dimLevel: 8, night: { on: false, from: '00:00', to: '06:00', wakeLight: true, lux: 25, snooze: 10 } };
         try { const o = JSON.parse(localStorage.getItem('sb_ss') || 'null'); if (o) for (const k in o) ssCfg[k] = o[k]; } catch (e) {}
         if (['fire', 'dim', 'black', 'photo'].indexOf(ssCfg.theme) < 0) ssCfg.theme = 'fire';
@@ -3301,6 +3361,8 @@
             return run;
         }
         function ssPanelStart() {
+            const pv = document.getElementById('ss-panel-video');
+            if (pv && !ssActive) { try { const pr = pv.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} } else if (pv) { try { pv.pause(); } catch (e) {} }
             const cv = document.getElementById('ss-panel-canvas');
             if (ssPanelRunner && (cv !== ssPanelCanvas || !cv)) { ssPanelRunner.stop = true; ssPanelRunner = null; }
             if (cv && !ssPanelRunner && !ssActive && SS_THEMES[ssCfg.theme]) { ssPanelCanvas = cv; ssPanelRunner = ssRun(cv, ssCfg.theme, 0.5); }
@@ -3308,7 +3370,7 @@
         function getSsWidgetHTML() {
             const chips = SS_THEMES_LIST.map(t => `<button onclick="ssSet('theme','${t[0]}')" class="px-2.5 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 ${ssCfg.theme === t[0] ? 'bg-theme-accent text-black' : 'bg-zinc-900 text-zinc-300 border border-zinc-800'}" style="min-height:32px">${t[1]} ${t[2]}</button>`).join('');
             return `<div class="w-full h-full flex flex-col gap-1.5 p-1 min-h-0">
-                <canvas id="ss-panel-canvas" class="flex-1 min-h-0 w-full rounded-xl bg-black" onclick="ssStart('manual')"></canvas>
+                ${ssCfg.theme === 'fire' && !ssVidBad ? `<video id="ss-panel-video" muted loop playsinline autoplay preload="auto" src="media/fire.mp4" onerror="ssVidBad=true;renderGrid()" onclick="ssStart('manual')" class="flex-1 min-h-0 w-full rounded-xl bg-black" style="object-fit:cover"></video>` : `<canvas id="ss-panel-canvas" class="flex-1 min-h-0 w-full rounded-xl bg-black" onclick="ssStart('manual')"></canvas>`}
                 <div class="flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">${chips}</div>
                 <button onclick="ssStart('manual')" class="shrink-0 rounded-xl bg-zinc-900 border border-zinc-700 text-theme-primary font-bold text-xs" style="min-height:40px">⛶ Uruchom na pełnym ekranie</button></div>`;
         }
@@ -3321,6 +3383,8 @@
             else if (ssCfg.auto) b = ssBright;
             try { StandByNative.setScreenBrightness(b); } catch (e) {}
         }
+        let ssVidBad = false;
+        function ssVideoFail() { ssVidBad = true; if (ssActive && ssCfg.theme === 'fire') { const cv = document.getElementById('ss-canvas'); document.getElementById('ss-video').style.display = 'none'; cv.style.display = 'block'; if (!ssRunner) ssRunner = ssRun(cv, 'fire', 0.5); } }
         function ssStart(why) {
             if (ssActive) return;
             ssActive = true;
@@ -3330,9 +3394,13 @@
             ov.style.background = ssMode === 'dim' ? (window.StandByNative ? 'transparent' : 'rgba(0,0,0,.85)') : '#000';
             if (ssPanelRunner) { ssPanelRunner.stop = true; ssPanelRunner = null; }
             const animated = ssMode === 'theme' && !!SS_THEMES[ssCfg.theme], isPhoto = ssMode === 'theme' && ssCfg.theme === 'photo';
-            document.getElementById('ss-canvas').style.display = animated ? 'block' : 'none';
+            const useVid = animated && ssCfg.theme === 'fire' && !ssVidBad;
+            document.getElementById('ss-canvas').style.display = animated && !useVid ? 'block' : 'none';
+            const vid = document.getElementById('ss-video');
+            vid.style.display = useVid ? 'block' : 'none';
+            if (useVid) { try { vid.currentTime = Math.random() * 30; const pr = vid.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} } else { try { vid.pause(); } catch (e) {} }
             document.getElementById('ss-photo').style.display = isPhoto ? 'block' : 'none';
-            ssRunner = animated ? ssRun(document.getElementById('ss-canvas'), ssCfg.theme, 0.5) : null;
+            ssRunner = animated && !useVid ? ssRun(document.getElementById('ss-canvas'), ssCfg.theme, 0.5) : null;
             clearInterval(PH.timer);
             if (isPhoto) { PH.idx = Math.floor(Math.random() * Math.max(1, PH.list.length)); ssShowPhoto(); if (ssCfg.pint > 0 && PH.list.length > 1) PH.timer = setInterval(() => { PH.idx++; ssShowPhoto(); }, ssCfg.pint * 60000); }
             ssLuxBase = ssLux;
@@ -3363,6 +3431,7 @@
             if (wasMode === 'night' && why !== 'schedule') ssNightSnooze = Date.now() + Math.max(1, ssCfg.night.snooze || 10) * 60000;
             ssApplyBright();
             if (ssRunner) { ssRunner.stop = true; ssRunner = null; }
+            try { document.getElementById('ss-video').pause(); } catch (e) {}
             clearInterval(ssClockTimer); clearInterval(PH.timer);
             document.getElementById('ss-overlay').classList.add('hidden');
             ssMotionStop();

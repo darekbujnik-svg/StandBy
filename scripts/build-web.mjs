@@ -1,7 +1,7 @@
 // Buduje www/: index.html + lokalny Tailwind + lokalne fonty (działa offline).
 import { execSync } from 'node:child_process';
 import { transformSync } from 'esbuild';
-import { mkdirSync, copyFileSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
+import { mkdirSync, readdirSync, copyFileSync, readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs';
 
 rmSync('www', { recursive: true, force: true });
 mkdirSync('www/fonts', { recursive: true });
@@ -16,6 +16,7 @@ writeFileSync('www/app.js', js);
 html = html.replace(main[0], '<script src="app.js"></script>');
 html = html.replace(/<style>([\s\S]*?)<\/style>/, (_, css) => `<style>${transformSync(css, { loader: 'css', target: TARGET }).code}</style>`);
 writeFileSync('www/index.html', html);
+if (existsSync('src/media')) { mkdirSync('www/media', { recursive: true }); for (const f of readdirSync('src/media')) copyFileSync('src/media/' + f, 'www/media/' + f); }
 writeFileSync('www/version.json', JSON.stringify({ sha: process.env.GITHUB_SHA || '', time: new Date().toISOString() }));
 
 execSync('npx tailwindcss -c tailwind.config.js -i src/input.css -o www/tailwind.css --minify', { stdio: 'inherit' });
