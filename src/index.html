@@ -180,10 +180,10 @@
 
 
 .calfun { flex: 0 0 auto; display: flex; align-items: center; margin-bottom: .4rem; padding: .45rem .7rem; border-radius: .9rem; background: rgba(255,255,255,.05); border: 1px solid var(--border-color); font-size: .88rem; font-size: clamp(.78rem, 1.5vw, 1rem); line-height: 1.3; color: var(--text-primary); }
-        .wxh-rich { flex: 1 1 0; min-width: 0; margin-left: .6rem; overflow-y: auto; font-size: .9rem; display: grid; grid-template-columns: 1fr 1fr; grid-column-gap: .8rem; align-content: start; }
+        .wxh-rich { flex: 1 1 0; min-width: 0; margin-left: .6rem; overflow: hidden; font-size: .85rem; display: grid; grid-template-columns: 1fr 1fr; grid-column-gap: .8rem; align-content: start; }
         .wxh-rich .wxr-c1 { grid-column: 1 / 3; }
         .wxr-l { font-size: .62rem; text-transform: uppercase; letter-spacing: .1em; color: var(--text-secondary); font-weight: 700; }
-        .wxr-v { font-weight: 800; color: var(--text-primary); line-height: 1.15; }
+        .wxr-v { white-space: nowrap; font-size: 1rem; font-weight: 800; color: var(--text-primary); line-height: 1.15; }
         .wxr-row { display: flex; align-items: center; margin-top: .4rem; min-width: 0; }
         .wxr-c1 { margin-bottom: .1rem; }
         .wxh-hero { flex: 0 0 38%; min-width: 0; border-radius: 1rem; padding: .4rem .5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); color: #fff; }
@@ -490,8 +490,8 @@
         .wk-fairs { display: flex; flex-wrap: wrap; gap: 2px; justify-content: center; margin-bottom: 3px; }
         .pend-line { font-size: 11px; color: var(--text-secondary, #a1a1aa); flex-shrink: 0; line-height: 1.3; }
         .pend-line b { color: #34d399; font-weight: 800; }
-        #page-dots { position: fixed; bottom: 5px; left: 50%; transform: translateX(-50%); z-index: 40; display: none; gap: 8px; padding: 5px 9px; border-radius: 999px; background: rgba(0,0,0,.45); }
-        #page-dots i { display: block; width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,.35); }
+        #page-dots { position: fixed; bottom: 5px; left: 50%; transform: translateX(-50%); z-index: 40; display: none; padding: 7px 6px; border-radius: 999px; background: rgba(0,0,0,.45); }
+        #page-dots i { display: block; width: 11px; height: 11px; margin: 0 9px; border-radius: 50%; background: rgba(255,255,255,.35); }
         #page-dots i.on { background: var(--accent-color, #fff); }
         @keyframes pgL { from { transform: translateX(46px); opacity: .15; } to { transform: none; opacity: 1; } }
         @keyframes pgR { from { transform: translateX(-46px); opacity: .15; } to { transform: none; opacity: 1; } }
@@ -613,7 +613,7 @@
     <div id="page-dots"></div>
 
     <!-- FLOATING BOTTOM CONTROL DOCK -->
-    <nav id="controls-dock" class="fixed bottom-3 right-3 z-50 bg-zinc-900/85 backdrop-blur-md border border-zinc-700/70 rounded-full pl-1.5 pr-2 py-1.5 flex items-center gap-1.5 shadow-2xl">
+    <nav id="controls-dock" class="fixed bottom-1 right-2 z-50 bg-zinc-900/85 backdrop-blur-md border border-zinc-700/70 rounded-full pl-1.5 pr-2 py-1.5 flex items-center gap-1.5 shadow-2xl">
         <span id="dock-handle" class="text-zinc-500 text-sm px-1 select-none" title="Przeciągnij pasek">⠿</span>
         <button onclick="nextPage()" id="btn-page" class="h-10 min-w-[2.5rem] px-2 rounded-full bg-black/60 border border-zinc-700 text-zinc-200 text-xs font-bold items-center justify-center hover:text-white transition" style="display:none" title="Następna strona paneli (można też przesunąć palcem)">1/1</button>
         <button onclick="openConfigModal()" class="w-10 h-10 rounded-full bg-theme-accent text-black font-bold text-base flex items-center justify-center active:scale-95 transition" title="Konfiguracja">⚙</button>
@@ -908,7 +908,6 @@
             { id: 'app', name: 'Aplikacja / strona', icon: '🧩' },
             { id: 'camera', name: 'Kamerka z alarmem', icon: '📹' },
             { id: 'timer', name: 'Stoper / Minutnik', icon: '⏱' },
-            { id: 'minutnik', name: 'Minutnik kuchenny', icon: '🍳' },
             { id: 'screensaver', name: 'Wygaszacz (animacje)', icon: '🌌' },
             { id: 'meross', name: 'Gniazdko Meross', icon: '🔌' }
         ];
@@ -1038,6 +1037,7 @@
 
         /* === RENDER DYNAMIC GRID === */
         function renderGrid() {
+            state.activeWidgets = state.activeWidgets.map(x => x === 'minutnik' ? 'timer' : x).filter((x, i, ar) => ar.indexOf(x) === i);
             const grid = document.getElementById('widgets-grid');
             state.activeWidgets = state.activeWidgets.filter(id => ALL_WIDGETS.some(w => w.id === id));
             if (!state.activeWidgets.length) state.activeWidgets = ['clock'];
@@ -1300,8 +1300,6 @@
                 case 'timer':
                     return getTimerHTML();
 
-                case 'minutnik':
-                    return '<div id="mc-root" class="w-full h-full min-h-0 min-w-0">' + mcHTML() + '</div>';
 
                 case 'screensaver':
                     return getSsWidgetHTML();
@@ -1861,7 +1859,7 @@
                     lb += `<text x="${px(i).toFixed(1)}" y="99" font-size="9" text-anchor="middle" fill="${dim}">${pad2(x.h)}</text>`;
                     if (i % 3 === 0 || i === hs.length - 1) dots += `<circle cx="${px(i).toFixed(1)}" cy="${py(x.temp).toFixed(1)}" r="3" fill="#4ade80"/><text x="${px(i).toFixed(1)}" y="${(py(x.temp) - 7).toFixed(1)}" font-size="10" font-weight="700" text-anchor="middle" fill="${tone}">${fmtT(x.temp)}°</text>`;
                 });
-                c1 = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:6.5rem;display:block"><polyline points="${pts}" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>${dots}${bars}${lb}</svg>`;
+                c1 = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:5.4rem;display:block"><polyline points="${pts}" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>${dots}${bars}${lb}</svg>`;
             }
             /* 2. wiatr: kompas + skala Beauforta */
             const b = wxBft(w.wind || 0), di = Math.round(((w.windDir || 0) % 360) / 45) % 8, rot = Math.round((w.windDir || 0) + 180), bf = Math.min(12, b.n);
@@ -1892,10 +1890,10 @@
             const uv = w.uv != null ? w.uv : 0, mo = wxMoon(new Date());
             const uvb = `<div style="position:relative;height:9px;border-radius:5px;background:linear-gradient(90deg,#4ade80,#facc15 35%,#f97316 60%,#ef4444 80%,#a855f7);margin:.3rem 0 .1rem"><i style="position:absolute;top:-3px;left:${Math.min(100, uv / 11 * 100).toFixed(1)}%;width:4px;height:15px;margin-left:-2px;border-radius:2px;background:#fff"></i></div><div style="display:flex;justify-content:space-between;font-size:.58rem;color:${dim}"><span>UV 0</span><span>11+</span></div>`;
             return `<div class="wxr-c1">${c1 ? `<div class="wxr-l">Najbliższe 12 h — temperatura i szansa opadów</div>${c1}` : ''}</div>`
-                + `<div class="wxr-row"><div style="flex:0 0 34%;min-width:3rem">${compass}</div><div style="flex:1;min-width:0;margin-left:.6rem"><div class="wxr-l">Wiatr ${WX_DIRS[di]}</div><div class="wxr-v" style="font-size:1.15rem">${Math.round(w.wind || 0)} km/h <small style="font-size:.65rem;font-weight:600;color:${dim}">${w.gust != null ? 'porywy ' + Math.round(w.gust) : ''}</small></div>${wbar}</div></div>`
-                + (gauge ? `<div class="wxr-row"><div style="flex:0 0 34%;min-width:3rem">${gauge}</div><div style="flex:1;min-width:0;margin-left:.6rem"><div class="wxr-l">Ciśnienie ${trTxt}</div><div class="wxr-v" style="font-size:1.15rem">${Math.round(p)} hPa</div>${spark}</div></div>` : '')
+                + `<div class="wxr-row"><div style="flex:0 0 4rem">${compass}</div><div style="flex:1;min-width:0;margin-left:.4rem"><div class="wxr-l">Wiatr ${WX_DIRS[di]}</div><div class="wxr-v" style="font-size:.95rem">${Math.round(w.wind || 0)} km/h <small style="font-size:.65rem;font-weight:600;color:${dim}">${w.gust != null ? 'porywy ' + Math.round(w.gust) : ''}</small></div>${wbar}</div></div>`
+                + (gauge ? `<div class="wxr-row"><div style="flex:0 0 4rem">${gauge}</div><div style="flex:1;min-width:0;margin-left:.4rem"><div class="wxr-l">Ciśnienie ${trTxt}</div><div class="wxr-v" style="font-size:.95rem">${Math.round(p)} hPa</div>${spark}</div></div>` : '')
                 + `<div class="wxr-row">${bar('Wilgotność', w.hum, '#38bdf8')}<div style="width:.8rem"></div>${bar('Zachmurzenie', w.cloud, '#a1a1aa')}</div>`
-                + `<div class="wxr-row"><div style="flex:0 0 42%;min-width:4rem">${sun}</div><div style="flex:1;min-width:0;margin-left:.6rem"><div class="wxr-l">Słońce · UV ${Math.round(uv * 10) / 10}</div><div class="wxr-v" style="font-size:1rem">${up ? 'do zachodu ' : 'do wschodu '}${Math.floor(left / 60)}:${pad2(left % 60)}</div>${uvb}<div style="font-size:.7rem;color:${dim};margin-top:.15rem">${mo.e} Księżyc ${mo.pct}% · ${mo.n}</div></div></div>`;
+                + `<div class="wxr-row"><div style="flex:0 0 5.2rem">${sun}</div><div style="flex:1;min-width:0;margin-left:.4rem"><div class="wxr-l">Słońce · UV ${Math.round(uv * 10) / 10}</div><div class="wxr-v" style="font-size:.85rem">${up ? 'do zachodu ' : 'do wschodu '}${Math.floor(left / 60)}:${pad2(left % 60)}</div>${uvb}<div style="font-size:.62rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:${dim};margin-top:.1rem">${mo.e} ${mo.pct}% · ${mo.n}</div></div></div>`;
         }
         function wxDayHeroHTML(key) {
             const w = weatherData, tk = todayKey();
@@ -4058,7 +4056,7 @@
             // ---- timer
             if ((nm = t.match(/minutnik\D*(\d{1,3})\s*(min|sek|s\b)?/))) {
                 const n = +nm[1], isSec = /^s/.test(nm[2] || '');
-                tm.mode = 'countdown'; tm.dur = (isSec ? n : n * 60) * 1000; tm.acc = 0; tm.done = false; tm.running = true; tm.startAt = Date.now();
+                tm.mode = 'countdown'; mc.dur = Math.max(1, Math.min(120, Math.ceil(isSec ? n / 60 : n))); mc.rep = 1; mc.k = 0; mc.done = false; mc.left = (isSec ? n * 1000 : mc.dur * 60000); mc.endAt = Date.now() + mc.left; mc.running = true; mcSave();
                 if (!state.activeWidgets.includes('timer')) setWidgetActive('timer', true); else renderGrid();
                 return `Minutnik: ${n} ${isSec ? 's' : 'min'} – start.`;
             }
@@ -4159,19 +4157,19 @@
         }
         function mcHTML() {
             const run = mc.running, rest = mc.k > 0 || (mc.left > 0 && mc.left < mc.dur * 60000);
-            const b = (l, f, cls) => `<button onclick="${f}" class="${cls || ''}" style="padding:.3rem .55rem;border-radius:.6rem;font-weight:800;font-size:.78rem;background:#27272a;color:#e4e4e7;border:1px solid #3f3f46;margin:0 .15rem .3rem 0">${l}</button>`;
-            const pr = [5, 10, 15, 20, 30, 45, 60, 90, 120].map(m => `<button onclick="mcSetDur(${m})" style="padding:.25rem .5rem;border-radius:999px;font-weight:700;font-size:.7rem;margin:0 .2rem .3rem 0;border:1px solid ${mc.dur === m ? '#dc2626' : '#3f3f46'};background:${mc.dur === m ? '#dc2626' : '#18181b'};color:${mc.dur === m ? '#fff' : '#a1a1aa'}">${m}${m >= 60 && m % 60 === 0 ? '' : ''}′</button>`).join('');
+            const b = (l, f, cls) => `<button onclick="${f}" class="${cls || ''}" style="min-width:2.9rem;padding:.6rem .7rem;border-radius:.7rem;font-weight:800;font-size:1rem;background:#27272a;color:#e4e4e7;border:1px solid #3f3f46;margin:0 .4rem .5rem 0">${l}</button>`;
+            const pr = [5, 10, 15, 20, 30, 45, 60, 90, 120].map(m => `<button onclick="mcSetDur(${m})" style="padding:.45rem .75rem;border-radius:999px;font-weight:800;font-size:.9rem;margin:0 .4rem .5rem 0;border:1px solid ${mc.dur === m ? '#dc2626' : '#3f3f46'};background:${mc.dur === m ? '#dc2626' : '#18181b'};color:${mc.dur === m ? '#fff' : '#a1a1aa'}">${m}${m >= 60 && m % 60 === 0 ? '' : ''}′</button>`).join('');
             const done = mc.done;
             return `<div style="display:flex;width:100%;height:100%;align-items:center;min-height:0">
-                <div style="flex:0 0 46%;max-width:46%;height:100%;display:flex;align-items:center;justify-content:center;min-width:0"><div style="width:100%;max-height:100%;max-width:18rem;position:relative">
+                <div style="flex:0 0 40%;max-width:40%;height:100%;display:flex;align-items:center;justify-content:center;min-width:0"><div style="width:100%;max-height:100%;max-width:18rem;position:relative">
                     <div style="position:relative;width:100%;padding-top:100%"><div style="position:absolute;left:0;top:0;right:0;bottom:0">${mcDial()}</div></div></div></div>
                 <div style="flex:1;min-width:0;margin-left:.7rem;display:flex;flex-direction:column;justify-content:center;height:100%;overflow:hidden">
-                    <div style="margin-bottom:.25rem">${mcLogo()}</div>
+                    <div style="margin-bottom:.4rem">${mcLogo()}</div>
                     <div id="mc-disp" class="mono-digits" style="font-weight:800;line-height:1;font-size:clamp(2rem,6.5vw,3.6rem);color:${done ? '#ef4444' : 'var(--text-primary)'}">${mcFmt(rest || run ? mcLeft() : mc.dur * 60000)}</div>
-                    <div id="mc-rep" style="font-size:.75rem;color:var(--text-secondary);margin:.15rem 0 .35rem">${mc.rep > 1 ? 'powtórzenie ' + Math.min(mc.rep, mc.k + 1) + ' z ' + mc.rep : 'jednorazowo'}${done ? ' · KONIEC' : ''}</div>
+                    <div id="mc-rep" style="font-size:.75rem;color:var(--text-secondary);margin:.3rem 0 .6rem">${mc.rep > 1 ? 'powtórzenie ' + Math.min(mc.rep, mc.k + 1) + ' z ' + mc.rep : 'jednorazowo'}${done ? ' · KONIEC' : ''}</div>
                     <div>${pr}</div>
-                    <div style="display:flex;align-items:center;flex-wrap:wrap">${b('−5', 'mcAdj(-5)')}${b('−1', 'mcAdj(-1)')}${b('+1', 'mcAdj(1)')}${b('+5', 'mcAdj(5)')}<span style="margin-left:.4rem;margin-bottom:.3rem;font-size:.75rem;color:var(--text-secondary)">powt.</span>${b('−', 'mcRep(-1)')}<b style="margin:0 .4rem .3rem 0;min-width:1.6rem;text-align:center;color:var(--text-primary)">×${mc.rep}</b>${b('+', 'mcRep(1)')}</div>
-                    <div style="display:flex"><button onclick="mcToggle()" style="flex:1;padding:.5rem;border-radius:.7rem;font-weight:800;background:${run ? '#3f3f46' : '#dc2626'};color:#fff;margin-right:.4rem">${run ? 'Pauza' : (rest ? 'Wznów' : 'Start')}</button><button onclick="mcReset()" style="padding:.5rem .9rem;border-radius:.7rem;font-weight:800;background:#18181b;color:#d4d4d8;border:1px solid #3f3f46">Reset</button></div>
+                    <div style="display:flex;align-items:center;flex-wrap:wrap">${b('−5', 'mcAdj(-5)')}${b('−1', 'mcAdj(-1)')}${b('+1', 'mcAdj(1)')}${b('+5', 'mcAdj(5)')}<span style="margin:0 .6rem .5rem .4rem;font-size:.85rem;color:var(--text-secondary)">powt.</span>${b('−', 'mcRep(-1)')}<b style="margin:0 .6rem .5rem 0;font-size:1.1rem;min-width:2rem;text-align:center;color:var(--text-primary)">×${mc.rep}</b>${b('+', 'mcRep(1)')}</div>
+                    <div style="display:flex"><button onclick="mcToggle()" style="flex:1;padding:.8rem;font-size:1.1rem;border-radius:.8rem;font-weight:800;margin-right:.6rem;background:${run ? '#3f3f46' : '#dc2626'};color:#fff;margin-right:.4rem">${run ? 'Pauza' : (rest ? 'Wznów' : 'Start')}</button><button onclick="mcReset()" style="padding:.8rem 1.2rem;font-size:1.05rem;border-radius:.8rem;font-weight:800;background:#18181b;color:#d4d4d8;border:1px solid #3f3f46">Reset</button></div>
                 </div></div>`;
         }
         function mcRender() { const el = document.getElementById('mc-root'); if (el) el.innerHTML = mcHTML(); }
@@ -4220,6 +4218,7 @@
         }
         function getTimerHTML() {
             const sw = tm.mode === 'stopwatch';
+            if (!sw) return `<div class="w-full h-full flex flex-col" style="padding:.2rem"><div class="flex border-b border-theme" style="padding-bottom:.4rem;margin-bottom:.4rem"><button onclick="tmSetMode('stopwatch')" class="flex-1 py-1.5 rounded-xl text-xs font-bold bg-zinc-900 text-zinc-400" style="margin-right:.5rem">Stoper</button><button class="flex-1 py-1.5 rounded-xl text-xs font-bold bg-theme-accent text-black">Minutnik</button></div><div id="mc-root" class="flex-1 min-h-0 min-w-0">${mcHTML()}</div></div>`;
             const tab = (m, l) => `<button onclick="tmSetMode('${m}')" class="flex-1 py-1.5 rounded-xl text-xs font-bold ${tm.mode === m ? 'bg-theme-accent text-black' : 'bg-zinc-900 text-zinc-400'}">${l}</button>`;
             const presets = sw ? '' : `<div class="flex justify-center gap-1.5 flex-wrap">${[1, 5, 10, 15, 30].map(m => `<button onclick="tmSetDur(${m})" class="px-2.5 py-1 rounded-full text-[11px] font-bold ${tm.dur === m * 60000 ? 'bg-theme-accent text-black' : 'bg-zinc-900 text-zinc-400 border border-zinc-800'}">${m} min</button>`).join('')}</div>`;
             return `
