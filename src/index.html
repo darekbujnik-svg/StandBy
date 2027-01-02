@@ -303,8 +303,8 @@
         /* === FLIP CARD (CLOCK & CALENDAR) === */
         .flip-card {
             background: linear-gradient(180deg, #1d1d20 0%, #141416 49.5%, #09090b 50%, #18181b 100%);
-            border: 1px solid var(--border-color);
-            box-shadow: 0 10px 26px rgba(0,0,0,0.85);
+            border: 1px solid rgba(205,214,228,.6);
+            box-shadow: 0 10px 26px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,.25), inset 0 0 0 1px rgba(160,172,190,.18);
             position: relative;
             overflow: hidden;
         }
@@ -2469,7 +2469,9 @@
                 const past = dy.date < tk, today = dy.date === tk, d = new Date(dy.date + 'T12:00:00');
                 return `<button onclick="wxdPick('${dy.date}')" class="wxdc${dy.date === key ? ' on' : ''}${past ? ' past' : ''}"><span class="wxdc-l">${today ? 'DZIŚ' : PL_DAYS_SHORT[d.getDay()] + ' ' + d.getDate()}</span><span class="wxdc-i">${wmoInfo(dy.code, true).icon}</span><b>${fmtT(dy.max)}°</b><small>${fmtT(dy.min)}°</small></button>`;
             }).join('');
-            return `<div class="flex flex-col h-full min-h-0 min-w-0"><div style="flex:1 1 0;min-height:0;display:flex;overflow:hidden">${wxDayHeroHTML(key)}</div><div class="shrink-0" style="display:flex;margin-top:.45rem">${chips}</div></div>`;
+            const pch = places.map((pl, i) => `<button ${i === state.placeIdx ? 'data-active="1"' : ''} onclick="setPlace(${i})" class="shrink-0 px-2.5 py-1 rounded-full text-[11px] font-bold whitespace-nowrap ${i === state.placeIdx ? 'bg-theme-accent text-black' : 'bg-zinc-900/80 text-zinc-400 border border-zinc-800'}" style="margin-right:.3rem">${pl.gps ? '📍 ' : ''}${esc(pl.name)}</button>`).join('');
+            const phead = `<div class="shrink-0 flex items-center" style="margin-bottom:.4rem;padding-right:4.5rem"><div id="wx-chips" class="relative flex-1 min-w-0 flex overflow-x-auto no-scrollbar">${pch}</div><button onclick="openPlacesModal()" class="w-7 h-7 shrink-0 rounded-lg bg-zinc-900/80 border border-zinc-800 text-xs" style="margin-left:.3rem" title="Miejsca i ustawienia">📍</button><button onclick="fetchWeather(true)" class="w-7 h-7 shrink-0 rounded-lg bg-zinc-900/80 border border-zinc-800 text-theme-secondary text-xs" style="margin-left:.3rem" title="Odśwież">↻</button></div>`;
+            return `<div class="flex flex-col h-full min-h-0 min-w-0">${phead}<div style="flex:1 1 0;min-height:0;display:flex;overflow:hidden">${wxDayHeroHTML(key)}</div><div class="shrink-0" style="display:flex;margin-top:.45rem">${chips}</div></div>`;
         }
         function getWeatherHTML() {
             const p = activePlace();
