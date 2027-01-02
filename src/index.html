@@ -180,6 +180,12 @@
 
 
 .calfun { flex: 0 0 auto; display: flex; align-items: center; margin-bottom: .4rem; padding: .45rem .7rem; border-radius: .9rem; background: rgba(255,255,255,.05); border: 1px solid var(--border-color); font-size: .88rem; font-size: clamp(.78rem, 1.5vw, 1rem); line-height: 1.3; color: var(--text-primary); }
+        .wxh-rich { flex: 1 1 0; min-width: 0; margin-left: .6rem; overflow-y: auto; font-size: .9rem; display: grid; grid-template-columns: 1fr 1fr; grid-column-gap: .8rem; align-content: start; }
+        .wxh-rich .wxr-c1 { grid-column: 1 / 3; }
+        .wxr-l { font-size: .62rem; text-transform: uppercase; letter-spacing: .1em; color: var(--text-secondary); font-weight: 700; }
+        .wxr-v { font-weight: 800; color: var(--text-primary); line-height: 1.15; }
+        .wxr-row { display: flex; align-items: center; margin-top: .4rem; min-width: 0; }
+        .wxr-c1 { margin-bottom: .1rem; }
         .wxh-hero { flex: 0 0 38%; min-width: 0; border-radius: 1rem; padding: .4rem .5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(255,255,255,.12); color: #fff; }
         .wxh-ic { font-size: 3.2rem; font-size: clamp(2.2rem, 6.5vw, 4.6rem); line-height: 1; animation: wxhf 5s ease-in-out infinite; filter: drop-shadow(0 4px 10px rgba(0,0,0,.35)); }
         @keyframes wxhf { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
@@ -902,6 +908,7 @@
             { id: 'app', name: 'Aplikacja / strona', icon: '🧩' },
             { id: 'camera', name: 'Kamerka z alarmem', icon: '📹' },
             { id: 'timer', name: 'Stoper / Minutnik', icon: '⏱' },
+            { id: 'minutnik', name: 'Minutnik kuchenny', icon: '🍳' },
             { id: 'screensaver', name: 'Wygaszacz (animacje)', icon: '🌌' },
             { id: 'meross', name: 'Gniazdko Meross', icon: '🔌' }
         ];
@@ -1292,6 +1299,9 @@
 
                 case 'timer':
                     return getTimerHTML();
+
+                case 'minutnik':
+                    return '<div id="mc-root" class="w-full h-full min-h-0 min-w-0">' + mcHTML() + '</div>';
 
                 case 'screensaver':
                     return getSsWidgetHTML();
@@ -1832,10 +1842,66 @@
                 <div class="pend-line text-center">${pendHTML()}</div>`;
         }
         /* === Styl "Dzień + pogoda": grafika pogodowa i dane wybranego dnia nad paskiem kroczącym === */
+        /* === Pogoda szczegółowa, dzień bieżący: duża grafika po lewej, aktywne wykresy po prawej === */
+        function wxRichCharts(w) {
+            const tone = '#e4e4e7', dim = '#a1a1aa', hs = (w.hours || []).slice(0, 12), n = new Date();
+            let nowMin = n.getHours() * 60 + n.getMinutes();
+            try { const pr = new Intl.DateTimeFormat('en-GB', { timeZone: w.tz, hour: '2-digit', minute: '2-digit', hour12: false }).format(n).split(':'); nowMin = +pr[0] * 60 + +pr[1]; } catch (e) {}
+            /* 1. temperatura + opady, najbliższe 12 h */
+            let c1 = '';
+            if (hs.length > 1) {
+                const tmax = Math.max.apply(null, hs.map(x => x.temp)), tmin = Math.min.apply(null, hs.map(x => x.temp)), rng = Math.max(2, tmax - tmin), W = 520, H = 100, X0 = 18, X1 = 502, Y0 = 16, Y1 = 52;
+                const px = i => X0 + (X1 - X0) * i / (hs.length - 1), py = t => Y1 - (Y1 - Y0) * (t - tmin) / rng;
+                const pts = hs.map((x, i) => px(i).toFixed(1) + ',' + py(x.temp).toFixed(1)).join(' ');
+                let bars = '', lb = '', dots = '';
+                hs.forEach((x, i) => {
+                    const bh = Math.max(1.5, 26 * (x.pop || 0) / 100), bx = px(i) - 7;
+                    bars += `<rect x="${bx.toFixed(1)}" y="${(90 - bh).toFixed(1)}" width="14" height="${bh.toFixed(1)}" rx="2" fill="#38bdf8" opacity="${x.pop ? .85 : .35}"/>`;
+                    if (x.pop >= 20) bars += `<text x="${px(i).toFixed(1)}" y="${(86 - bh).toFixed(1)}" font-size="8" text-anchor="middle" fill="#7dd3fc">${x.pop}%</text>`;
+                    lb += `<text x="${px(i).toFixed(1)}" y="99" font-size="9" text-anchor="middle" fill="${dim}">${pad2(x.h)}</text>`;
+                    if (i % 3 === 0 || i === hs.length - 1) dots += `<circle cx="${px(i).toFixed(1)}" cy="${py(x.temp).toFixed(1)}" r="3" fill="#4ade80"/><text x="${px(i).toFixed(1)}" y="${(py(x.temp) - 7).toFixed(1)}" font-size="10" font-weight="700" text-anchor="middle" fill="${tone}">${fmtT(x.temp)}°</text>`;
+                });
+                c1 = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;max-height:6.5rem;display:block"><polyline points="${pts}" fill="none" stroke="#4ade80" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>${dots}${bars}${lb}</svg>`;
+            }
+            /* 2. wiatr: kompas + skala Beauforta */
+            const b = wxBft(w.wind || 0), di = Math.round(((w.windDir || 0) % 360) / 45) % 8, rot = Math.round((w.windDir || 0) + 180), bf = Math.min(12, b.n);
+            let tk = ''; for (let a = 0; a < 360; a += 30) { const r1 = a % 90 === 0 ? 27 : 30, rad = a * Math.PI / 180; tk += `<line x1="${(40 + 33 * Math.sin(rad)).toFixed(1)}" y1="${(40 - 33 * Math.cos(rad)).toFixed(1)}" x2="${(40 + r1 * Math.sin(rad)).toFixed(1)}" y2="${(40 - r1 * Math.cos(rad)).toFixed(1)}" stroke="${dim}" stroke-width="1.2"/>`; }
+            const compass = `<svg viewBox="0 0 80 80" style="width:100%;height:auto;display:block"><circle cx="40" cy="40" r="36" fill="#27272a" stroke="#52525b" stroke-width="1.5"/>${tk}<text x="40" y="17" font-size="8" font-weight="700" text-anchor="middle" fill="#fff">N</text><text x="65" y="43" font-size="7" text-anchor="middle" fill="${dim}">E</text><text x="40" y="70" font-size="7" text-anchor="middle" fill="${dim}">S</text><text x="15" y="43" font-size="7" text-anchor="middle" fill="${dim}">W</text><g transform="rotate(${rot} 40 40)"><path d="M40 14 L45 42 L40 38 L35 42 Z" fill="#38bdf8"/><circle cx="40" cy="40" r="3" fill="#e4e4e7"/></g></svg>`;
+            const wbar = `<div style="position:relative;height:9px;border-radius:5px;background:linear-gradient(90deg,#38bdf8,#4ade80 30%,#facc15 55%,#f97316 75%,#ef4444);margin:.35rem 0 .1rem"><i style="position:absolute;top:-3px;left:${(bf / 12 * 100).toFixed(1)}%;width:4px;height:15px;margin-left:-2px;border-radius:2px;background:#fff"></i></div><div style="display:flex;justify-content:space-between;font-size:.6rem;color:${dim}"><span>0</span><span>${bf}°B</span><span>12°B</span></div>`;
+            /* 3. ciśnienie: zegar + wykres */
+            const p = w.pmsl != null ? w.pmsl : w.press, tr = w.ptrend;
+            let gauge = '', spark = '';
+            if (p != null) {
+                const f = Math.max(0, Math.min(1, (p - 970) / 80)), a0 = 135, sw = 270, polar = (ang, r) => [(40 + r * Math.cos(ang * Math.PI / 180)).toFixed(1), (40 + r * Math.sin(ang * Math.PI / 180)).toFixed(1)];
+                const arc = (fa, fb, col) => { const A = polar(a0 + sw * fa, 30), B = polar(a0 + sw * fb, 30); return `<path d="M${A[0]} ${A[1]} A30 30 0 ${(fb - fa) * sw > 180 ? 1 : 0} 1 ${B[0]} ${B[1]}" fill="none" stroke="${col}" stroke-width="7" stroke-linecap="round"/>`; };
+                const nd = polar(a0 + sw * f, 22);
+                gauge = `<svg viewBox="0 0 80 80" style="width:100%;height:auto;display:block">${arc(0, 1, '#3f3f46')}${arc(0, Math.max(0.02, f), f < .4 ? '#38bdf8' : f < .7 ? '#4ade80' : '#facc15')}<line x1="40" y1="40" x2="${nd[0]}" y2="${nd[1]}" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cx="40" cy="40" r="3.5" fill="#fff"/><text x="40" y="74" font-size="7" text-anchor="middle" fill="${dim}">970 – 1050</text></svg>`;
+            }
+            if (w.pser && w.pser.length > 2) {
+                const mn = Math.min.apply(null, w.pser), mx = Math.max.apply(null, w.pser), rg = Math.max(2, mx - mn), L = w.pser.length, nowI = Math.min(3, L - 1);
+                const pts = w.pser.map((v, i) => (4 + 192 * i / (L - 1)).toFixed(1) + ',' + (40 - 34 * (v - mn) / rg).toFixed(1)).join(' '), nx = 4 + 192 * nowI / (L - 1), ny = 40 - 34 * (w.pser[nowI] - mn) / rg;
+                spark = `<svg viewBox="0 0 200 48" style="width:100%;height:auto;display:block"><polyline points="${pts}" fill="none" stroke="#facc15" stroke-width="2.2" stroke-linejoin="round"/><line x1="${nx.toFixed(1)}" y1="2" x2="${nx.toFixed(1)}" y2="46" stroke="#71717a" stroke-dasharray="2 3"/><circle cx="${nx.toFixed(1)}" cy="${ny.toFixed(1)}" r="3.4" fill="#fff"/></svg><div style="display:flex;justify-content:space-between;font-size:.58rem;color:${dim}"><span>−3 h</span><span>teraz</span><span>+12 h</span></div>`;
+            }
+            const trTxt = tr == null ? '' : tr > 0.9 ? '↗ rośnie' : tr < -0.9 ? '↘ spada' : '→ stałe';
+            /* 4. wilgotność / zachmurzenie */
+            const bar = (l, v, col) => `<div style="flex:1;min-width:0"><div class="wxr-l">${l}</div><div class="wxr-v">${v != null ? Math.round(v) + '%' : '--'}</div><div style="height:9px;border-radius:5px;background:#3f3f46;overflow:hidden"><i style="display:block;height:100%;width:${v != null ? Math.max(2, Math.min(100, v)) : 0}%;background:${col};border-radius:5px"></i></div></div>`;
+            /* 5. słońce: łuk + UV + księżyc */
+            const sr = toMin(w.sunrise), ss = toMin(w.sunset), fr = Math.max(0, Math.min(1, (nowMin - sr) / Math.max(1, ss - sr))), ang = Math.PI * (1 - fr), sx = 50 + 44 * Math.cos(ang), sy = 50 - 40 * Math.sin(ang), up = nowMin >= sr && nowMin <= ss;
+            const left = up ? ss - nowMin : (nowMin < sr ? sr - nowMin : 24 * 60 - nowMin + sr);
+            const sun = `<svg viewBox="0 0 100 64" style="width:100%;height:auto;display:block"><path d="M6 50 A44 40 0 0 1 94 50" fill="none" stroke="#71717a" stroke-width="1.8" stroke-dasharray="3 4"/><line x1="2" y1="50" x2="98" y2="50" stroke="#52525b"/>${up ? `<circle cx="${sx.toFixed(1)}" cy="${sy.toFixed(1)}" r="6" fill="#fbbf24"/>` : `<text x="50" y="40" font-size="16" text-anchor="middle">🌙</text>`}<text x="6" y="61" font-size="8" fill="${dim}">${w.sunrise.slice(11, 16)}</text><text x="94" y="61" font-size="8" text-anchor="end" fill="${dim}">${w.sunset.slice(11, 16)}</text></svg>`;
+            const uv = w.uv != null ? w.uv : 0, mo = wxMoon(new Date());
+            const uvb = `<div style="position:relative;height:9px;border-radius:5px;background:linear-gradient(90deg,#4ade80,#facc15 35%,#f97316 60%,#ef4444 80%,#a855f7);margin:.3rem 0 .1rem"><i style="position:absolute;top:-3px;left:${Math.min(100, uv / 11 * 100).toFixed(1)}%;width:4px;height:15px;margin-left:-2px;border-radius:2px;background:#fff"></i></div><div style="display:flex;justify-content:space-between;font-size:.58rem;color:${dim}"><span>UV 0</span><span>11+</span></div>`;
+            return `<div class="wxr-c1">${c1 ? `<div class="wxr-l">Najbliższe 12 h — temperatura i szansa opadów</div>${c1}` : ''}</div>`
+                + `<div class="wxr-row"><div style="flex:0 0 34%;min-width:3rem">${compass}</div><div style="flex:1;min-width:0;margin-left:.6rem"><div class="wxr-l">Wiatr ${WX_DIRS[di]}</div><div class="wxr-v" style="font-size:1.15rem">${Math.round(w.wind || 0)} km/h <small style="font-size:.65rem;font-weight:600;color:${dim}">${w.gust != null ? 'porywy ' + Math.round(w.gust) : ''}</small></div>${wbar}</div></div>`
+                + (gauge ? `<div class="wxr-row"><div style="flex:0 0 34%;min-width:3rem">${gauge}</div><div style="flex:1;min-width:0;margin-left:.6rem"><div class="wxr-l">Ciśnienie ${trTxt}</div><div class="wxr-v" style="font-size:1.15rem">${Math.round(p)} hPa</div>${spark}</div></div>` : '')
+                + `<div class="wxr-row">${bar('Wilgotność', w.hum, '#38bdf8')}<div style="width:.8rem"></div>${bar('Zachmurzenie', w.cloud, '#a1a1aa')}</div>`
+                + `<div class="wxr-row"><div style="flex:0 0 42%;min-width:4rem">${sun}</div><div style="flex:1;min-width:0;margin-left:.6rem"><div class="wxr-l">Słońce · UV ${Math.round(uv * 10) / 10}</div><div class="wxr-v" style="font-size:1rem">${up ? 'do zachodu ' : 'do wschodu '}${Math.floor(left / 60)}:${pad2(left % 60)}</div>${uvb}<div style="font-size:.7rem;color:${dim};margin-top:.15rem">${mo.e} Księżyc ${mo.pct}% · ${mo.n}</div></div></div>`;
+        }
         function wxDayHeroHTML(key) {
             const w = weatherData, tk = todayKey();
             const tile = (l, v, sub) => `<div class="wxh-t"><span>${l}</span><b>${v}</b>${sub ? `<em>${sub}</em>` : ''}</div>`;
             if (!w) return `<div class="wxh-empty">Brak danych pogodowych (sprawdź internet).</div>`;
+            const rich = key === tk ? wxRichCharts(w) : '';
             const place = activePlace ? (activePlace().name || '') : '';
             let inf, isDay = true, big, small, tiles = '', fxDesc;
             if (key === tk) {
@@ -1863,7 +1929,7 @@
                     + tile(key < tk ? 'Dzień' : 'Prognoza', 'na ' + parseInt(key.slice(8, 10), 10) + '.' + key.slice(5, 7), key < tk ? 'minął' : '');
             }
             const sk = skyFor(inf.fx, isDay) || ['#1d2433', '#3a4a63'];
-            return `<div class="wxh-hero" style="background:linear-gradient(160deg,${sk[0]},${sk[1]})"><div class="wxh-ic">${inf.icon}</div><div class="wxh-tp">${big}</div><div class="wxh-sm">${small}</div><div class="wxh-ds">${inf.desc}</div>${place ? `<div class="wxh-pl">${esc(place)}</div>` : ''}</div><div class="wxh-grid">${tiles}</div>`;
+            return `<div class="wxh-hero" style="background:linear-gradient(160deg,${sk[0]},${sk[1]})"><div class="wxh-ic">${inf.icon}</div><div class="wxh-tp">${big}</div><div class="wxh-sm">${small}</div><div class="wxh-ds">${inf.desc}</div>${place ? `<div class="wxh-pl">${esc(place)}</div>` : ''}</div>${rich ? `<div class="wxh-rich">${rich}</div>` : `<div class="wxh-grid">${tiles}</div>`}`;
         }
         /* === SZCZEGÓŁOWA POGODA W WIDOKU DNIA === */
         const WX_DIRS = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
@@ -3352,10 +3418,11 @@
         /* ====================================================================
            WYGASZACZ (animacje) + CZUJNIK ŚWIATŁA / JASNOŚĆ AUTOMATYCZNA
            ==================================================================== */
-        const SS_THEMES_LIST = [['fire', '🔥', 'Kominek (film)'], ['dim', '🌑', 'Przyciemnij bieżący ekran'], ['black', '⬛', 'Czarny + zegar'], ['photo', '🖼', 'Zdjęcia z galerii']];
+        const SS_THEMES_LIST = [['fire', '🔥', 'Kominek (film)'], ['dim', '🌑', 'Przyciemnij bieżący ekran'], ['black', '⬛', 'Czarny + zegar'], ['space', '🌌', 'Kosmos (film)'], ['city', '🌃', 'Miasto nocą (film)'], ['aquarium', '🐠', 'Akwarium (film)'], ['photo', '🖼', 'Zdjęcia z galerii']];
+        const SS_VID = { fire: ['media/fire.mp4', ''], space: ['media/saver-space.mp4', 'media/saver-space.jpg'], city: ['media/saver-city.mp4', 'media/saver-city.jpg'], aquarium: ['media/saver-aquarium.mp4', 'media/saver-aquarium.jpg'] };
         let ssCfg = { theme: 'fire', idle: 0, dark: false, lux: 15, motion: false, auto: false, eco: false, pint: 5, pclock: false, pfill: false, dimLevel: 8, night: { on: false, from: '00:00', to: '06:00', wakeLight: true, lux: 25, snooze: 10 } };
         try { const o = JSON.parse(localStorage.getItem('sb_ss') || 'null'); if (o) for (const k in o) ssCfg[k] = o[k]; } catch (e) {}
-        if (['fire', 'dim', 'black', 'photo'].indexOf(ssCfg.theme) < 0) ssCfg.theme = 'fire';
+        if (['fire', 'space', 'city', 'aquarium', 'dim', 'black', 'photo'].indexOf(ssCfg.theme) < 0) ssCfg.theme = 'fire';
         ssCfg.night = Object.assign({ on: false, from: '00:00', to: '06:00', wakeLight: true, lux: 25, snooze: 10 }, ssCfg.night || {});
         function ssSave() { try { localStorage.setItem('sb_ss', JSON.stringify(ssCfg)); } catch (e) {} }
         let ssActive = false, ssRunner = null, ssPanelRunner = null, ssPanelCanvas = null;
@@ -3476,7 +3543,7 @@
         function getSsWidgetHTML() {
             const chips = SS_THEMES_LIST.map(t => `<button onclick="ssSet('theme','${t[0]}')" class="px-2.5 rounded-full text-[11px] font-bold whitespace-nowrap shrink-0 ${ssCfg.theme === t[0] ? 'bg-theme-accent text-black' : 'bg-zinc-900 text-zinc-300 border border-zinc-800'}" style="min-height:32px">${t[1]} ${t[2]}</button>`).join('');
             return `<div class="w-full h-full flex flex-col gap-1.5 p-1 min-h-0">
-                ${ssCfg.theme === 'fire' && !ssVidBad ? `<video id="ss-panel-video" muted loop playsinline autoplay preload="auto" src="media/fire.mp4" onerror="ssVidBad=true;renderGrid()" onclick="ssStart('manual')" class="flex-1 min-h-0 w-full rounded-xl bg-black" style="object-fit:cover"></video>` : `<canvas id="ss-panel-canvas" class="flex-1 min-h-0 w-full rounded-xl bg-black" onclick="ssStart('manual')"></canvas>`}
+                ${SS_VID[ssCfg.theme] && !ssVidBad ? `<video id="ss-panel-video" muted loop playsinline autoplay preload="auto" src="${SS_VID[ssCfg.theme][0]}" poster="${SS_VID[ssCfg.theme][1]}" onerror="ssVidBad=true;renderGrid()" onclick="ssStart('manual')" class="flex-1 min-h-0 w-full rounded-xl bg-black" style="object-fit:cover"></video>` : `<canvas id="ss-panel-canvas" class="flex-1 min-h-0 w-full rounded-xl bg-black" onclick="ssStart('manual')"></canvas>`}
                 <div class="flex gap-1.5 overflow-x-auto no-scrollbar shrink-0">${chips}</div>
                 <button onclick="ssStart('manual')" class="shrink-0 rounded-xl bg-zinc-900 border border-zinc-700 text-theme-primary font-bold text-xs" style="min-height:40px">⛶ Uruchom na pełnym ekranie</button></div>`;
         }
@@ -3490,7 +3557,7 @@
             try { StandByNative.setScreenBrightness(b); } catch (e) {}
         }
         let ssVidBad = false;
-        function ssVideoFail() { ssVidBad = true; if (ssActive && ssCfg.theme === 'fire') { const cv = document.getElementById('ss-canvas'); document.getElementById('ss-video').style.display = 'none'; cv.style.display = 'block'; if (!ssRunner) ssRunner = ssRun(cv, 'fire', 0.5); } }
+        function ssVideoFail() { ssVidBad = true; if (ssActive && SS_VID[ssCfg.theme]) { const cv = document.getElementById('ss-canvas'); document.getElementById('ss-video').style.display = 'none'; cv.style.display = 'block'; if (!ssRunner) ssRunner = ssRun(cv, SS_THEMES[ssCfg.theme] ? ssCfg.theme : 'fire', 0.5); } }
         function ssStart(why) {
             if (ssActive) return;
             ssActive = true;
@@ -3499,12 +3566,13 @@
             ov.classList.remove('hidden');
             ov.style.background = ssMode === 'dim' ? (window.StandByNative ? 'transparent' : 'rgba(0,0,0,.85)') : '#000';
             if (ssPanelRunner) { ssPanelRunner.stop = true; ssPanelRunner = null; }
-            const animated = ssMode === 'theme' && !!SS_THEMES[ssCfg.theme], isPhoto = ssMode === 'theme' && ssCfg.theme === 'photo';
-            const useVid = animated && ssCfg.theme === 'fire' && !ssVidBad;
+            const animated = ssMode === 'theme' && !!(SS_THEMES[ssCfg.theme] || SS_VID[ssCfg.theme]), isPhoto = ssMode === 'theme' && ssCfg.theme === 'photo';
+            const useVid = animated && !!SS_VID[ssCfg.theme] && !ssVidBad;
             document.getElementById('ss-canvas').style.display = animated && !useVid ? 'block' : 'none';
             const vid = document.getElementById('ss-video');
+            if (useVid) { const want = SS_VID[ssCfg.theme][0]; if (vid.getAttribute('src') !== want) { vid.setAttribute('src', want); vid.load(); } vid.poster = SS_VID[ssCfg.theme][1] || ''; }
             vid.style.display = useVid ? 'block' : 'none';
-            if (useVid) { try { vid.currentTime = Math.random() * 30; const pr = vid.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} } else { try { vid.pause(); } catch (e) {} }
+            if (useVid) { try { vid.currentTime = Math.random() * 20; const pr = vid.play(); if (pr && pr.catch) pr.catch(() => {}); } catch (e) {} } else { try { vid.pause(); } catch (e) {} }
             document.getElementById('ss-photo').style.display = isPhoto ? 'block' : 'none';
             ssRunner = animated && !useVid ? ssRun(document.getElementById('ss-canvas'), ssCfg.theme, 0.5) : null;
             clearInterval(PH.timer);
@@ -3894,7 +3962,7 @@
             }
             if (/^wygaszacz|^wygasz/.test(t) || /(jasnosc)\w*\s+automat/.test(t)) {
                 if (/automat/.test(t)) { const on = !/wylacz/.test(t); ssSet('auto', on); return `Jasność automatyczna: ${on ? 'włączona' : 'wyłączona'}.`; }
-                const hit = [['fire', /kominek|ogien|ogni/], ['dim', /przyciem|sciemn/], ['black', /czarn/], ['photo', /zdjec|galeri/]].find(x => x[1].test(t));
+                const hit = [['fire', /kominek|ogien|ogni/], ['space', /kosmos|gwiazd/], ['city', /miast/], ['aquarium', /akwari|ryb/], ['dim', /przyciem|sciemn/], ['black', /czarn/], ['photo', /zdjec|galeri/]].find(x => x[1].test(t));
                 if (hit) ssSet('theme', hit[0]);
                 ssStart('manual'); return 'Uruchamiam wygaszacz.';
             }
@@ -4067,7 +4135,80 @@
         function tmReset() { tm.running = false; tm.acc = 0; tm.done = false; renderGrid(); }
         function tmSetMode(m) { tm.mode = m; tmReset(); }
         function tmSetDur(min) { tm.dur = min * 60000; tmReset(); }
+/* ===== Minutnik kuchenny (do 2 h, z powtórzeniami) ===== */
+        let mc = (function () { try { const o = JSON.parse(localStorage.getItem('sb_mc') || 'null'); if (o && o.dur) return o; } catch (e) {} return { dur: 30, rep: 1, k: 0, running: false, endAt: 0, left: 0, done: false }; })();
+        function mcSave() { try { localStorage.setItem('sb_mc', JSON.stringify(mc)); } catch (e) {} }
+        function mcLeft() { return mc.running ? Math.max(0, mc.endAt - Date.now()) : mc.left; }
+        function mcFmt(ms) { const t = Math.ceil(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t % 3600 / 60), sec = t % 60; return (h ? h + ':' + pad2(m) : pad2(m)) + ':' + pad2(sec); }
+        function mcDial() {
+            const lf = (mc.running || mc.k > 0 || mc.left > 0 && mc.left < mc.dur * 60000) ? mcLeft() : mc.dur * 60000, fr = Math.max(0, Math.min(1, lf / 7200000));
+            const R = 78, C = 100, a = fr * 2 * Math.PI, ex = C + R * Math.sin(a), ey = C - R * Math.cos(a);
+            let pie = '';
+            if (fr >= .9999) pie = `<circle cx="${C}" cy="${C}" r="${R}" fill="#dc2626"/>`;
+            else if (fr > 0) pie = `<path d="M${C} ${C} L${C} ${C - R} A${R} ${R} 0 ${fr > .5 ? 1 : 0} 1 ${ex.toFixed(2)} ${ey.toFixed(2)} Z" fill="#dc2626"/>`;
+            let tk = '';
+            for (let i = 0; i < 24; i++) {
+                const an = i * 15 * Math.PI / 180, big = i % 2 === 0, r1 = big ? 84 : 87, sn = Math.sin(an), cs = Math.cos(an);
+                tk += `<line x1="${(C + 93 * sn).toFixed(1)}" y1="${(C - 93 * cs).toFixed(1)}" x2="${(C + r1 * sn).toFixed(1)}" y2="${(C - r1 * cs).toFixed(1)}" stroke="#18181b" stroke-width="${big ? 2 : 1}"/>`;
+                if (big) { const v = i * 5; tk += `<text x="${(C + 70 * sn).toFixed(1)}" y="${(C - 70 * cs + 3.5).toFixed(1)}" font-size="9.5" font-weight="800" text-anchor="middle" fill="${fr > 0 && ((i * 15) / 360) <= fr ? '#fff' : '#18181b'}">${v === 0 ? 120 : v}</text>`; }
+            }
+            return `<svg viewBox="0 0 200 200" style="width:100%;height:100%;display:block;touch-action:none" onclick="mcTap(event)" ontouchmove="mcTap(event)"><circle cx="100" cy="100" r="98" fill="#b91c1c"/><circle cx="100" cy="100" r="95" fill="#f5f5f4" stroke="#7f1d1d" stroke-width="2"/>${pie}<circle cx="100" cy="100" r="${R}" fill="none" stroke="#fff" stroke-width=".6" opacity=".6"/>${tk}<circle cx="100" cy="100" r="5" fill="#f5f5f4" stroke="#7f1d1d" stroke-width="2"/></svg>`;
+        }
+        function mcLogo() {
+            return `<div style="display:inline-flex;align-items:center;background:#b91c1c;border-radius:.35rem;padding:.1rem .5rem .1rem .3rem;box-shadow:0 1px 4px rgba(0,0,0,.5)"><svg viewBox="0 0 32 28" style="width:1.3rem;height:1.15rem;margin-right:.25rem"><path d="M8 24h16v3H8z" fill="#fff"/><path d="M9 24V17C4 17 2 9 8 8c1-5 9-6 11-1 6-1 9 7 4 10v7z" fill="#fff"/></svg><span style="font-family:Georgia,'Times New Roman',serif;font-weight:800;font-style:italic;letter-spacing:.02em;color:#fff;font-size:.95rem;line-height:1">MasterChef</span></div>`;
+        }
+        function mcHTML() {
+            const run = mc.running, rest = mc.k > 0 || (mc.left > 0 && mc.left < mc.dur * 60000);
+            const b = (l, f, cls) => `<button onclick="${f}" class="${cls || ''}" style="padding:.3rem .55rem;border-radius:.6rem;font-weight:800;font-size:.78rem;background:#27272a;color:#e4e4e7;border:1px solid #3f3f46;margin:0 .15rem .3rem 0">${l}</button>`;
+            const pr = [5, 10, 15, 20, 30, 45, 60, 90, 120].map(m => `<button onclick="mcSetDur(${m})" style="padding:.25rem .5rem;border-radius:999px;font-weight:700;font-size:.7rem;margin:0 .2rem .3rem 0;border:1px solid ${mc.dur === m ? '#dc2626' : '#3f3f46'};background:${mc.dur === m ? '#dc2626' : '#18181b'};color:${mc.dur === m ? '#fff' : '#a1a1aa'}">${m}${m >= 60 && m % 60 === 0 ? '' : ''}′</button>`).join('');
+            const done = mc.done;
+            return `<div style="display:flex;width:100%;height:100%;align-items:center;min-height:0">
+                <div style="flex:0 0 46%;max-width:46%;height:100%;display:flex;align-items:center;justify-content:center;min-width:0"><div style="width:100%;max-height:100%;max-width:18rem;position:relative">
+                    <div style="position:relative;width:100%;padding-top:100%"><div style="position:absolute;left:0;top:0;right:0;bottom:0">${mcDial()}</div></div></div></div>
+                <div style="flex:1;min-width:0;margin-left:.7rem;display:flex;flex-direction:column;justify-content:center;height:100%;overflow:hidden">
+                    <div style="margin-bottom:.25rem">${mcLogo()}</div>
+                    <div id="mc-disp" class="mono-digits" style="font-weight:800;line-height:1;font-size:clamp(2rem,6.5vw,3.6rem);color:${done ? '#ef4444' : 'var(--text-primary)'}">${mcFmt(rest || run ? mcLeft() : mc.dur * 60000)}</div>
+                    <div id="mc-rep" style="font-size:.75rem;color:var(--text-secondary);margin:.15rem 0 .35rem">${mc.rep > 1 ? 'powtórzenie ' + Math.min(mc.rep, mc.k + 1) + ' z ' + mc.rep : 'jednorazowo'}${done ? ' · KONIEC' : ''}</div>
+                    <div>${pr}</div>
+                    <div style="display:flex;align-items:center;flex-wrap:wrap">${b('−5', 'mcAdj(-5)')}${b('−1', 'mcAdj(-1)')}${b('+1', 'mcAdj(1)')}${b('+5', 'mcAdj(5)')}<span style="margin-left:.4rem;margin-bottom:.3rem;font-size:.75rem;color:var(--text-secondary)">powt.</span>${b('−', 'mcRep(-1)')}<b style="margin:0 .4rem .3rem 0;min-width:1.6rem;text-align:center;color:var(--text-primary)">×${mc.rep}</b>${b('+', 'mcRep(1)')}</div>
+                    <div style="display:flex"><button onclick="mcToggle()" style="flex:1;padding:.5rem;border-radius:.7rem;font-weight:800;background:${run ? '#3f3f46' : '#dc2626'};color:#fff;margin-right:.4rem">${run ? 'Pauza' : (rest ? 'Wznów' : 'Start')}</button><button onclick="mcReset()" style="padding:.5rem .9rem;border-radius:.7rem;font-weight:800;background:#18181b;color:#d4d4d8;border:1px solid #3f3f46">Reset</button></div>
+                </div></div>`;
+        }
+        function mcRender() { const el = document.getElementById('mc-root'); if (el) el.innerHTML = mcHTML(); }
+        function mcIdle() { return !mc.running && mc.k === 0 && !(mc.left > 0 && mc.left < mc.dur * 60000); }
+        function mcSetDur(m) { m = Math.max(1, Math.min(120, m)); mc.dur = m; if (!mc.running) { mc.left = m * 60000; mc.k = 0; mc.done = false; } else { mc.endAt = Date.now() + m * 60000; } mcSave(); mcRender(); }
+        function mcAdj(d) { mcSetDur(mc.dur + d); }
+        function mcRep(d) { mc.rep = Math.max(1, Math.min(12, mc.rep + d)); mcSave(); mcRender(); }
+        function mcTap(e) {
+            if (mc.running) return;
+            const sv = e.currentTarget, r = sv.getBoundingClientRect(), t = e.touches ? e.touches[0] : e;
+            let an = Math.atan2(t.clientX - (r.left + r.width / 2), -(t.clientY - (r.top + r.height / 2)));
+            if (an < 0) an += 2 * Math.PI;
+            let m = Math.round(an / (2 * Math.PI) * 120); if (m === 0) m = 120;
+            if (e.touches) e.preventDefault();
+            mcSetDur(m);
+        }
+        function mcToggle() {
+            if (mc.running) { mc.left = mcLeft(); mc.running = false; }
+            else {
+                if (mc.done || mc.left <= 0 || mc.left > mc.dur * 60000) { mc.left = mc.dur * 60000; mc.k = 0; mc.done = false; }
+                mc.endAt = Date.now() + mc.left; mc.running = true;
+            }
+            mcSave(); mcRender();
+        }
+        function mcReset() { mc.running = false; mc.k = 0; mc.done = false; mc.left = mc.dur * 60000; mcSave(); mcRender(); }
+        function mcTick() {
+            if (mc.running && mcLeft() <= 0) {
+                mc.k++;
+                if (mc.k < mc.rep) { mc.endAt += mc.dur * 60000; if (mc.endAt < Date.now()) mc.endAt = Date.now() + mc.dur * 60000; playBeep(); showToast('Minutnik: ' + mc.k + ' z ' + mc.rep + ' — ' + mc.dur + ' min minęło'); }
+                else { mc.running = false; mc.done = true; mc.left = 0; playBeep(); setTimeout(playBeep, 350); setTimeout(playBeep, 700); showToast('Minutnik: koniec!'); }
+                mcSave(); mcRender(); return;
+            }
+            const d = document.getElementById('mc-disp');
+            if (d && (mc.running || mc.k > 0)) { d.textContent = mcFmt(mcLeft()); if (mc.running && !mcTick.n) mcTick.n = 0; if (mc.running && (++mcTick.n % 4 === 0)) { mcRender(); } }
+        }
         function tmTick() {
+            mcTick();
             const el = document.getElementById('tm-display');
             if (el) el.textContent = tmFmt(tmValue());
             if (tm.mode === 'countdown' && tm.running && tmValue() <= 0 && !tm.done) {
@@ -4843,6 +4984,18 @@
             }
             return `<div class="g-board" data-n="8" style="display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr)">${h}</div>`;
         }
+        var CH_SHAPE = {
+            1: '<circle cx="22.5" cy="14" r="6"/><path d="M16.5 34 Q16.5 23 22.5 21 Q28.5 23 28.5 34 Z"/><rect x="12.5" y="33.5" width="20" height="5.5" rx="2.5"/>',
+            2: '<path d="M13 39 H33 V35 C33 25 30.5 17 22 11 L20 6 L17 11.5 C12.5 14.500 9 19 9 22.500 L13 24.500 L17.500 21 C14.500 27 13.500 31 13 39 Z"/><circle cx="17.500" cy="16" r="1.300" class="eye"/>',
+            3: '<rect x="12" y="34.500" width="21" height="4.500" rx="2.200"/><ellipse cx="22.500" cy="24" rx="7.500" ry="10.500"/><circle cx="22.500" cy="11" r="4.500"/><path class="slit" d="M19.500 19 L25.500 25"/>',
+            4: '<rect x="11.500" y="35" width="22" height="4.500" rx="1.500"/><path d="M14 35 V17 H31 V35 Z"/><path d="M12 17 V8 H16.500 V11.500 H20.200 V8 H24.800 V11.500 H28.500 V8 H33 V17 Z"/>',
+            5: '<rect x="11" y="35" width="23" height="4.500" rx="2"/><path d="M12.500 35 L9.500 14 L17 24 L22.500 10 L28 24 L35.500 14 L32.500 35 Z"/><circle cx="9.500" cy="12" r="2.600"/><circle cx="22.500" cy="8" r="2.600"/><circle cx="35.500" cy="12" r="2.600"/>',
+            6: '<rect x="11.500" y="35" width="22" height="4.500" rx="2"/><path d="M13 35 L16 20 H29 L32 35 Z"/><rect x="21" y="4" width="3" height="13" rx="1"/><rect x="16.500" y="8" width="12" height="3" rx="1"/>'
+        };
+        function chSvg(v, w) {
+            var wh = v > 0, a = Math.abs(v);
+            return '<svg viewBox="0 0 45 45" style="width:' + (w || '88%') + ';height:' + (w || '88%') + ';display:block;overflow:visible" fill="' + (wh ? '#fafaf9' : '#1c1917') + '" stroke="' + (wh ? '#111' : '#d6d3d1') + '" stroke-width="' + (wh ? 1.6 : 1.3) + '" stroke-linejoin="round"><g>' + CH_SHAPE[a].replace(/class="eye"/g, 'fill="' + (wh ? '#111' : '#e7e5e4') + '" stroke="none"').replace(/class="slit"/g, 'fill="none" stroke-width="1.8" stroke="' + (wh ? '#111' : '#d6d3d1') + '"') + '</g></svg>';
+        }
         var CH_G = ['', '♟\uFE0E', '♞\uFE0E', '♝\uFE0E', '♜\uFE0E', '♛\uFE0E', '♚\uFE0E'];
         function gBoardCH(g) {
             var s = g.s, st = s.st, lg = g.over ? [] : chLegal(st), dest = {}, h = '', i, chk = chInCheck(st) ? st.k[st.t === 1 ? 0 : 1] : -1;
@@ -4853,7 +5006,7 @@
                 if (s.last && (s.last[0] === i || s.last[1] === i)) bg = dark ? '#cdaa4e' : '#f5e58a';
                 if (i === chk) bg = '#f87171';
                 if (s.sel === i) bg = '#4ade80';
-                if (v) pc = `<span style="font-size:.95em;line-height:1;color:${v > 0 ? '#fff' : '#111'};text-shadow:${v > 0 ? '0 0 2px #000,0 0 2px #000,0 1px 1px #000' : '0 0 1px #fff,0 0 2px rgba(255,255,255,.6)'}">${CH_G[Math.abs(v)]}</span>`;
+                if (v) pc = chSvg(v);
                 if (dest[i]) pc += `<span style="position:absolute;width:${v ? '86%' : '30%'};height:${v ? '86%' : '30%'};border-radius:50%;${v ? 'border:3px solid rgba(34,197,94,.9)' : 'background:rgba(34,197,94,.8)'}"></span>`;
                 h += `<button onclick="gClick(${i})" class="g-c" style="background:${bg};position:relative">${pc}</button>`;
             }
@@ -4903,7 +5056,7 @@
                 h += `<div class="g-pl${on ? ' on' : ''}" style="${dead ? 'opacity:.35;' : ''}">${gAv(p, 40)}<div style="min-width:0;flex:1"><div style="font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(p.name)}${p.ai ? ' <span style="opacity:.6;font-weight:600">(komp.)</span>' : ''}</div><div style="font-size:.8em">${mark}</div></div></div>`;
             }
             var st = `<div class="g-st">${gStatus(g)}</div>`, extra = '';
-            if (g.type === 'ch' && g.s.promo) extra = `<div style="display:flex;margin:.3rem 0">${[5, 4, 3, 2].map(function (p) { return `<button onclick="gPromo(${p})" class="g-btn" style="font-size:1.6em;padding:.1em .5em;margin-right:.3rem">${CH_G[p]}</button>`; }).join('')}</div>`;
+            if (g.type === 'ch' && g.s.promo) extra = `<div style="display:flex;margin:.3rem 0">${[5, 4, 3, 2].map(function (p) { return `<button onclick="gPromo(${p})" class="g-btn" style="width:3rem;height:3rem;padding:.2rem;margin-right:.3rem;background:#a8a29e">${chSvg(g.turn === 0 ? p : -p, '100%')}</button>`; }).join('')}</div>`;
             if (g.type === 'sd') { var pad = ''; for (i = 1; i <= 9; i++) pad += `<button onclick="gSd(${i})" class="g-btn" style="background:#27272a;font-size:1.2em;padding:.35em 0">${i}</button>`; extra = `<div style="display:grid;grid-template-columns:repeat(5,1fr);grid-gap:.25rem;margin:.3rem 0">${pad}<button onclick="gSd(0)" class="g-btn" style="background:#52525b;padding:.35em 0">⌫</button></div><div style="display:flex;flex-wrap:wrap"><button onclick="gSd('hint')" class="g-btn" style="background:#b45309">💡 Podpowiedź</button><button onclick="gSd('chk')" class="g-btn" style="background:#0f766e">✔ Sprawdź</button></div>`; }
             var ctl = `<div style="display:flex;flex-wrap:wrap;margin-top:.4rem">`
                 + (g.type !== 'mp' && g.type !== 'sd' && g.undo ? '<button onclick="gUndo()" class="g-btn" style="background:#52525b">↩ Cofnij</button>' : '')
